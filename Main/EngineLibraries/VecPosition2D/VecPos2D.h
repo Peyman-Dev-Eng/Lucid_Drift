@@ -73,6 +73,8 @@ namespace LDDrift
         VecPos2D& operator/=(const float& value);
         bool operator==(const VecPos2D& vec) const;
         bool operator!=(const VecPos2D&) const;
+        VecPos2D& operator= (const VecPos2D& vec);
+        VecPos2D& operator= (const float& value);
 
         ~VecPos2D();
     };

@@ -56,8 +56,7 @@ LDDrift::VecPos2D LDDrift::VecPos2D::NormalLine(const LDDrift::VecPos2D& FirstVe
 float LDDrift::VecPos2D::AngleBetween(
     const VecPos2D& origin,
     const VecPos2D& a,
-    const VecPos2D& b)
-{
+    const VecPos2D& b) {
     const float ax = a.X - origin.X;
     const float ay = a.Y - origin.Y;
 
@@ -173,6 +172,18 @@ bool LDDrift::VecPos2D::operator==(const VecPos2D& vec) const {
 
 bool LDDrift::VecPos2D::operator!=(const VecPos2D&) const {
     return this->X != this->X || this->Y != this->Y;
+}
+
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator=(const VecPos2D& vec) {
+    X = vec.X;
+    Y = vec.Y;
+    return *this;
+}
+
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator=(const float& value) {
+    X = value;
+    Y = value;
+    return *this;
 }
 
 LDDrift::VecPos2D::~VecPos2D() = default;
