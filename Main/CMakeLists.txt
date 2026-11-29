@@ -488,8 +488,8 @@ add_library(Engine SHARED
         Engine/SubSystems/ID_Generator/IDGenerator.h
 
         # mesh handle component
-        Engine/SubSystems/Components/MeshHandle/MeshHandle.cpp
-        Engine/SubSystems/Components/MeshHandle/MeshHandle.h
+        Engine/SubSystems/Components/MeshHandle/Mesh.cpp
+        Engine/SubSystems/Components/MeshHandle/Mesh.h
 )
 
 target_include_directories(Engine PUBLIC
