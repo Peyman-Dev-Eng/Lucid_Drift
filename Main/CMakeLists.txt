@@ -470,14 +470,26 @@ add_library(Engine SHARED
         # entity - system
         Engine/System/ESC/EntityComponentSystem.cpp
         Engine/System/ESC/EntityComponentSystem.h
+
+        # physic - system
         Engine/System/Physics/Physic.cpp
         Engine/System/Physics/Physic.h
+
+        # collider component
         Engine/SubSystems/Components/ColliderComponent/CMP_Collider.cpp
         Engine/SubSystems/Components/ColliderComponent/CMP_Collider.h
+
+        # transform component
         Engine/SubSystems/Components/TransComponent/CMP_Transform.cpp
         Engine/SubSystems/Components/TransComponent/CMP_Transform.h
+
+        # id generator - sub system
         Engine/SubSystems/ID_Generator/IDGenerator.cpp
         Engine/SubSystems/ID_Generator/IDGenerator.h
+
+        # mesh handle component
+        Engine/SubSystems/Components/MeshHandle/MeshHandle.cpp
+        Engine/SubSystems/Components/MeshHandle/MeshHandle.h
 )
 
 target_include_directories(Engine PUBLIC
