@@ -62,10 +62,14 @@ void LDDrift::func::InitDeltaTime() {
 
 void LDDrift::func::TickDeltaTime() {
     currentTime = glfwGetTime();
-    deltaTime = static_cast<float>(currentTime - lastTime);
+    deltaTime = static_cast<std::float32_t>(currentTime - lastTime);
     lastTime = currentTime;
 }
 
-float LDDrift::func::GetDeltaTime() {
+std::float32_t LDDrift::func::GetDeltaTime() {
     return deltaTime;
+}
+
+std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
+    return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
 }

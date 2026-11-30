@@ -18,6 +18,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <Except.h>
+#include <stdfloat>
 
 namespace LDDrift
 {
@@ -64,7 +65,7 @@ namespace LDDrift
         ~TextureRender();
         void ReloadFromTextures();
         void DeleteTextures();
-        void SetColorMultiplier(float colorMultiplier) const;
+        void SetColorMultiplier(std::float32_t colorMultiplier) const;
         void SetCorePTR(LDDrift::Core* core_ptr);
         void Initialize();
         void RemoveTexture(const LDDrift::Actors::Texture* texture);

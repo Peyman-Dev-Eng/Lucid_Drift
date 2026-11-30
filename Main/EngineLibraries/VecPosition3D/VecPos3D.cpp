@@ -15,9 +15,9 @@
 LDDrift::VecPos3D::VecPos3D() = default;
 
 LDDrift::VecPos3D::VecPos3D(
-    const float x,
-    const float y,
-    const float z)
+    const std::float32_t x,
+    const std::float32_t y,
+    const std::float32_t z)
 {
     X = x;
     Y = y;
@@ -25,7 +25,7 @@ LDDrift::VecPos3D::VecPos3D(
 }
 
 LDDrift::VecPos3D::VecPos3D(
-    const std::initializer_list<float> list)
+    const std::initializer_list<std::float32_t> list)
 {
     GLB_assert(list.size() == 3);
 
@@ -39,7 +39,7 @@ LDDrift::VecPos3D::VecPos3D(
 LDDrift::VecPos3D LDDrift::VecPos3D::Normalize(
     const VecPos3D& vec)
 {
-    const float length = std::sqrt(
+    const std::float32_t length = std::sqrt(
         vec.X * vec.X +
         vec.Y * vec.Y +
         vec.Z * vec.Z
@@ -56,7 +56,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::Normalize(
 }
 
 // Dot Product
-float LDDrift::VecPos3D::Dot(
+std::float32_t LDDrift::VecPos3D::Dot(
     const VecPos3D& a,
     const VecPos3D& b)
 {
@@ -79,7 +79,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::Cross(
 }
 
 // Angle Between
-float LDDrift::VecPos3D::AngleBetween(
+std::float32_t LDDrift::VecPos3D::AngleBetween(
     const VecPos3D& origin,
     const VecPos3D& a,
     const VecPos3D& b)
@@ -87,14 +87,14 @@ float LDDrift::VecPos3D::AngleBetween(
     const VecPos3D va = a - origin;
     const VecPos3D vb = b - origin;
 
-    const float lenA = std::sqrt(Dot(va, va));
-    const float lenB = std::sqrt(Dot(vb, vb));
+    const std::float32_t lenA = std::sqrt(Dot(va, va));
+    const std::float32_t lenB = std::sqrt(Dot(vb, vb));
 
     if (lenA == 0.0f || lenB == 0.0f)
         return 0.0f;
 
-    const float cosine = std::clamp(
-        Dot(va, vb) / (lenA * lenB),
+    const std::float32_t cosine = std::clamp(
+        static_cast<float>(Dot(va, vb) / (lenA * lenB)),
         -1.0f,
         1.0f
     );
@@ -115,7 +115,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::operator+(
 }
 
 LDDrift::VecPos3D LDDrift::VecPos3D::operator+(
-    const float& value) const
+    const std::float32_t& value) const
 {
     return VecPos3D{
         X + value,
@@ -136,7 +136,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::operator-(
 }
 
 LDDrift::VecPos3D LDDrift::VecPos3D::operator-(
-    const float& value) const
+    const std::float32_t& value) const
 {
     return VecPos3D{
         X - value,
@@ -157,7 +157,7 @@ LDDrift::VecPos3D& LDDrift::VecPos3D::operator+=(
 }
 
 LDDrift::VecPos3D& LDDrift::VecPos3D::operator+=(
-    const float& value)
+    const std::float32_t& value)
 {
     X += value;
     Y += value;
@@ -178,7 +178,7 @@ LDDrift::VecPos3D& LDDrift::VecPos3D::operator-=(
 }
 
 LDDrift::VecPos3D& LDDrift::VecPos3D::operator-=(
-    const float& value)
+    const std::float32_t& value)
 {
     X -= value;
     Y -= value;
@@ -199,7 +199,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::operator*(
 }
 
 LDDrift::VecPos3D LDDrift::VecPos3D::operator*(
-    const float& value) const
+    const std::float32_t& value) const
 {
     return VecPos3D{
         X * value,
@@ -220,7 +220,7 @@ LDDrift::VecPos3D LDDrift::VecPos3D::operator/(
 }
 
 LDDrift::VecPos3D LDDrift::VecPos3D::operator/(
-    const float& value) const
+    const std::float32_t& value) const
 {
     return VecPos3D{
         X / value,
@@ -241,7 +241,7 @@ LDDrift::VecPos3D& LDDrift::VecPos3D::operator*=(
 }
 
 LDDrift::VecPos3D& LDDrift::VecPos3D::operator*=(
-    const float& value)
+    const std::float32_t& value)
 {
     X *= value;
     Y *= value;
@@ -262,7 +262,7 @@ LDDrift::VecPos3D& LDDrift::VecPos3D::operator/=(
 }
 
 LDDrift::VecPos3D& LDDrift::VecPos3D::operator/=(
-    const float& value)
+    const std::float32_t& value)
 {
     X /= value;
     Y /= value;

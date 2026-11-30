@@ -52,8 +52,8 @@ void LDDrift::WR_SettingSystem::CreateSettingFolder() {
     create_directory(settingFolderPath);
 }
 
-std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertPointsToFloats(const std::pmr::vector<LDDrift::VecPos2D>& points) {
-    std::pmr::vector<float> result;
+std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertPointsToFloat(const std::pmr::vector<LDDrift::VecPos2D>& points) {
+    std::pmr::vector<std::float32_t> result;
     result.reserve(points.size() * 2);
     for (const LDDrift::VecPos2D& point : points) {
         result.push_back(point.X);
@@ -62,8 +62,8 @@ std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertPointsToFloats(const s
     return result;
 }
 
-std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertPointColorsToFloats(const std::pmr::vector<LDDrift::VecCol>& colors) {
-    std::pmr::vector<float> result;
+std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertPointColorsToFloat(const std::pmr::vector<LDDrift::VecCol>& colors) {
+    std::pmr::vector<std::float32_t> result;
     result.reserve(colors.size() * 4);
     for (const LDDrift::VecCol& color : colors) {
         result.push_back(color.R);
@@ -86,7 +86,7 @@ std::string LDDrift::WR_SettingSystem::ConvertLineJoiningAlgorithmToString(const
     }
 }
 
-std::pmr::vector<LDDrift::VecCol> LDDrift::WR_SettingSystem::ConvertFloatColorsToVectors(const std::pmr::vector<float>& points) {
+std::pmr::vector<LDDrift::VecCol> LDDrift::WR_SettingSystem::ConvertFloatColorsToVectors(const std::pmr::vector<std::float32_t>& points) {
     std::pmr::vector<LDDrift::VecCol> result;
     result.reserve(points.size() / 4);
     const std::size_t size = points.size() / 4;
@@ -107,7 +107,7 @@ LDDrift::JoinLineType LDDrift::WR_SettingSystem::ConvertStringToLineJoiningAlgor
     return LDDrift::JoinLineType::Null;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVectors(const std::pmr::vector<float>& points) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVectors(const std::pmr::vector<std::float32_t>& points) {
     std::pmr::vector<LDDrift::VecPos2D> result;
     const std::size_t size = points.size() / 2;
     result.reserve(size);
@@ -117,16 +117,16 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVe
     return result;
 }
 
-std::pmr::vector<float> LDDrift::WR_SettingSystem::Convert_Point_ToVector(const LDDrift::VecPos2D& point) {
-    return std::pmr::vector<float>{point.X, point.Y};
+std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::Convert_Point_ToVector(const LDDrift::VecPos2D& point) {
+    return std::pmr::vector<std::float32_t>{point.X, point.Y};
 }
 
-LDDrift::VecPos2D LDDrift::WR_SettingSystem::Convert_Vector_To_Point(const std::pmr::vector<float>& vector) {
+LDDrift::VecPos2D LDDrift::WR_SettingSystem::Convert_Vector_To_Point(const std::pmr::vector<std::float32_t>& vector) {
     return LDDrift::VecPos2D{vector[0], vector[1]};
 }
 
-std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertColorToVector(const LDDrift::VecCol& color) {
-    return std::pmr::vector<float>{color.R, color.G, color.B, color.A};
+std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertColorToVector(const LDDrift::VecCol& color) {
+    return std::pmr::vector<std::float32_t>{color.R, color.G, color.B, color.A};
 }
 
 
@@ -134,14 +134,14 @@ void LDDrift::WR_SettingSystem::saveKeyTargetsOfKeyboard(json& j) const {
     j[KEY_TARGETS] = core->userProjectSetting.key_targets;
 }
 
-void LDDrift::WR_SettingSystem::saveScenes(json& j) {
-    for (const auto& scene : core->userProjectSetting.Scenes) {
-        for (const auto& circle : scene.second->circleShapes) {
-            j[scene.first][ACTOR][CIRCLE][circle.circleName]["radius"] = circle.circle->GetRadius();
-            j[scene.first][ACTOR][CIRCLE][circle.circleName]["speed"] = circle.circle->GetSpeed();
-            j[scene.first][ACTOR][CIRCLE][circle.circleName]["center_pos"] = Convert_Point_ToVector(circle.circle->GetCirclePosition());
-            j[scene.first][ACTOR][CIRCLE][circle.circleName]["color"] = ConvertColorToVector(circle.circle->GetPointColor(0));
-            j[scene.first][ACTOR][CIRCLE][circle.circleName]["thickness"] = circle.circle->GetThickness();
+void LDDrift::WR_SettingSystem::saveScenes(json& j) const {
+    for (const auto& [fst, snd] : core->userProjectSetting.Scenes) {
+        for (const auto& circle : snd->circleShapes) {
+            j[fst][ACTOR][CIRCLE][circle.circleName]["radius"] = circle.circle->GetRadius();
+            j[fst][ACTOR][CIRCLE][circle.circleName]["speed"] = circle.circle->GetSpeed();
+            j[fst][ACTOR][CIRCLE][circle.circleName]["center_pos"] = Convert_Point_ToVector(circle.circle->GetCirclePosition());
+            j[fst][ACTOR][CIRCLE][circle.circleName]["color"] = ConvertColorToVector(circle.circle->GetPointColor(0));
+            j[fst][ACTOR][CIRCLE][circle.circleName]["thickness"] = circle.circle->GetThickness();
 
         }
     }
@@ -189,7 +189,7 @@ void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
             const int speed = value["speed"];
             const LDDrift::VecPos2D pos = Convert_Vector_To_Point(value["center_pos"]);
             const LDDrift::VecCol col = ConvertFloatColorsToVectors(value["color"])[0];
-            const float thick = value["thickness"];
+            const std::float32_t thick = value["thickness"];
             // end
             core->sceneManager.GetCurrentScene()->CreateCircleShape(name, pointCount, radius, speed, pos, col,
                                                                     thick == 0 ? -1 : thick);
@@ -217,7 +217,7 @@ void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
             const std::string& name = polygon.key();
             const json& value = polygon.value();
             const int pointCount = value["point_count"];
-            const float thick = value["thickness"];
+            const std::float32_t thick = value["thickness"];
             const std::pmr::vector<int> points = value["point_positions"];
             const std::pmr::vector<LDDrift::VecCol> colors =
                 ConvertFloatColorsToVectors(value["point_colors"]);

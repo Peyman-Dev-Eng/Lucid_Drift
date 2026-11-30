@@ -61,7 +61,6 @@ namespace LDDrift
     private:
         using chs = ch::steady_clock;
         using chd_double = std::chrono::duration<double>;
-        using chd_float = std::chrono::duration<float>;
 
     public:
         struct AnimationState
@@ -69,7 +68,7 @@ namespace LDDrift
             bool canFree;
             bool nowPlaying; // Indicates whether the animation is currently playing
             double animationProcess; // Current animation progress (normalized between 0.0 and 1.0)
-            float duration; // Total animation duration
+            std::float32_t duration; // Total animation duration
             chs::time_point startAnimationTime; // Animation start time
             double elapsedTime; // Time elapsed since the animation started
         };
@@ -86,8 +85,8 @@ namespace LDDrift
         static double CalculateAnimationProcess(const chs::time_point& startTime, const double& Duration);
 
     private:
-        const float SmoothAnimationDurationTime = 3;
-        const float SuddenlyAnimationDurationTime = 0.1;
+        const std::float32_t SmoothAnimationDurationTime = 3;
+        const std::float32_t SuddenlyAnimationDurationTime = 0.1;
 
         std::optional<ChangeSceneMode> changeSceneMode;
 

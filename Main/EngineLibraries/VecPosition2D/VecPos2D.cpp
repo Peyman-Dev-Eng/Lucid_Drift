@@ -13,12 +13,12 @@
 
 LDDrift::VecPos2D::VecPos2D() = default;
 
-LDDrift::VecPos2D::VecPos2D(const float x, const float y) {
+LDDrift::VecPos2D::VecPos2D(const std::float32_t x, const std::float32_t y) {
     X = x;
     Y = y;
 }
 
-LDDrift::VecPos2D::VecPos2D(const std::initializer_list<float> list) {
+LDDrift::VecPos2D::VecPos2D(const std::initializer_list<std::float32_t> list) {
     GLB_assert(list.size() == 2)
     int counter = 0;
     for (const auto& elem : list) {
@@ -33,7 +33,7 @@ LDDrift::VecPos2D::VecPos2D(const std::initializer_list<float> list) {
 
 LDDrift::VecPos2D LDDrift::VecPos2D::Normalize(const VecPos2D& vec) {
     VecPos2D NormalizedPoint = vec;
-    const float length = std::sqrt(NormalizedPoint.X * NormalizedPoint.X + NormalizedPoint.Y * NormalizedPoint.Y);
+    const std::float32_t length = std::sqrt(NormalizedPoint.X * NormalizedPoint.X + NormalizedPoint.Y * NormalizedPoint.Y);
     if (length == 0.0f) {
         return VecPos2D{0.0f, 0.0f};
     }
@@ -53,26 +53,26 @@ LDDrift::VecPos2D LDDrift::VecPos2D::NormalLine(const LDDrift::VecPos2D& FirstVe
     CTM_assert(false, "direction input for normalize line is invalid")
 }
 
-float LDDrift::VecPos2D::AngleBetween(
+std::float32_t LDDrift::VecPos2D::AngleBetween(
     const VecPos2D& origin,
     const VecPos2D& a,
     const VecPos2D& b) {
-    const float ax = a.X - origin.X;
-    const float ay = a.Y - origin.Y;
+    const std::float32_t ax = a.X - origin.X;
+    const std::float32_t ay = a.Y - origin.Y;
 
-    const float bx = b.X - origin.X;
-    const float by = b.Y - origin.Y;
+    const std::float32_t bx = b.X - origin.X;
+    const std::float32_t by = b.Y - origin.Y;
 
-    const float dot = ax * bx + ay * by;
+    const std::float32_t dot = ax * bx + ay * by;
 
-    const float lenA = std::sqrt(ax * ax + ay * ay);
-    const float lenB = std::sqrt(bx * bx + by * by);
+    const std::float32_t lenA = std::sqrt(ax * ax + ay * ay);
+    const std::float32_t lenB = std::sqrt(bx * bx + by * by);
 
     if (lenA == 0.0f || lenB == 0.0f)
         return 0.0f;
 
-    const float cosine = std::clamp(
-        dot / (lenA * lenB),
+    const std::float32_t cosine = std::clamp(
+        static_cast<float>(dot / (lenA * lenB)),
         -1.0f,
         1.0f
     );
@@ -126,41 +126,41 @@ LDDrift::VecPos2D& LDDrift::VecPos2D::operator/=(const VecPos2D& vec2) {
     return *this;
 }
 
-LDDrift::VecPos2D LDDrift::VecPos2D::operator-(const float& value) const {
+LDDrift::VecPos2D LDDrift::VecPos2D::operator-(const std::float32_t& value) const {
     return VecPos2D{this->X - value, this->Y - value};
 }
 
-LDDrift::VecPos2D LDDrift::VecPos2D::operator+(const float& value) const {
+LDDrift::VecPos2D LDDrift::VecPos2D::operator+(const std::float32_t& value) const {
     return VecPos2D{this->X + value, this->Y + value};
 }
 
-LDDrift::VecPos2D& LDDrift::VecPos2D::operator-=(const float& value) {
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator-=(const std::float32_t& value) {
     this->X -= value;
     this->Y -= value;
     return *this;
 }
 
-LDDrift::VecPos2D& LDDrift::VecPos2D::operator+=(const float& value) {
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator+=(const std::float32_t& value) {
     this->X += value;
     this->Y += value;
     return *this;
 }
 
-LDDrift::VecPos2D LDDrift::VecPos2D::operator*(const float& value) const {
+LDDrift::VecPos2D LDDrift::VecPos2D::operator*(const std::float32_t& value) const {
     return VecPos2D{this->X * value, this->Y * value};
 }
 
-LDDrift::VecPos2D LDDrift::VecPos2D::operator/(const float& value) const {
+LDDrift::VecPos2D LDDrift::VecPos2D::operator/(const std::float32_t& value) const {
     return VecPos2D{this->X / value, this->Y / value};
 }
 
-LDDrift::VecPos2D& LDDrift::VecPos2D::operator*=(const float& value) {
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator*=(const std::float32_t& value) {
     this->X *= value;
     this->Y *= value;
     return *this;
 }
 
-LDDrift::VecPos2D& LDDrift::VecPos2D::operator/=(const float& value) {
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator/=(const std::float32_t& value) {
     this->X /= value;
     this->Y /= value;
     return *this;
@@ -180,7 +180,7 @@ LDDrift::VecPos2D& LDDrift::VecPos2D::operator=(const VecPos2D& vec) {
     return *this;
 }
 
-LDDrift::VecPos2D& LDDrift::VecPos2D::operator=(const float& value) {
+LDDrift::VecPos2D& LDDrift::VecPos2D::operator=(const std::float32_t& value) {
     X = value;
     Y = value;
     return *this;

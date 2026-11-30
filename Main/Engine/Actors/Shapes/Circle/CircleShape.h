@@ -33,18 +33,18 @@ namespace LDDrift::Actors
     class Circle final : public LDDrift::Actors::Shape
     {
     private:
-        float radiusNDC_X;
-        float radiusNDC_Y;
-        float radius;
+        std::float32_t radiusNDC_X;
+        std::float32_t radiusNDC_Y;
+        std::float32_t radius;
         LDDrift::VecPos2D CenterPos;
 
     public:
         Circle();
-        explicit Circle(const float& R);
-        void SetRadius(const float& R);
+        explicit Circle(const std::float32_t& R);
+        void SetRadius(const std::float32_t& R);
         void SetCirclePosition(const LDDrift::VecPos2D& position);
         [[nodiscard]] const LDDrift::VecPos2D& GetCirclePosition() const;
-        [[nodiscard]] float GetRadius() const;
+        [[nodiscard]] std::float32_t GetRadius() const;
         [[nodiscard]] LDDrift::VecCol CalculateAverageVertexColor() override;
         void Rebuild() override;
         void Rebuild(int width, int height) override;

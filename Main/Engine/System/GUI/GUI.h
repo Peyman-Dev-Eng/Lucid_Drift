@@ -43,14 +43,14 @@
 #define SEE_OBJECTS_WINDOW_NAME "See Objects"
 #define SEE_KEY_TARGETS_WINDOW_NAME "See Key Targets"
 #define TEXTURE_MANAGER_WINDOW_NAME "Texture Manager"
-#define InitializeFloatVector LDDrift::init_std_vector
+#define Initializestd::float32_tVector LDDrift::init_std_vector
 #define SCENE_MANAGEMENT_WINDOW_NAME "scene manager"
 
 namespace LDDrift
 {
     class Core;
 
-    inline void init_std_vector(std::pmr::vector<float>& vector, const std::size_t size) {
+    inline void init_std_vector(std::pmr::vector<std::float32_t>& vector, const std::size_t size) {
         if (size * 4 == vector.size()) return;
         vector.clear();
         vector.assign(size * 4, 0);

@@ -95,7 +95,7 @@ namespace LDDrift
         std::pmr::vector<std::pair<LDDrift::Actors::Circle*, std::pmr::vector<LDDrift::VecCol>>> circle_colors;
         std::pmr::vector<std::pair<LDDrift::Actors::Polygon*, std::pmr::vector<LDDrift::VecCol>>> polygon_colors;
         std::pmr::vector<std::pair<LDDrift::Actors::Line*, LDDrift::VecCol>> line_colors;
-        std::pmr::vector<std::pair<LDDrift::Actors::Texture*, float>> texture_multipliers;
+        std::pmr::vector<std::pair<LDDrift::Actors::Texture*, std::float32_t>> texture_multipliers;
         // main
         std::pmr::vector<CIRCLE_SHAPE_INFORMATION> circleShapes;
         std::pmr::vector<POLYGON_SHAPE_INFORMATION> polygonShapes;
@@ -145,7 +145,7 @@ namespace LDDrift
                                int _speed,
                                const LDDrift::VecPos2D& pos,
                                const LDDrift::VecCol& color,
-                               float thickness);
+                               std::float32_t thickness);
         bool DeleteCircleShape(const std::string& name);
         [[nodiscard]] std::pmr::vector<std::string> GetCircleNames() const;
         [[nodiscard]] std::pmr::vector<LDDrift::Actors::Circle*> GetCircles_ptr() const;
@@ -157,14 +157,14 @@ namespace LDDrift
                                 int _speed,
                                 const int* pos,
                                 const LDDrift::VecCol& color,
-                                float thickness,
+                                std::float32_t thickness,
                                 int joinLine_A);
         void CreatePolygonShape(const std::string& name,
                                 int _pointCount,
                                 int _speed,
                                 const int* pos,
                                 const std::pmr::vector<LDDrift::VecCol>& colors,
-                                float thickness,
+                                std::float32_t thickness,
                                 int joinLine_A);
         bool DeletePolygonShape(const std::string& name);
         [[nodiscard]] std::pmr::vector<std::string> GetPolygonNames() const;
@@ -185,7 +185,7 @@ namespace LDDrift
         [[nodiscard]] LDDrift::Actors::Texture* GetTexture(const std::string& name) const;
         void CreateTexture(const std::string& name,
                            const std::filesystem::path& TexturePath,
-                           const std::pmr::vector<float>& vertices);
+                           const std::pmr::vector<std::float32_t>& vertices);
         void DeleteTexture(const std::string& name);
         [[nodiscard]] std::pmr::vector<LDDrift::Actors::Texture*> GetTextures_Ptr() const;
         [[nodiscard]] std::pmr::vector<std::string> GetTextureNames() const;

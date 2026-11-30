@@ -83,11 +83,11 @@ void LDDrift::MainRenderer::StaticDrawer(const LDDrift::Core* _core,
     glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
 
     std::pmr::vector<std::pair<std::size_t, std::size_t>> readDataFromGpu;
-    std::pmr::vector<float> vertices;
+    std::pmr::vector<std::float32_t> vertices;
 
     std::size_t lastIndex = 0;
     for (LDDrift::Actors::Shape* shape : shapes) {
-        std::pmr::vector<float> triangles;
+        std::pmr::vector<std::float32_t> triangles;
         if (shape->ShapeIsConcave()) {
             const LDDrift::Triangulation_S<LDDrift::ActorType::concave> triangulation(shape);
             triangles = triangulation.CreateTriangles();
@@ -173,12 +173,12 @@ void LDDrift::MainRenderer::StaticDrawer(const LDDrift::Core* _core,
         lastIndex += 6; // 6 -> vertex count
     }
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(0));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
     if (const std::size_t readDataSize = readDataFromGpu.size();
         readDataSize != 0) {
@@ -209,7 +209,7 @@ void LDDrift::MainRenderer::StaticDrawer(const LDDrift::Core* _core, const std::
         "in vec2 outColor;\n"
         "uniform sampler2D texture_S;\n"
         "out vec4 fragColor;\n"
-        "uniform float colorMultiplier;\n"
+        "uniform std::float32_t colorMultiplier;\n"
         "void main() {\n"
         "    vec4 texColor = texture(texture_S, outColor);\n"
         "    fragColor = vec4(texColor.rgb * colorMultiplier, texColor.a);\n"
@@ -254,20 +254,20 @@ void LDDrift::MainRenderer::StaticDrawer(const LDDrift::Core* _core, const std::
         readDataFromGpu.push_back({counter, textureSize});
         counter += textureSize;
     }
-    std::pmr::vector<float> vertices;
+    std::pmr::vector<std::float32_t> vertices;
     for (const LDDrift::Actors::Texture* tex : textures) {
         vertices.insert(vertices.end(), tex->GetTextureCoordinates().begin(), tex->GetTextureCoordinates().end());
     }
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizei>(vertices.size() * sizeof(float)), vertices.data(),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizei>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), static_cast<void*>(nullptr));
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), reinterpret_cast<void*>(2 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
 
     const std::size_t SIZE = readDataFromGpu.size();

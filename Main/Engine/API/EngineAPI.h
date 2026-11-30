@@ -33,7 +33,7 @@ namespace LDDrift::EngineAPI
 {
     inline LDDrift::ProjectWatchTower* project_watch_tower = nullptr;
     using BeginPlayFunction = void (*)();
-    using TickFunction = void (*)(float);
+    using TickFunction = void (*)(std::float32_t);
     using EndPlayFunction = void (*)();
 
 
@@ -53,7 +53,7 @@ namespace LDDrift::EngineAPI
 
     extern "C" {
     LD_PLUGIN_API void BeginPlay();
-    LD_PLUGIN_API void Tick(float deltaTime);
+    LD_PLUGIN_API void Tick(std::float32_t deltaTime);
     LD_PLUGIN_API void EndPlay();
     }
     void DestroyEngineAPI();

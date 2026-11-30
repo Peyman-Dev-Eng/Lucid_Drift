@@ -98,7 +98,7 @@ void LDDrift::ShapeRender::AddShapeToRender(LDDrift::Actors::Shape* shape) {
     }
     shapePTRs.insert(shape);
     const std::pmr::vector<LDDrift::VecCol>& vertexColor = shape->GetColorOfPoints();
-    std::pmr::vector<float> VTC = {};
+    std::pmr::vector<std::float32_t> VTC = {};
 
     if (const bool isOutline = !shape->IsFillShape() || shape->IsHaveThickness(); isOutline == true) {
         const auto& points = shape->GetGlobalPoints();
@@ -143,12 +143,12 @@ void LDDrift::ShapeRender::SendDataToGPU() const {
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(0));
+    glVertexAttribPointer(0, 3, GL_std::float32_t, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+    glVertexAttribPointer(1, 4, GL_std::float32_t, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
 }
 
@@ -158,7 +158,7 @@ void LDDrift::ShapeRender::UpdateShapeData() {
     indexOfFirstVertexInVertexArray = 0;
     for (LDDrift::Actors::Shape* shape : shapePTRs) {
         const std::pmr::vector<LDDrift::VecCol>& vertexColor = shape->GetColorOfPoints();
-        std::pmr::vector<float> VTC = {};
+        std::pmr::vector<std::float32_t> VTC = {};
         if (shape->ShapeIsConvex()) {
             const LDDrift::Triangulation_S<LDDrift::ActorType::convex> triangulation(shape);
             VTC = triangulation.CreateTriangles();

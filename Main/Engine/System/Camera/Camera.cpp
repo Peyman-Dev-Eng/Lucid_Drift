@@ -69,11 +69,11 @@ glm::mat4 LDDrift::Camera::GetViewMatrix() const {
     return view;
 }
 
-glm::mat4 LDDrift::Camera::GetProjectionMatrix(const float viewportWidth, const float viewportHeight) const {
-    const float halfWidth =
+glm::mat4 LDDrift::Camera::GetProjectionMatrix(const std::float32_t viewportWidth, const std::float32_t viewportHeight) const {
+    const std::float32_t halfWidth =
         viewportWidth / (2.0f * zoom);
 
-    const float halfHeight =
+    const std::float32_t halfHeight =
         viewportHeight / (2.0f * zoom);
 
     return glm::ortho(
@@ -86,15 +86,15 @@ glm::mat4 LDDrift::Camera::GetProjectionMatrix(const float viewportWidth, const 
     );
 }
 
-void LDDrift::Camera::SetSpeedCamera(const float speed_v) {
+void LDDrift::Camera::SetSpeedCamera(const std::float32_t speed_v) {
     speed = speed_v;
 }
 
-void LDDrift::Camera::AddSpeedCamera(const float addSpeed_v) {
+void LDDrift::Camera::AddSpeedCamera(const std::float32_t addSpeed_v) {
     speed += addSpeed_v;
 }
 
-void LDDrift::Camera::SubSpeedCamera(const float subSpeed_v) {
+void LDDrift::Camera::SubSpeedCamera(const std::float32_t subSpeed_v) {
     if ((speed - subSpeed_v) < 0) {
         speed = 0;
         return;
@@ -102,11 +102,11 @@ void LDDrift::Camera::SubSpeedCamera(const float subSpeed_v) {
     speed -= subSpeed_v;
 }
 
-void LDDrift::Camera::AddZoomCamera(const float addZoom_v) {
+void LDDrift::Camera::AddZoomCamera(const std::float32_t addZoom_v) {
     zoom += addZoom_v;
 }
 
-void LDDrift::Camera::SubZoomCamera(const float subZoom_v) {
+void LDDrift::Camera::SubZoomCamera(const std::float32_t subZoom_v) {
     if ((zoom - subZoom_v) < 0.1f) {
         zoom = 0.1f;
         return;
@@ -114,15 +114,15 @@ void LDDrift::Camera::SubZoomCamera(const float subZoom_v) {
     zoom -= subZoom_v;
 }
 
-float LDDrift::Camera::GetSpeed() const {
+std::float32_t LDDrift::Camera::GetSpeed() const {
     return speed;
 }
 
-float LDDrift::Camera::GetZoom() const {
+std::float32_t LDDrift::Camera::GetZoom() const {
     return zoom;
 }
 
-void LDDrift::Camera::SetZoomCamera(const float zoom_v) {
+void LDDrift::Camera::SetZoomCamera(const std::float32_t zoom_v) {
     zoom = zoom_v;
 }
 
@@ -139,17 +139,17 @@ void LDDrift::Camera::FallowTargetShape() {
     const LDDrift::VecPos2D& targetPosition =
         shapeFollowing.targetShape->GetOriginalPosition_global();
 
-    const float _deltaTime = LDDrift::func::GetDeltaTime();
-    const float step = std::max(0.0f, speed * _deltaTime);
+    const std::float32_t _deltaTime = LDDrift::func::GetDeltaTime();
+    const std::float32_t step = std::max(0.0f, speed * _deltaTime);
 
-    const float oldX = position.X;
-    const float oldY = position.Y;
+    const std::float32_t oldX = position.X;
+    const std::float32_t oldY = position.Y;
 
-    const auto moveToward = [step](float& current, const float target)
+    const auto moveToward = [step](std::float32_t& current, const std::float32_t target)
     {
-        const float delta = target - current;
+        const std::float32_t delta = target - current;
 
-        if (const float distance = std::abs(delta); distance <= step) {
+        if (const std::float32_t distance = std::abs(delta); distance <= step) {
             current = target;
         } else if (step > 0.0f) {
             current += std::copysign(step, delta);

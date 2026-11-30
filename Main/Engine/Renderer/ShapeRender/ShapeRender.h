@@ -46,7 +46,7 @@ namespace LDDrift
         std::set<LDDrift::Actors::Line*> linePTRs;
         std::set<LDDrift::Actors::Shape*> shapePTRs;
         std::pmr::vector<ReadShapeVertices> howToReadShapeData;
-        std::pmr::vector<float> vertices;
+        std::pmr::vector<std::float32_t> vertices;
         const char* VertexShaderSource{nullptr};
         const char* FragmentShaderSource{nullptr};
         GLuint VertexShader{}, FragmentShader{};

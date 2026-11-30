@@ -59,7 +59,7 @@ namespace LDDrift
             int FramerateLimit;
             LDDrift::VecCol FillColorScreen;
             LDDrift::Actors::Texture background;
-            float moveBackground; // move
+            std::float32_t moveBackground; // move
             int direction; // 0 = left | 1 = right | 10 = up | 11 = down
             bool IsOpen;
         };

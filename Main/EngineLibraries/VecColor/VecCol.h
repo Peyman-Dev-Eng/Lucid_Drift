@@ -39,9 +39,9 @@ namespace LDDrift
     class VecCol final
     {
     public:
-        float R{}, G{}, B{}, A{};
+        std::float32_t R{}, G{}, B{}, A{};
         VecCol();
-        VecCol(float red, float green, float blue, float alpha);
+        VecCol(std::float32_t red, std::float32_t green, std::float32_t blue, std::float32_t alpha);
         void Red();
         void Green();
         void Blue();
@@ -50,7 +50,7 @@ namespace LDDrift
         void Purple();
         void White();
         void Black();
-        void SetColor(const float& red, const float& green, const float& blue, const float& alpha);
+        void SetColor(const std::float32_t& red, const std::float32_t& green, const std::float32_t& blue, const std::float32_t& alpha);
         VecCol& operator+=(const VecCol& vec);
         VecCol& operator-=(const VecCol& vec);
         VecCol& operator*=(const VecCol& vec);
@@ -59,14 +59,14 @@ namespace LDDrift
         VecCol operator+(const VecCol& vec) const;
         VecCol operator*(const VecCol& vec) const;
         VecCol operator/(const VecCol& vec) const;
-        VecCol& operator-=(const float& color);
-        VecCol& operator+=(const float& color);
-        VecCol& operator*=(const float& color);
-        VecCol& operator/=(const float& color);
-        VecCol operator-(const float& color) const;
-        VecCol operator*(const float& color) const;
-        VecCol operator/(const float& color) const;
-        VecCol operator+(const float& color) const;
+        VecCol& operator-=(const std::float32_t& color);
+        VecCol& operator+=(const std::float32_t& color);
+        VecCol& operator*=(const std::float32_t& color);
+        VecCol& operator/=(const std::float32_t& color);
+        VecCol operator-(const std::float32_t& color) const;
+        VecCol operator*(const std::float32_t& color) const;
+        VecCol operator/(const std::float32_t& color) const;
+        VecCol operator+(const std::float32_t& color) const;
         bool operator==(const VecCol& vec) const;
         bool operator!=(const VecCol& vec) const;
         ~VecCol();

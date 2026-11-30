@@ -14,6 +14,7 @@
 #include <Angle.h>
 #include <vector>
 #include <VecPos2D.h>
+#include <stdfloat>
 
 
 namespace LDDrift
@@ -23,8 +24,8 @@ namespace LDDrift
     public:
         struct Scale
         {
-            float x = 1.0f;
-            float y = 1.0f;
+            std::float32_t x = 1.0f;
+            std::float32_t y = 1.0f;
         };
 
     private:
@@ -33,18 +34,24 @@ namespace LDDrift
         // main data
         Scale scale;
         LDDrift::Angle rotation = 0;
-        LDDrift::VecPos2D translation {0,0};
+        LDDrift::VecPos2D translation{0, 0};
 
     public:
+        // constructor
         CMP_Transform();
+        // setter
         void SetRotation(const LDDrift::Angle& Rotation_);
         void SetScale(const Scale& Scale_);
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& Points_);
         void SetTranslation(const LDDrift::VecPos2D& Translation_);
+        // getter
         [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetPoints() const noexcept;
         [[nodiscard]] const Scale& GetScale() const noexcept;
         [[nodiscard]] const LDDrift::VecPos2D& GetTranslation() const noexcept;
+        [[nodiscard]] const LDDrift::Angle& GetRotation() const noexcept;
+        // another
         void Calculate();
+        // destructor
         ~CMP_Transform();
     };
 }

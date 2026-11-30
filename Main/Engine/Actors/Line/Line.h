@@ -15,6 +15,7 @@
 #include <array>
 #include <vector>
 #include <VecCol.h>
+#include <stdfloat>
 
 namespace LDDrift::Actors
 {
@@ -50,13 +51,13 @@ namespace LDDrift::Actors
         void CreateTriangles();
         void SetFirstPoint(const LDDrift::VecPos2D&);
         void SetSecondPoint(const LDDrift::VecPos2D&);
-        [[nodiscard]] float GetThickness() const;
+        [[nodiscard]] std::float32_t GetThickness() const;
         [[nodiscard]] LDDrift::VecPos2D GetFirstPoint() const;
         [[nodiscard]] LDDrift::VecPos2D GetSecondPoint() const;
         [[nodiscard]] const std::pmr::vector<PNT>& GetPoints() const;
         [[nodiscard]] const LDDrift::VecCol& GetColor() const;
         void SetLineColor(const LDDrift::VecCol& color);
-        void SetThickness(float);
+        void SetThickness(std::float32_t);
         void SetScreenSize(const LDDrift::VecPos2D&);
         ~Line();
 
@@ -66,7 +67,7 @@ namespace LDDrift::Actors
         LDDrift::VecPos2D FirstPoint;
         LDDrift::VecPos2D SecondPoint;
         int WidthScreen{500}, HeightScreen{500};
-        float Thick{1};
+        std::float32_t Thick{1};
 
     private: // functions
         [[nodiscard]] std::pmr::vector<PNT> Translate() const;

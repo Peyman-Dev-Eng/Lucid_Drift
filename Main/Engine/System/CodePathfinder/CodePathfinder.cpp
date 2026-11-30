@@ -531,7 +531,7 @@ void LDDrift::CodePathfinder::initializeCodePathfinder() {
     std_keyWords.emplace_back("std::nearbyint");
     std_keyWords.emplace_back("std::rint");
 
-    // ==================== Floating-point helpers ====================
+    // ==================== std::float32_ting-point helpers ====================
     std_keyWords.emplace_back("std::isfinite");
     std_keyWords.emplace_back("std::isinf");
     std_keyWords.emplace_back("std::isnan");
@@ -775,8 +775,8 @@ void LDDrift::CodePathfinder::initializeCodePathfinder() {
     std_keyWords.emplace_back("std::is_same_v");
     std_keyWords.emplace_back("std::is_integral");
     std_keyWords.emplace_back("std::is_integral_v");
-    std_keyWords.emplace_back("std::is_floating_point");
-    std_keyWords.emplace_back("std::is_floating_point_v");
+    std_keyWords.emplace_back("std::is_std::float32_ting_point");
+    std_keyWords.emplace_back("std::is_std::float32_ting_point_v");
     std_keyWords.emplace_back("std::is_arithmetic");
     std_keyWords.emplace_back("std::is_arithmetic_v");
     std_keyWords.emplace_back("std::is_pointer");
@@ -850,7 +850,7 @@ void LDDrift::CodePathfinder::initializeCodePathfinder() {
     std_keyWords.emplace_back("std::integral");
     std_keyWords.emplace_back("std::signed_integral");
     std_keyWords.emplace_back("std::unsigned_integral");
-    std_keyWords.emplace_back("std::floating_point");
+    std_keyWords.emplace_back("std::std::float32_ting_point");
     std_keyWords.emplace_back("std::assignable_from");
     std_keyWords.emplace_back("std::default_initializable");
     std_keyWords.emplace_back("std::move_constructible");

@@ -13,20 +13,20 @@
 
 LDDrift::Actors::Circle::Circle() : radiusNDC_X(0), radiusNDC_Y(0), radius(0), CenterPos(0, 0) {}
 
-LDDrift::Actors::Circle::Circle(const float& R) : radiusNDC_X(0), radiusNDC_Y(0), radius(R),
+LDDrift::Actors::Circle::Circle(const std::float32_t& R) : radiusNDC_X(0), radiusNDC_Y(0), radius(R),
                                                   CenterPos(0, 0) {
     this->SetPointCount(45);
     constexpr uint VectexAngle = 360.0f / 45.0f;
     uint PointIndex = 0;
     for (uint angle = 0; angle < 360; angle += VectexAngle, ++PointIndex) {
-        const auto radians = static_cast<float>(angle * std::numbers::pi_v<double> / 180.0f);
+        const auto radians = static_cast<std::float32_t>(angle * std::numbers::pi_v<double> / 180.0f);
         this->SetPoint(PointIndex, LDDrift::VecPos2D{
                            CenterPos.X + radiusNDC_X * std::cos(radians), CenterPos.Y + radiusNDC_Y * std::sin(radians)
                        });
     }
 }
 
-void LDDrift::Actors::Circle::SetRadius(const float& R) {
+void LDDrift::Actors::Circle::SetRadius(const std::float32_t& R) {
     radius = R;
     const LDDrift::VecPos2D& ScreenSize = this->GetScreenSize();
     CTM_assert(ScreenSize.X != 0 && ScreenSize.Y != 0, "Screen size is null");
@@ -34,7 +34,7 @@ void LDDrift::Actors::Circle::SetRadius(const float& R) {
     radiusNDC_Y = radius / ScreenSize.Y;
 }
 
-float LDDrift::Actors::Circle::GetRadius() const {
+std::float32_t LDDrift::Actors::Circle::GetRadius() const {
     return radius;
 }
 
@@ -47,7 +47,7 @@ LDDrift::VecCol LDDrift::Actors::Circle::CalculateAverageVertexColor() {
         for (std::size_t point = 0; point < pointNumber; ++point) {
             sumColor += this->GetPointColor(point);
         }
-        sumColor /= static_cast<float>(pointNumber);
+        sumColor /= static_cast<std::float32_t>(pointNumber);
         return sumColor;
     }
 }
@@ -65,7 +65,7 @@ void LDDrift::Actors::Circle::Rebuild() {
 
     for (uint PointIndex = 0; PointIndex < PointCount; ++PointIndex) {
         const auto radians =
-            static_cast<float>(
+            static_cast<std::float32_t>(
                 PointIndex * 2.0 * std::numbers::pi_v<double> / PointCount
             );
 
@@ -88,12 +88,12 @@ const LDDrift::VecPos2D& LDDrift::Actors::Circle::GetCirclePosition() const {
 }
 
 void LDDrift::Actors::Circle::Rebuild(const int width, const int height) {
-    this->SetScreenSize(LDDrift::VecPos2D{static_cast<float>(width), static_cast<float>(height)});
+    this->SetScreenSize(LDDrift::VecPos2D{static_cast<std::float32_t>(width), static_cast<std::float32_t>(height)});
     this->SetRadius(this->radius);
     const uint VectexAngle = 360 / this->GetPointCount();
     uint PointIndex = 0;
     for (uint angle = 0; angle < 360; angle += VectexAngle, ++PointIndex) {
-        const auto radians = static_cast<float>(angle * std::numbers::pi_v<double> / 180.0f);
+        const auto radians = static_cast<std::float32_t>(angle * std::numbers::pi_v<double> / 180.0f);
         this->SetPoint(PointIndex, LDDrift::VecPos2D{
                            CenterPos.X + radius * std::cos(radians), CenterPos.Y + radius * std::sin(radians)
                        });

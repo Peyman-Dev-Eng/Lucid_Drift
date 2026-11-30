@@ -84,7 +84,7 @@ LDDrift::Actors::Circle* LDDrift::Scene::GetCircle(const std::string& name) cons
 
 void LDDrift::Scene::CreateCircleShape(const std::string& name, const int _pointCount, const int _radius,
                                        const int _speed, const LDDrift::VecPos2D& pos, const LDDrift::VecCol& color,
-                                       const float thickness) {
+                                       const std::float32_t thickness) {
     const CIRCLE_SHAPE_INFORMATION newCircle{
         .circleName = name, .circle = new LDDrift::Actors::Circle(), .render = true
     };
@@ -96,8 +96,8 @@ void LDDrift::Scene::CreateCircleShape(const std::string& name, const int _point
     newCircle.circle->SetCirclePosition(pos);
     newCircle.circle->SetPointCount(_pointCount);
     newCircle.circle->SetScreenSize(core->window.GetViewportSize());
-    newCircle.circle->SetRadius(static_cast<float>(_radius));
-    newCircle.circle->SetSpeed(static_cast<float>(_speed));
+    newCircle.circle->SetRadius(static_cast<std::float32_t>(_radius));
+    newCircle.circle->SetSpeed(static_cast<std::float32_t>(_speed));
     newCircle.circle->SetAllPointsColor(color);
     newCircle.circle->Rebuild();
     newCircle.circle->SetOriginalPositionToCenter();
@@ -121,7 +121,7 @@ LDDrift::Actors::Polygon* LDDrift::Scene::GetPolygon(const std::string& name) co
 
 void LDDrift::Scene::CreatePolygonShape(const std::string& name, const int _pointCount, const int _speed,
                                         const int* pos,
-                                        const LDDrift::VecCol& color, const float thickness, const int joinLine_A) {
+                                        const LDDrift::VecCol& color, const std::float32_t thickness, const int joinLine_A) {
     const POLYGON_SHAPE_INFORMATION newPolygon{
         .polygonName = name, .polygon = new LDDrift::Actors::Polygon(), .render = true
     };
@@ -137,12 +137,12 @@ void LDDrift::Scene::CreatePolygonShape(const std::string& name, const int _poin
     }
     newPolygon.polygon->SetPointCount(_pointCount);
     newPolygon.polygon->SetScreenSize(core->window.GetViewportSize());
-    newPolygon.polygon->SetSpeed(static_cast<float>(_speed));
+    newPolygon.polygon->SetSpeed(static_cast<std::float32_t>(_speed));
     newPolygon.polygon->SetAllPointsColor(color);
     for (int pointIndex = 0; pointIndex < _pointCount; ++pointIndex) {
         newPolygon.polygon->SetPoint(pointIndex, {
-                                         static_cast<float>(pos[pointIndex * 2]),
-                                         static_cast<float>(pos[pointIndex * 2 + 1])
+                                         static_cast<std::float32_t>(pos[pointIndex * 2]),
+                                         static_cast<std::float32_t>(pos[pointIndex * 2 + 1])
                                      });
     }
     if (newPolygon.polygon->ShapeIsConcave()) {
@@ -165,12 +165,12 @@ void LDDrift::Scene::CreateLineActor(const std::string& name, const int _thickne
                                      const LDDrift::VecCol& color) {
     const LINE_ACTOR_INFORMATION newLine{
         .lineName = name, .line = new LDDrift::Actors::Line(
-            {static_cast<float>(startPos[0]), static_cast<float>(startPos[1])},
-            {static_cast<float>(endPos[0]), static_cast<float>(endPos[1])}),
+            {static_cast<std::float32_t>(startPos[0]), static_cast<std::float32_t>(startPos[1])},
+            {static_cast<std::float32_t>(endPos[0]), static_cast<std::float32_t>(endPos[1])}),
         .render = true
     };
     newLine.line->SetScreenSize(core->window.GetViewportSize());
-    newLine.line->SetThickness(static_cast<float>(_thickness));
+    newLine.line->SetThickness(static_cast<std::float32_t>(_thickness));
     newLine.line->SetLineColor(color);
     newLine.line->CreateTriangles();
     lines.push_back({.lineName = newLine.lineName, .line = newLine.line});
@@ -244,7 +244,7 @@ bool LDDrift::Scene::FindLineWithName(const std::string& name) const {
 
 void LDDrift::Scene::CreatePolygonShape(const std::string& name, const int _pointCount, const int _speed,
                                         const int* pos,
-                                        const std::pmr::vector<LDDrift::VecCol>& colors, const float thickness,
+                                        const std::pmr::vector<LDDrift::VecCol>& colors, const std::float32_t thickness,
                                         const int joinLine_A) {
     const POLYGON_SHAPE_INFORMATION newPolygon{
         .polygonName = name, .polygon = new LDDrift::Actors::Polygon(), .render = true
@@ -261,15 +261,15 @@ void LDDrift::Scene::CreatePolygonShape(const std::string& name, const int _poin
     }
     newPolygon.polygon->SetPointCount(_pointCount);
     newPolygon.polygon->SetScreenSize(core->window.GetViewportSize());
-    newPolygon.polygon->SetSpeed(static_cast<float>(_speed));
+    newPolygon.polygon->SetSpeed(static_cast<std::float32_t>(_speed));
     int counter = 0;
     for (const LDDrift::VecCol& color : colors) {
         newPolygon.polygon->SetPointColor(counter++, color);
     }
     for (int pointIndex = 0; pointIndex < _pointCount; ++pointIndex) {
         newPolygon.polygon->SetPoint(pointIndex, {
-                                         static_cast<float>(pos[pointIndex * 2]),
-                                         static_cast<float>(pos[pointIndex * 2 + 1])
+                                         static_cast<std::float32_t>(pos[pointIndex * 2]),
+                                         static_cast<std::float32_t>(pos[pointIndex * 2 + 1])
                                      });
     }
     if (newPolygon.polygon->ShapeIsConcave()) {
@@ -435,7 +435,7 @@ LDDrift::Actors::Texture* LDDrift::Scene::GetTexture(const std::string& name) co
 }
 
 void LDDrift::Scene::CreateTexture(const std::string& name, const std::filesystem::path& TexturePath,
-                                   const std::pmr::vector<float>& vertices) {
+                                   const std::pmr::vector<std::float32_t>& vertices) {
     const TEXTURE_INFORMATION newTexture{.textureName = name, .texture = new LDDrift::Actors::Texture(), .render = true};
     newTexture.texture->image_reader.LoadImage(TexturePath);
     newTexture.texture->SetTextureCoordinates(vertices);
@@ -476,7 +476,7 @@ void LDDrift::Scene::ChangeColorCirclesToBlack() const {
         LDDrift::Actors::Circle* circlePtr = circle_colors[circle].first;
         const std::size_t pointCountOfCircle = circlePtr->GetPointCount();
         for (std::size_t pointNumber = 0; pointNumber < pointCountOfCircle; ++pointNumber) {
-            const LDDrift::VecCol newColor = circle_colors[circle].second[pointNumber] * (static_cast<float>(1 -
+            const LDDrift::VecCol newColor = circle_colors[circle].second[pointNumber] * (static_cast<std::float32_t>(1 -
                 func()));
             circlePtr->SetPointColor(pointNumber, newColor);
         }
@@ -490,7 +490,7 @@ void LDDrift::Scene::ChangeColorPolygonsToBlack() const {
         const std::size_t pointCountOfPolygon = polygonPtr->GetPointCount();
         for (std::size_t pointNumber = 0; pointNumber < pointCountOfPolygon; ++pointNumber) {
             polygonPtr->SetPointColor(pointNumber,
-                                      (polygon_colors[polygon].second[pointNumber] * (static_cast<float>(1 - func()))));
+                                      (polygon_colors[polygon].second[pointNumber] * (static_cast<std::float32_t>(1 - func()))));
         }
     }
 }
@@ -499,7 +499,7 @@ void LDDrift::Scene::ChangeColorLinesToBlack() const {
     const std::size_t lineCount = line_colors.size();
     for (std::size_t lineNumber = 0; lineNumber < lineCount; ++lineNumber) {
         LDDrift::Actors::Line* linePtr = line_colors[lineNumber].first;
-        linePtr->SetLineColor(line_colors[lineNumber].second * (static_cast<float>(1 - func())));
+        linePtr->SetLineColor(line_colors[lineNumber].second * (static_cast<std::float32_t>(1 - func())));
     }
 }
 
@@ -507,7 +507,7 @@ void LDDrift::Scene::ChangeColorTexturesToBlack() const {
     const std::size_t textureCount = texture_multipliers.size();
     for (std::size_t textureNumber = 0; textureNumber < textureCount; ++textureNumber) {
         LDDrift::Actors::Texture* texturePtr = texture_multipliers[textureNumber].first;
-        texturePtr->SetColorMultiplierForTexture(static_cast<float>(1.0f - func()));
+        texturePtr->SetColorMultiplierForTexture(static_cast<std::float32_t>(1.0f - func()));
     }
 }
 
@@ -543,7 +543,7 @@ void LDDrift::Scene::ChangeColorCirclesToMainColor() const {
         const std::size_t pointCountOfCircle = circlePtr->GetPointCount();
         for (std::size_t pointNumber = 0; pointNumber < pointCountOfCircle; ++pointNumber) {
             circlePtr->SetPointColor(pointNumber,
-                                     circle_colors[_circle].second[pointNumber] * static_cast<float>(func()));
+                                     circle_colors[_circle].second[pointNumber] * static_cast<std::float32_t>(func()));
         }
     }
 }
@@ -555,7 +555,7 @@ void LDDrift::Scene::ChangeColorPolygonsToMainColor() const {
         const std::size_t pointCountOfPolygon = polygonPtr->GetPointCount();
         for (std::size_t pointNumber = 0; pointNumber < pointCountOfPolygon; ++pointNumber) {
             polygonPtr->SetPointColor(pointNumber,
-                                      polygon_colors[_polygon].second[pointNumber] * static_cast<float>(func()));
+                                      polygon_colors[_polygon].second[pointNumber] * static_cast<std::float32_t>(func()));
         }
     }
 }
@@ -564,7 +564,7 @@ void LDDrift::Scene::ChangeColorLinesToMainColor() const {
     const std::size_t lineCount = line_colors.size();
     for (std::size_t _line = 0; _line < lineCount; ++_line) {
         LDDrift::Actors::Line* linePtr = line_colors[_line].first;
-        linePtr->SetLineColor(line_colors[_line].second * static_cast<float>(func()));
+        linePtr->SetLineColor(line_colors[_line].second * static_cast<std::float32_t>(func()));
     }
 }
 
@@ -572,7 +572,7 @@ void LDDrift::Scene::ChangeColorTexturesToMainColor() const {
     const std::size_t textureCount = texture_multipliers.size();
     for (std::size_t textureNumber = 0; textureNumber < textureCount; ++textureNumber) {
         LDDrift::Actors::Texture* texturePtr = texture_multipliers[textureNumber].first;
-        texturePtr->SetColorMultiplierForTexture(static_cast<float>(func()));
+        texturePtr->SetColorMultiplierForTexture(static_cast<std::float32_t>(func()));
     }
 }
 
@@ -605,7 +605,7 @@ void LDDrift::Scene::ChangeColorShapesFromBlackToMainColor() {
 void LDDrift::Scene::SetSceneBackground(const std::filesystem::path& path) {
     backgroundTexture.FreeTexture();
     backgroundTexture.image_reader.LoadImage(path);
-    backgroundTexture.SetTextureCoordinates(std::pmr::vector<float>{
+    backgroundTexture.SetTextureCoordinates(std::pmr::vector<std::float32_t>{
         //position      tex coord
         -1, 1, 0, 1,
         1, 1, 1, 1,

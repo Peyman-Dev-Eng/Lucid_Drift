@@ -1,7 +1,10 @@
 #ifndef LUCID_DRIFT_FUNCTIONS_H
 #define LUCID_DRIFT_FUNCTIONS_H
 #include <filesystem>
+#include <stdfloat>
 #include <string>
+
+#include "../../EngineLibraries/VecPosition2D/VecPos2D.h"
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -10,7 +13,7 @@
 
 inline double lastTime;
 inline double currentTime;
-inline float deltaTime;
+inline std::float32_t deltaTime;
 
 namespace LDDrift::func
 {
@@ -19,7 +22,8 @@ namespace LDDrift::func
     std::filesystem::path GetDefaultDiskPath();
     void InitDeltaTime();
     void TickDeltaTime();
-    float GetDeltaTime();
+    std::float32_t GetDeltaTime();
+    std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
 }
 
 #endif

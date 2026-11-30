@@ -61,7 +61,7 @@ void LDDrift::ProjectWatchTower::CreateCmakeListsTxtFile() const {
         "#include <iostream>\n#include <EngineAPI.h>\n\n#if defined (_WIN32)\n\t#define LUCID_DRIFT_GAME_EXPORT __declspec(dllexport)\n"
         "#else\n\t#define LUCID_DRIFT_GAME_EXPORT __attribute__((visibility(\"default\")))\n#endif\n\n"
         "extern \"C\" {\n\tLUCID_DRIFT_GAME_EXPORT void BeginPlay() {}\n\n"
-        "\tLUCID_DRIFT_GAME_EXPORT void Tick(float deltaTime) {}\n\n"
+        "\tLUCID_DRIFT_GAME_EXPORT void Tick(std::float32_t deltaTime) {}\n\n"
         "\tLUCID_DRIFT_GAME_EXPORT void EndPlay() {}\n}";
     std::ofstream mainFile((projectPath / "main.cpp").string());
     mainFile << initMainFile;
@@ -178,7 +178,7 @@ std::string LDDrift::ProjectWatchTower::Extract::GetBodyWithoutLastFileName(
         while (counter < UPPER_BOUND_WHILE_LOOP && path.string()[counter] != '/') {
             --counter;
         }
-        OOR_assert(counter > 0)
+        GLB_assert(counter > 0)
         return path.string().substr(0, counter);
     }
     return NULL_STRING;

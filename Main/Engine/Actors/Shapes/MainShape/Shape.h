@@ -18,6 +18,7 @@
 #include <codecvt>
 #include <ShapeData.h>
 #include <numeric>
+#include <stdfloat>
 
 namespace LDDrift::ActorType
 {
@@ -65,11 +66,11 @@ namespace LDDrift::Actors
         std::pmr::vector<LDDrift::VecPos2D> Points;
         std::pmr::vector<LDDrift::VecCol> ColorOfPoints;
         uint PointCount;
-        float Speed;
-        float SpeedNDC_X;
-        float SpeedNDC_Y;
+        std::float32_t Speed;
+        std::float32_t SpeedNDC_X;
+        std::float32_t SpeedNDC_Y;
         bool FillShape;
-        float Thickness;
+        std::float32_t Thickness;
         bool HaveThickness;
         bool isConvex = false;
         bool isConcave = false;
@@ -100,12 +101,12 @@ namespace LDDrift::Actors
         void SetPoint(std::size_t point_index, const LDDrift::VecPos2D& pos);
         [[nodiscard]] const LDDrift::VecPos2D& GetGlobalPoint(std::size_t point_index) const;
         [[nodiscard]] LDDrift::VecPos2D GetNDC_Point(std::size_t point_index) const;
-        [[nodiscard]] float GetSpeed() const;
-        [[nodiscard]] float GetSpeedNDC_X() const;
-        [[nodiscard]] float GetSpeedNDC_Y() const;
+        [[nodiscard]] std::float32_t GetSpeed() const;
+        [[nodiscard]] std::float32_t GetSpeedNDC_X() const;
+        [[nodiscard]] std::float32_t GetSpeedNDC_Y() const;
         virtual void Move(Dir direction);
         virtual void Rotate(const Angle& angle);
-        void SetSpeed(float spd);
+        void SetSpeed(std::float32_t spd);
         void SetOriginalPosition(const LDDrift::VecPos2D& pos);
         void SetOriginalPositionToCenter();
         [[nodiscard]] LDDrift::VecPos2D GetOriginalPosition_NDC() const;
@@ -121,12 +122,12 @@ namespace LDDrift::Actors
         void ResetOriginalPosition();
         void SetFillColor(bool IsFillShape);
         void SetJoinLineAlgorithm(LDDrift::JoinLineType _joinLineAlgorithm);
-        void SetThickness(float thickness);
+        void SetThickness(std::float32_t thickness);
         void SetScreenSize(const LDDrift::VecPos2D& size);
         void SetAllPointsColor(const LDDrift::VecCol& targetColor);
         [[nodiscard]] bool IsFillShape() const;
         [[nodiscard]] bool IsHaveThickness() const;
-        [[nodiscard]] float GetThickness() const;
+        [[nodiscard]] std::float32_t GetThickness() const;
         [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> TransformPoints() const;
         [[nodiscard]] virtual LDDrift::VecCol CalculateAverageVertexColor() = 0;
         [[nodiscard]] LDDrift::VecPos2D CalculateAveragePointPosition() const;

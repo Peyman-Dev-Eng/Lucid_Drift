@@ -58,7 +58,7 @@ void LDDrift::Window::CreateWindow() {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetViewportSize() const {
-    return {static_cast<float>(settings.viewPortWidth), static_cast<float>(settings.viewPortHeight)};
+    return {static_cast<std::float32_t>(settings.viewPortWidth), static_cast<std::float32_t>(settings.viewPortHeight)};
 }
 
 void LDDrift::Window::CreateFullscreenWindow() {
@@ -224,11 +224,11 @@ LDDrift::VecCol LDDrift::Window::GetFillScreenColor() const {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetWindowSize() const {
-    return LDDrift::VecPos2D{static_cast<float>(settings.width), static_cast<float>(settings.height)};
+    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.width), static_cast<std::float32_t>(settings.height)};
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetPosition() const {
-    return LDDrift::VecPos2D{static_cast<float>(settings.pos_x), static_cast<float>(settings.pos_y)};
+    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.pos_x), static_cast<std::float32_t>(settings.pos_y)};
 }
 
 const char* LDDrift::Window::GetTitle() const {
@@ -236,7 +236,7 @@ const char* LDDrift::Window::GetTitle() const {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetCenterPosition() const {
-    return LDDrift::VecPos2D{static_cast<float>(settings.width) / 2, static_cast<float>(settings.height) / 2};
+    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.width) / 2, static_cast<std::float32_t>(settings.height) / 2};
 }
 
 int LDDrift::Window::GetWidth() const {

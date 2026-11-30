@@ -15,7 +15,7 @@
 
 LDDrift::VecCol::VecCol() = default;
 
-LDDrift::VecCol::VecCol(const float red, const float green, const float blue, const float alpha) {
+LDDrift::VecCol::VecCol(const std::float32_t red, const std::float32_t green, const std::float32_t blue, const std::float32_t alpha) {
     SetColor(red, green, blue, alpha);
 }
 
@@ -75,14 +75,14 @@ void LDDrift::VecCol::Purple() {
     A = 1.0f;
 }
 
-void LDDrift::VecCol::SetColor(const float& red, const float& green, const float& blue, const float& alpha) {
+void LDDrift::VecCol::SetColor(const std::float32_t& red, const std::float32_t& green, const std::float32_t& blue, const std::float32_t& alpha) {
     R = std::clamp(red, 0.0f, 1.0f);
     G = std::clamp(green, 0.0f, 1.0f);
     B = std::clamp(blue, 0.0f, 1.0f);
     A = std::clamp(alpha, 0.0f, 1.0f);
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator-(const float& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator-(const std::float32_t& color) const {
     return VecCol{
         std::clamp(R - color, 0.0f, 1.0f),
         std::clamp(G - color, 0.0f, 1.0f),
@@ -91,7 +91,7 @@ LDDrift::VecCol LDDrift::VecCol::operator-(const float& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator+(const float& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator+(const std::float32_t& color) const {
     return VecCol{
         std::clamp(R + color, 0.0f, 1.0f),
         std::clamp(G + color, 0.0f, 1.0f),
@@ -100,7 +100,7 @@ LDDrift::VecCol LDDrift::VecCol::operator+(const float& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator*(const float& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator*(const std::float32_t& color) const {
     return VecCol{
         std::clamp(R * color, 0.0f, 1.0f),
         std::clamp(G * color, 0.0f, 1.0f),
@@ -109,11 +109,11 @@ LDDrift::VecCol LDDrift::VecCol::operator*(const float& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator/(const float& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator/(const std::float32_t& color) const {
     return VecCol{R / color, G / color, B / color, A / color};
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator-=(const float& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator-=(const std::float32_t& color) {
     this->R = std::clamp(R - color, 0.0f, 1.0f);
     this->G = std::clamp(G - color, 0.0f, 1.0f);
     this->B = std::clamp(B - color, 0.0f, 1.0f);
@@ -121,7 +121,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator-=(const float& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator+=(const float& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator+=(const std::float32_t& color) {
     this->R = std::clamp(R + color, 0.0f, 1.0f);
     this->G = std::clamp(G + color, 0.0f, 1.0f);
     this->B = std::clamp(B + color, 0.0f, 1.0f);
@@ -129,7 +129,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator+=(const float& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator*=(const float& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator*=(const std::float32_t& color) {
     this->R = std::clamp(R * color, 0.0f, 1.0f);
     this->G = std::clamp(G * color, 0.0f, 1.0f);
     this->B = std::clamp(B * color, 0.0f, 1.0f);
@@ -137,7 +137,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator*=(const float& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator/=(const float& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator/=(const std::float32_t& color) {
     this->R = std::clamp(R / color, 0.0f, 1.0f);
     this->G = std::clamp(G / color, 0.0f, 1.0f);
     this->B = std::clamp(B / color, 0.0f, 1.0f);

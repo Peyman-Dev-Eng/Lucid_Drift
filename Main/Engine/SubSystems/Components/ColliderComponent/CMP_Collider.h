@@ -15,6 +15,7 @@
 #include <vector>
 #include <VecPos2D.h>
 #include <type_traits>
+#include <stdfloat>
 
 namespace LDDrift
 {

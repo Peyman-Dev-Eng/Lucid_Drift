@@ -37,19 +37,19 @@ void LDDrift::CMP_Transform::Calculate() {
     for (const auto& point : points) {
         center += point;
     }
-    center /= static_cast<float>(points.size());
+    center /= static_cast<std::float32_t>(points.size());
     // use scale
     for (LDDrift::VecPos2D& point : points) {
         point.X = center.X + (point.X - center.X) * scale.x;
         point.Y = center.Y + (point.Y - center.Y) * scale.y;
     }
     // use rotation
-    const float rad = rotation.GetAngleRadians();
-    const float sinRad = std::sin(rad);
-    const float cosRad = std::cos(rad);
+    const std::float32_t rad = rotation.GetAngleRadians();
+    const std::float32_t sinRad = std::sin(rad);
+    const std::float32_t cosRad = std::cos(rad);
     for (LDDrift::VecPos2D& point : points) {
-        const float Base_X_Value = point.X - center.X;
-        const float Base_Y_Value = point.Y - center.Y;
+        const std::float32_t Base_X_Value = point.X - center.X;
+        const std::float32_t Base_Y_Value = point.Y - center.Y;
         point.X = Base_X_Value * cosRad - Base_Y_Value * sinRad;
         point.Y = Base_X_Value * sinRad + Base_Y_Value * cosRad;
         point.X += center.X;
@@ -74,4 +74,8 @@ const LDDrift::CMP_Transform::Scale& LDDrift::CMP_Transform::GetScale() const no
 
 const LDDrift::VecPos2D& LDDrift::CMP_Transform::GetTranslation() const noexcept {
     return translation;
+}
+
+const LDDrift::Angle& LDDrift::CMP_Transform::GetRotation() const noexcept {
+    return rotation;
 }

@@ -24,8 +24,8 @@ void LDDrift::CMP_Collider::Load(const std::pmr::vector<LDDrift::VecPos2D>& vert
         unLoad();
     // set normals
     const std::size_t pointCount = vertices.size();
-    float min_X_position = vertices[0].X, min_Y_position = vertices[0].Y;
-    float max_X_position = vertices[pointCount - 1].X, max_Y_position = vertices[pointCount - 1].Y;
+    std::float32_t min_X_position = vertices[0].X, min_Y_position = vertices[0].Y;
+    std::float32_t max_X_position = vertices[pointCount - 1].X, max_Y_position = vertices[pointCount - 1].Y;
     normals.reserve(pointCount);
     for (std::size_t c_point_index = 0; c_point_index < pointCount; ++c_point_index) {
         const std::size_t p_point_index = c_point_index == 0 ? pointCount - 1 : c_point_index - 1;

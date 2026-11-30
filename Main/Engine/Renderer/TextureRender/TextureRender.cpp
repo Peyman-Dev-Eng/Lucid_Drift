@@ -154,7 +154,7 @@ void LDDrift::TextureRender::AddTexture(LDDrift::Actors::Texture* texture, const
 }
 
 void LDDrift::TextureRender::SendToGPU() {
-    std::pmr::vector<float> vertices;
+    std::pmr::vector<std::float32_t> vertices;
     for (const auto [use_U_VIEW_PROJECTION, texture] : textures) {
         vertices.insert(vertices.end(), texture->GetTextureCoordinates().begin(),
                         texture->GetTextureCoordinates().end());
@@ -162,13 +162,13 @@ void LDDrift::TextureRender::SendToGPU() {
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizei>(vertices.size() * sizeof(float)), vertices.data(),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizei>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), static_cast<void*>(nullptr));
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), reinterpret_cast<void*>(2 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
 }
 
@@ -208,9 +208,9 @@ void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& u_viewProjectionMatr
                        value_ptr(u_viewProjectionMatrix));
 }
 
-void LDDrift::TextureRender::SetColorMultiplier(const float colorMultiplier) const {
+void LDDrift::TextureRender::SetColorMultiplier(const std::float32_t colorMultiplier) const {
     glUseProgram(program);
-    glUniform1f(glGetUniformLocation(program, "colorMultiplier"), std::clamp(colorMultiplier, 0.0f, 1.0f));
+    glUniform1f(glGetUniformLocation(program, "colorMultiplier"), std::clamp(static_cast<float>(colorMultiplier), 0.0f, 1.0f));
 }
 
 void LDDrift::TextureRender::DeleteTextures() {

@@ -21,7 +21,7 @@ LDDrift::VecCol LDDrift::Actors::Polygon::CalculateAverageVertexColor() {
     for (std::size_t point = 0; point < this->GetPointCount(); ++point) {
         resultColor += verticesColor[point];
     }
-    resultColor /= static_cast<float>(pointCount);
+    resultColor /= static_cast<std::float32_t>(pointCount);
     return resultColor;
 }
 
@@ -30,7 +30,7 @@ void LDDrift::Actors::Polygon::Rebuild() {
 }
 
 void LDDrift::Actors::Polygon::Rebuild(const int width, const int height) {
-    this->SetScreenSize({static_cast<float>(width), static_cast<float>(height)});
+    this->SetScreenSize({static_cast<std::float32_t>(width), static_cast<std::float32_t>(height)});
 
 }
 

@@ -34,7 +34,7 @@ namespace LDDrift
     private:
         struct Vertex
         {
-            float x, y, z;
+            std::float32_t x, y, z;
         };
 
     public:

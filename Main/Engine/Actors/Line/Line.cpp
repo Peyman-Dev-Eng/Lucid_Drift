@@ -20,7 +20,7 @@ void LDDrift::Actors::Line::CreateTriangles() {
     if (!Points.empty()) {
         Points.clear();
     }
-    const float HalfThickness = Thick / 2.0f;
+    const std::float32_t HalfThickness = Thick / 2.0f;
     LDDrift::VecPos2D normal = LDDrift::VecPos2D::NormalLine(FirstPoint, SecondPoint);
     normal *= HalfThickness;
     Points.push_back({
@@ -33,7 +33,7 @@ void LDDrift::Actors::Line::CreateTriangles() {
     });
 }
 
-float LDDrift::Actors::Line::GetThickness() const {
+std::float32_t LDDrift::Actors::Line::GetThickness() const {
     return Thick;
 }
 
@@ -61,7 +61,7 @@ const std::pmr::vector<LDDrift::Actors::Line::PNT>& LDDrift::Actors::Line::GetPo
     return Points;
 }
 
-void LDDrift::Actors::Line::SetThickness(const float thick) {
+void LDDrift::Actors::Line::SetThickness(const std::float32_t thick) {
     Thick = thick;
 }
 
@@ -75,8 +75,8 @@ const LDDrift::VecCol& LDDrift::Actors::Line::GetColor() const {
 }
 
 std::pmr::vector<LDDrift::Actors::Line::PNT> LDDrift::Actors::Line::Translate() const {
-    const float HalfWidth = static_cast<float>(WidthScreen) / 2.0f;
-    const float HalfHeight = static_cast<float>(HeightScreen) / 2.0f;
+    const std::float32_t HalfWidth = static_cast<std::float32_t>(WidthScreen) / 2.0f;
+    const std::float32_t HalfHeight = static_cast<std::float32_t>(HeightScreen) / 2.0f;
     std::pmr::vector<LDDrift::Actors::Line::PNT> CopyPoints = Points;
     CopyPoints[0].Point_1.X = (CopyPoints[0].Point_1.X - HalfWidth) / HalfWidth;
     CopyPoints[0].Point_1.Y = (CopyPoints[0].Point_1.Y - HalfHeight) / HalfHeight;

@@ -17,6 +17,7 @@
 #define LUCID_DRIFT_AGNLE_H
 #include <cmath>
 #include <numbers>
+#include <stdfloat>
 
 namespace LDDrift
 {
@@ -36,12 +37,12 @@ namespace LDDrift
     {
     private:
     public:
-        float angle{};
+        std::float32_t angle{};
         Angle();
-        Angle(float ANGLE);
-        [[nodiscard]] float GetAngleRadians() const;
-        static float GetAngleRadians(float ANGLE);
-        Angle& operator= (float ANGLE);
+        Angle(std::float32_t ANGLE);
+        [[nodiscard]] std::float32_t GetAngleRadians() const;
+        static std::float32_t GetAngleRadians(std::float32_t ANGLE);
+        Angle& operator= (std::float32_t ANGLE);
         Angle& operator= (const Angle& angle);
         ~Angle();
     };

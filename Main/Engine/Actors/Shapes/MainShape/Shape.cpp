@@ -49,18 +49,18 @@ void LDDrift::Actors::Shape::SetOriginalPosition(const LDDrift::VecPos2D& pos) {
 }
 
 void LDDrift::Actors::Shape::Rotate(const Angle& angle) {
-    const float radians = angle.GetAngleRadians();
+    const std::float32_t radians = angle.GetAngleRadians();
 
-    const float cosRadians = std::cos(radians);
-    const float sinRadians = std::sin(radians);
+    const std::float32_t cosRadians = std::cos(radians);
+    const std::float32_t sinRadians = std::sin(radians);
 
     std::pmr::vector<LDDrift::VecPos2D> globalPoints = this->GetGlobalPoints();
     for (LDDrift::VecPos2D& point : globalPoints) {
-        const float x = point.X - OriginalPosition.X;
-        const float y = point.Y - OriginalPosition.Y;
+        const std::float32_t x = point.X - OriginalPosition.X;
+        const std::float32_t y = point.Y - OriginalPosition.Y;
 
-        const float rotatedX = x * cosRadians - y * sinRadians;
-        const float rotatedY = x * sinRadians + y * cosRadians;
+        const std::float32_t rotatedX = x * cosRadians - y * sinRadians;
+        const std::float32_t rotatedY = x * sinRadians + y * cosRadians;
 
         point.X = rotatedX + OriginalPosition.X;
         point.Y = rotatedY + OriginalPosition.Y;
@@ -70,15 +70,15 @@ void LDDrift::Actors::Shape::Rotate(const Angle& angle) {
 
 LDDrift::VecPos2D LDDrift::Actors::Shape::GetOriginalPositionToCenter_global() const {
     LDDrift::VecPos2D CenterPos;
-    float area = 0.0f;
-    float cx = 0.0f;
-    float cy = 0.0f;
+    std::float32_t area = 0.0f;
+    std::float32_t cx = 0.0f;
+    std::float32_t cy = 0.0f;
 
     for (std::size_t i = 0; i < PointCount; ++i) {
         const VecPos2D& p0 = Points[i];
         const VecPos2D& p1 = Points[(i + 1) % PointCount];
 
-        const float cross =
+        const std::float32_t cross =
             p0.X * p1.Y -
             p1.X * p0.Y;
 
@@ -89,7 +89,7 @@ LDDrift::VecPos2D LDDrift::Actors::Shape::GetOriginalPositionToCenter_global() c
 
     area *= 0.5f;
 
-    if (std::abs(area) < std::numeric_limits<float>::epsilon()) {
+    if (std::abs(area) < std::numeric_limits<std::float32_t>::epsilon()) {
         CenterPos = {0.0f, 0.0f};
         return CenterPos;
     }
@@ -107,19 +107,19 @@ void LDDrift::Actors::Shape::SetOriginalPositionToCenter() {
         for (const auto& point : Points) {
             sum += point;
         }
-        sum /= static_cast<float>(Points.size());
+        sum /= static_cast<std::float32_t>(Points.size());
         OriginalPosition = sum;
         return;
     } else {
-        float area = 0.0f;
-        float cx = 0.0f;
-        float cy = 0.0f;
+        std::float32_t area = 0.0f;
+        std::float32_t cx = 0.0f;
+        std::float32_t cy = 0.0f;
 
         for (std::size_t i = 0; i < PointCount; ++i) {
             const VecPos2D& p0 = Points[i];
             const VecPos2D& p1 = Points[(i + 1) % PointCount];
 
-            const float cross =
+            const std::float32_t cross =
                 p0.X * p1.Y -
                 p1.X * p0.Y;
 
@@ -130,7 +130,7 @@ void LDDrift::Actors::Shape::SetOriginalPositionToCenter() {
 
         area *= 0.5f;
 
-        if (std::abs(area) < std::numeric_limits<float>::epsilon()) {
+        if (std::abs(area) < std::numeric_limits<std::float32_t>::epsilon()) {
             OriginalPosition = {0.0f, 0.0f};
             return;
         }
@@ -156,7 +156,7 @@ std::size_t LDDrift::Actors::Shape::GetPointCount() const {
     return PointCount;
 }
 
-void LDDrift::Actors::Shape::SetSpeed(const float spd) {
+void LDDrift::Actors::Shape::SetSpeed(const std::float32_t spd) {
     Speed = spd;
     SpeedNDC_X = Speed / screenSize.X;
     SpeedNDC_Y = Speed / screenSize.Y;
@@ -172,17 +172,17 @@ void LDDrift::Actors::Shape::SetPoint(const std::size_t point_index, const LDDri
 }
 
 const LDDrift::VecPos2D& LDDrift::Actors::Shape::GetGlobalPoint(const std::size_t point_index) const {
-    OOR_assert(point_index >= 0 && point_index < Points.size());
+    OOR_assert(point_index, 0, Points.size() - 1);
     return Points[point_index];
 }
 
 LDDrift::VecPos2D LDDrift::Actors::Shape::GetNDC_Point(const std::size_t point_index) const {
-    OOR_assert(point_index >= 0 && point_index < Points.size());
+    OOR_assert(point_index, 0, Points.size() - 1);
     return LDDrift::Transformer::TransformToNDC_Position(Points[point_index]);
 }
 
 void LDDrift::Actors::Shape::SetPointColor(const uint point_index, const LDDrift::VecCol& color) {
-    OOR_assert(point_index >= 0 && point_index < Points.size());
+    OOR_assert(point_index, 0, Points.size() - 1);
     if (ColorOfPoints.empty()) {
         ColorOfPoints.reserve(PointCount);
         for (uint index = 0; index < PointCount; ++index) {
@@ -197,19 +197,19 @@ const LDDrift::VecPos2D& LDDrift::Actors::Shape::GetOriginalPosition_global() co
 }
 
 const LDDrift::VecCol& LDDrift::Actors::Shape::GetPointColor(const std::size_t point_index) const {
-    OOR_assert(point_index >= 0 && point_index < Points.size());
+    OOR_assert(point_index, 0, Points.size() - 1);
     return ColorOfPoints[point_index];
 }
 
-float LDDrift::Actors::Shape::GetSpeed() const {
+std::float32_t LDDrift::Actors::Shape::GetSpeed() const {
     return Speed;
 }
 
-float LDDrift::Actors::Shape::GetSpeedNDC_X() const {
+std::float32_t LDDrift::Actors::Shape::GetSpeedNDC_X() const {
     return SpeedNDC_X;
 }
 
-float LDDrift::Actors::Shape::GetSpeedNDC_Y() const {
+std::float32_t LDDrift::Actors::Shape::GetSpeedNDC_Y() const {
     return SpeedNDC_Y;
 }
 
@@ -254,7 +254,7 @@ void LDDrift::Actors::Shape::SetFillColor(const bool IsFillShape) {
     FillShape = IsFillShape;
 }
 
-void LDDrift::Actors::Shape::SetThickness(const float thickness) {
+void LDDrift::Actors::Shape::SetThickness(const std::float32_t thickness) {
     GLB_assert(thickness >= 0.0f)
     Thickness = thickness;
     HaveThickness = true;
@@ -264,7 +264,7 @@ bool LDDrift::Actors::Shape::IsFillShape() const {
     return FillShape;
 }
 
-float LDDrift::Actors::Shape::GetThickness() const {
+std::float32_t LDDrift::Actors::Shape::GetThickness() const {
     return Thickness;
 }
 
@@ -273,13 +273,13 @@ LDDrift::VecPos2D LDDrift::Actors::Shape::CalculateAveragePointPosition() const 
     for (const auto& point : Points) {
         averagePoint += point;
     }
-    averagePoint /= static_cast<float>(this->GetPointCount());
+    averagePoint /= static_cast<std::float32_t>(this->GetPointCount());
     return LDDrift::Transformer::TransformToGlobalPosition(averagePoint);
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Actors::Shape::TransformPoints() const {
-    const float halfWidthScreen = screenSize.X / 2;
-    const float halfHeightScreen = screenSize.Y / 2;
+    const std::float32_t halfWidthScreen = screenSize.X / 2;
+    const std::float32_t halfHeightScreen = screenSize.Y / 2;
     std::pmr::vector<LDDrift::VecPos2D> tPoints;
     tPoints.reserve(Points.size());
     std::size_t index = 0;
@@ -331,11 +331,11 @@ bool LDDrift::Actors::Shape::ShapeIsConcave() {
     if (PointCount < 3) {
         return false;
     }
-    const auto Cross = [](const VecPos2D& a, const VecPos2D& b, const VecPos2D& c) -> const float
+    const auto Cross = [](const VecPos2D& a, const VecPos2D& b, const VecPos2D& c) -> const std::float32_t
     {
         return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
     };
-    const auto TranslateCross = [](const float crossValue) -> const int
+    const auto TranslateCross = [](const std::float32_t crossValue) -> const int
     {
         if (crossValue == 0) {
             return 0;
@@ -345,13 +345,13 @@ bool LDDrift::Actors::Shape::ShapeIsConcave() {
             return -1;
         }
     };
-    const float crossOfBeginPoints = Cross(GetGlobalPoint(0), GetGlobalPoint(1), GetGlobalPoint(2));
+    const std::float32_t crossOfBeginPoints = Cross(GetGlobalPoint(0), GetGlobalPoint(1), GetGlobalPoint(2));
     int prevDir = TranslateCross(crossOfBeginPoints);
     for (std::size_t curr = 1; curr < PointCount; ++curr) {
         const std::size_t prev = (curr + PointCount - 1) % PointCount;
         const std::size_t next = (curr + 1) % PointCount;
 
-        const float crossResult = Cross(GetGlobalPoint(prev), GetGlobalPoint(curr), GetGlobalPoint(next));
+        const std::float32_t crossResult = Cross(GetGlobalPoint(prev), GetGlobalPoint(curr), GetGlobalPoint(next));
 
         if (crossResult == 0) {
             continue;

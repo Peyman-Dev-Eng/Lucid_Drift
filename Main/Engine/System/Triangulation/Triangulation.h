@@ -40,7 +40,7 @@ namespace LDDrift
             const LDDrift::VecPos2D& start2,
             const LDDrift::VecPos2D& direction2
         ) {
-            const float t = Cross(start2 - start1, direction2) / Cross(direction1, direction2);
+            const std::float32_t t = Cross(start2 - start1, direction2) / Cross(direction1, direction2);
 
             return start1 + direction1 * t;
         }
@@ -60,11 +60,11 @@ namespace LDDrift
 
         /// bevel join lining
 
-        [[nodiscard]] std::pmr::vector<float> BevelAlgorithm() const {
-            std::pmr::vector<float> vertices;
+        [[nodiscard]] std::pmr::vector<std::float32_t> BevelAlgorithm() const {
+            std::pmr::vector<std::float32_t> vertices;
             const std::size_t pointCount = shape->GetPointCount();
             const std::pmr::vector<LDDrift::VecPos2D>& points = shape->GetGlobalPoints();
-            const float halfThick = shape->GetThickness() / 2.0f;
+            const std::float32_t halfThick = shape->GetThickness() / 2.0f;
 
             for (std::size_t point = 0; point < pointCount; ++point) {
                 const std::size_t previousPointNumber = (point + pointCount - 1) % pointCount;
@@ -98,20 +98,20 @@ namespace LDDrift
                 const LDDrift::VecPos2D distanceOfLine1 = currentPoint - previousPoint;
                 const LDDrift::VecPos2D distanceOfLine2 = nextPoint - currentPoint;
 
-                const float length1 = std::sqrt(
+                const std::float32_t length1 = std::sqrt(
                     distanceOfLine1.X * distanceOfLine1.X + distanceOfLine1.Y * distanceOfLine1.Y);
-                const float length2 = std::sqrt(
+                const std::float32_t length2 = std::sqrt(
                     distanceOfLine2.X * distanceOfLine2.X + distanceOfLine2.Y * distanceOfLine2.Y);
 
                 const LDDrift::VecPos2D N1 = LDDrift::VecPos2D{-distanceOfLine1.Y, distanceOfLine1.X} / length1;
                 const LDDrift::VecPos2D N2 = LDDrift::VecPos2D{-distanceOfLine2.Y, distanceOfLine2.X} / length2;
 
-                const float cross = Cross(distanceOfLine1, distanceOfLine2);
+                const std::float32_t cross = Cross(distanceOfLine1, distanceOfLine2);
 
                 if (std::abs(cross) <= 1e-6f * length1 * length2)
                     continue;
 
-                const float side = cross > 0.0 ? -1.0f : 1.0f;
+                const std::float32_t side = cross > 0.0 ? -1.0f : 1.0f;
 
                 const LDDrift::VecPos2D resultPoint1 = currentPoint + (N1 * (halfThick * side));
                 const LDDrift::VecPos2D resultPoint2 = currentPoint + (N2 * (halfThick * side));
@@ -131,12 +131,12 @@ namespace LDDrift
 
         /// round line joining
 
-        [[nodiscard]] std::pmr::vector<float> RoundAlgorithm() const {
-            std::pmr::vector<float> vertices;
+        [[nodiscard]] std::pmr::vector<std::float32_t> RoundAlgorithm() const {
+            std::pmr::vector<std::float32_t> vertices;
             const std::size_t pointCountOfShape = shape->GetPointCount();
             const std::pmr::vector<LDDrift::VecPos2D>& points = shape->GetGlobalPoints();
-            const float thick = shape->GetThickness();
-            const float halfThick = thick / 2;
+            const std::float32_t thick = shape->GetThickness();
+            const std::float32_t halfThick = thick / 2;
             for (std::size_t point = 0; point < pointCountOfShape; ++point) {
                 const std::size_t previousPointNumber = (point + pointCountOfShape - 1) % pointCountOfShape;
                 const std::size_t currentPointNumber = point;
@@ -166,14 +166,14 @@ namespace LDDrift
                 }
 
                 int angle = 0;
-                float rad = static_cast<float>(angle) * std::numbers::pi_v<float> / 180.0f;
-                float x = currentPoint.X + halfThick * std::cos(rad);
-                float y = currentPoint.Y + halfThick * std::sin(rad);
+                std::float32_t rad = static_cast<std::float32_t>(angle) * std::numbers::pi_v<std::float32_t> / 180.0f;
+                std::float32_t x = currentPoint.X + halfThick * std::cos(rad);
+                std::float32_t y = currentPoint.Y + halfThick * std::sin(rad);
 
                 LDDrift::VecPos2D PP = {x, y};
                 constexpr int angleRad = 360 / 20;
                 for (angle = angleRad; angle <= 360; angle += angleRad) {
-                    rad = static_cast<float>(angle) * std::numbers::pi_v<float> / 180.0f;
+                    rad = static_cast<std::float32_t>(angle) * std::numbers::pi_v<std::float32_t> / 180.0f;
                     x = currentPoint.X + halfThick * std::cos(rad);
                     y = currentPoint.Y + halfThick * std::sin(rad);
 
@@ -193,12 +193,12 @@ namespace LDDrift
             return vertices;
         }
 
-        [[nodiscard]] std::pmr::vector<float> MiterAlgorithm() const {
-            std::pmr::vector<float> vertices;
+        [[nodiscard]] std::pmr::vector<std::float32_t> MiterAlgorithm() const {
+            std::pmr::vector<std::float32_t> vertices;
             const std::size_t pointCount = shape->GetPointCount();
             const std::pmr::vector<LDDrift::VecPos2D>& points = shape->GetGlobalPoints();
-            const float thick = shape->GetThickness();
-            const float halfThick = thick / 2;
+            const std::float32_t thick = shape->GetThickness();
+            const std::float32_t halfThick = thick / 2;
             for (std::size_t point = 0; point < pointCount; ++point) {
                 const std::size_t previousPointNumber = (point + pointCount - 1) % pointCount;
                 const std::size_t currentPointNumber = point;
@@ -229,20 +229,20 @@ namespace LDDrift
                 const LDDrift::VecPos2D distanceOfLine1 = currentPoint - previousPoint;
                 const LDDrift::VecPos2D distanceOfLine2 = nextPoint - currentPoint;
 
-                const float length1 = std::sqrt(
+                const std::float32_t length1 = std::sqrt(
                     distanceOfLine1.X * distanceOfLine1.X + distanceOfLine1.Y * distanceOfLine1.Y);
-                const float length2 = std::sqrt(
+                const std::float32_t length2 = std::sqrt(
                     distanceOfLine2.X * distanceOfLine2.X + distanceOfLine2.Y * distanceOfLine2.Y);
 
                 const LDDrift::VecPos2D N1 = LDDrift::VecPos2D{-distanceOfLine1.Y, distanceOfLine1.X} / length1;
                 const LDDrift::VecPos2D N2 = LDDrift::VecPos2D{-distanceOfLine2.Y, distanceOfLine2.X} / length2;
 
-                const float cross = Cross(distanceOfLine1, distanceOfLine2);
+                const std::float32_t cross = Cross(distanceOfLine1, distanceOfLine2);
 
                 if (std::abs(cross) <= 1e-6f * length1 * length2)
                     continue;
 
-                const float side = cross > 0.0 ? -1.0f : 1.0f;
+                const std::float32_t side = cross > 0.0 ? -1.0f : 1.0f;
 
                 const LDDrift::VecPos2D resultPoint1 = currentPoint + (N1 * (halfThick * side));
                 const LDDrift::VecPos2D resultPoint2 = currentPoint + (N2 * (halfThick * side));
@@ -274,30 +274,30 @@ namespace LDDrift
             return vertices;
         }
 
-        LDDrift::Actors::Shape* shape;
+        std::pmr::vector<LDDrift::VecPos2D> Vertices;
 
     public: // functions
 
-        static float DotProduct(const VecPos2D& origin, const VecPos2D& b, const VecPos2D& c) {
+        static std::float32_t DotProduct(const VecPos2D& origin, const VecPos2D& b, const VecPos2D& c) {
             return (origin.X - b.X) * (c.X - b.X)
                 + (origin.Y - b.Y) * (c.Y - b.Y);
         }
 
-        static float DotProduct(const LDDrift::VecPos2D& p1, const LDDrift::VecPos2D& p2) {
+        static std::float32_t DotProduct(const LDDrift::VecPos2D& p1, const LDDrift::VecPos2D& p2) {
             return p1.X * p2.X + p1.Y * p2.Y;
         }
 
-        static float Cross(const LDDrift::VecPos2D& vec1, const LDDrift::VecPos2D& vec2) {
+        static std::float32_t Cross(const LDDrift::VecPos2D& vec1, const LDDrift::VecPos2D& vec2) {
             return vec1.X * vec2.Y - vec1.Y * vec2.X;
         }
 
-        static float Cross(const VecPos2D& a, const VecPos2D& b, const VecPos2D& c) {
+        static std::float32_t Cross(const VecPos2D& a, const VecPos2D& b, const VecPos2D& c) {
             return (b.X - a.X) * (c.Y - a.Y) -
                 (b.Y - a.Y) * (c.X - a.X);
         }
 
-        static float SignedArea2(const std::pmr::vector<LDDrift::VecPos2D>& vertices) {
-            float area = 0.0f;
+        static std::float32_t SignedArea2(const std::pmr::vector<LDDrift::VecPos2D>& vertices) {
+            std::float32_t area = 0.0f;
 
             for (std::size_t i = 0; i < vertices.size(); ++i) {
                 const auto& a = vertices[i];
@@ -310,7 +310,7 @@ namespace LDDrift
         }
 
     private:
-        void TrianglesForThickShapes(std::pmr::vector<float>& vertices) const {
+        void TrianglesForThickShapes(std::pmr::vector<std::float32_t>& vertices) const {
             const std::optional<LDDrift::JoinLineType> joinLineAlg = shape->GetJoinLineAlgorithm();
             if (!joinLineAlg.has_value()) {
                 LDDrift::Logger::ErrorLog("Engine", "Triangulation",
@@ -332,7 +332,7 @@ namespace LDDrift
             }
         }
 
-        void TrianglesForConcaveShape(std::pmr::vector<float>& vertices) const {
+        void TrianglesForConcaveShape(std::pmr::vector<std::float32_t>& vertices) const {
             std::pmr::vector<LDDrift::VecPos2D> points = shape->GetGlobalPoints();
             std::size_t pointCountOfShape = shape->GetPointCount();
             if (pointCountOfShape < 3) {
@@ -392,12 +392,13 @@ namespace LDDrift
             }
         }
 
-        void TrianglesForConvexShape(std::pmr::vector<float>& vertices) const {
+        void TrianglesForConvexShape(std::pmr::vector<std::float32_t>& vertices) const {
             // get center point position of shape
             LDDrift::VecPos2D CenterPos = {0, 0};
-            const std::size_t shapePointNumber = shape->GetPointCount();
+            const std::size_t shapePointNumber = Vertices.size();
+            GLB_assert(shapePointNumber != 0)
             for (std::size_t pointNumber = 0; pointNumber < shapePointNumber; ++pointNumber) {
-                CenterPos += shape->GetGlobalPoint(pointNumber);
+                CenterPos += Vertices[pointNumber];
             }
             CenterPos /= shapePointNumber;
             /////////////////////////////////////////////
@@ -407,39 +408,33 @@ namespace LDDrift
                 vertices.push_back(CenterPos.X);
                 vertices.push_back(CenterPos.Y);
                 vertices.push_back(0.0f);
-                vertices.push_back(shape->GetGlobalPoint(pointNumber).X);
-                vertices.push_back(shape->GetGlobalPoint(pointNumber).Y);
+                vertices.push_back(Vertices[pointNumber].X);
+                vertices.push_back(Vertices[pointNumber].Y);
                 vertices.push_back(0.0f);
-                vertices.push_back(shape->GetGlobalPoint(nextPoint).X);
-                vertices.push_back(shape->GetGlobalPoint(nextPoint).Y);
+                vertices.push_back(Vertices[nextPoint].X);
+                vertices.push_back(Vertices[nextPoint].Y);
                 vertices.push_back(0.0f);
             }
         }
 
     public:
         Triangulation_S() {
-            shape = nullptr;
+            Vertices.reserve(3);
         }
 
-        explicit Triangulation_S(LDDrift::Actors::Shape* shapePTR = nullptr) : shape(nullptr) {
-            this->SetShapeTarget(shapePTR);
-        }
+        explicit Triangulation_S(const std::pmr::vector<LDDrift::VecPos2D>& InputVertices) : Vertices(InputVertices) {}
 
-        void SetShapeTarget(LDDrift::Actors::Shape* shapePTR) {
-            NPV_assert(shapePTR);
-            shape = shapePTR;
-        }
-
-        [[nodiscard]] std::pmr::vector<float> CreateTriangles() const {
-            const std::size_t pointNumber = shape->GetPointCount();
+        [[nodiscard]] std::pmr::vector<std::float32_t> CreateTriangles() const {
+            const std::size_t pointNumber = Vertices.size();
+            CTM_assert(pointNumber != 0, "Vertices for create triangle is empty")
             if (pointNumber < 3) {
                 LDDrift::Logger::ErrorLog("Engine", "Triangulation", Log(
                                               "The shape you are attempting to triangulate is either already a triangle or has an invalid number of vertices. Please ensure that the input data is valid before using the function's output.",
                                               LDDrift::LogType::TriangulateFailed));
-                return std::pmr::vector<float>{0.0f};
+                return std::pmr::vector<std::float32_t>{0.0f};
             }
             if (pointNumber == 3 && !shape->IsHaveThickness()) {
-                std::pmr::vector<float> vertices;
+                std::pmr::vector<std::float32_t> vertices;
                 for (std::size_t pointIndex = 0; pointIndex < 3; ++pointIndex) {
                     const LDDrift::VecPos2D& point = shape->GetGlobalPoint(pointIndex);
                     vertices.push_back(point.X);
@@ -449,16 +444,16 @@ namespace LDDrift
                 return vertices;
             }
             if (shape->IsHaveThickness() || !shape->IsFillShape()) {
-                std::pmr::vector<float> vertices;
+                std::pmr::vector<std::float32_t> vertices;
                 this->TrianglesForThickShapes(vertices);
                 return vertices;
             } else {
                 if constexpr (std::is_same_v<ShapeType, LDDrift::ActorType::convex>) {
-                    std::pmr::vector<float> vertices;
+                    std::pmr::vector<std::float32_t> vertices;
                     this->TrianglesForConvexShape(vertices);
                     return vertices;
                 } else if constexpr (std::is_same_v<ShapeType, LDDrift::ActorType::concave>) {
-                    std::pmr::vector<float> vertices;
+                    std::pmr::vector<std::float32_t> vertices;
                     try {
                         this->TrianglesForConcaveShape(vertices);
                     } catch (const std::runtime_error& e) {
@@ -472,7 +467,7 @@ namespace LDDrift
                                                 Log(
                                                     "An issue arose in identifying the shape (whether it is convex or concave).",
                                                     LogType::ShapeTypeDetectionFailed));
-                    return std::pmr::vector<float>{0.0f};
+                    return std::pmr::vector<std::float32_t>{0.0f};
                 }
             }
         }
