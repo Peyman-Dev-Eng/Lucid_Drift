@@ -486,10 +486,8 @@ add_library(Engine SHARED
         # id generator - sub system
         Engine/SubSystems/ID_Generator/IDGenerator.cpp
         Engine/SubSystems/ID_Generator/IDGenerator.h
-
-        # mesh handle component
-        Engine/SubSystems/Components/MeshHandle/Mesh.cpp
-        Engine/SubSystems/Components/MeshHandle/Mesh.h
+        Engine/SubSystems/Components/GeometryComponent/CMP_Geometry.cpp
+        Engine/SubSystems/Components/GeometryComponent/CMP_Geometry.h
 )
 
 target_include_directories(Engine PUBLIC
