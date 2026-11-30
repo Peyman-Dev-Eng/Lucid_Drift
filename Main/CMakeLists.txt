@@ -120,6 +120,10 @@ target_include_directories(FUNCTIONS PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/Engine/Functions
 )
 
+target_link_libraries(FUNCTIONS PUBLIC
+        ASSERT
+)
+
 # ============================================================================
 # GUI SYSTEM
 # ============================================================================
@@ -178,7 +182,7 @@ target_link_libraries(TRM PUBLIC
 )
 
 # ============================================================================
-# Egnine API
+# Engine API
 # ============================================================================
 
 add_library(ENG_API STATIC
@@ -468,8 +472,8 @@ add_library(Engine SHARED
         Engine/SubSystems/Logger/Logger.h
 
         # entity - system
-        Engine/System/ESC/EntityComponentSystem.cpp
-        Engine/System/ESC/EntityComponentSystem.h
+        Engine/System/ECS/EntityComponentSystem.cpp
+        Engine/System/ECS/EntityComponentSystem.h
 
         # physic - system
         Engine/System/Physics/Physic.cpp
