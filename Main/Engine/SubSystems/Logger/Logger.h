@@ -74,6 +74,10 @@ namespace LDDrift
         TargetComponentNotFound,
         RemoveFileFailed,
         RemoveFileSucceeded,
+        AddComponentFailed,
+        AddComponentSucceeded,
+        RemoveComponentFailed,
+        RemoveComponentSucceeded,
     };
 
     class Log final
