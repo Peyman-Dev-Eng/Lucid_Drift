@@ -18,8 +18,13 @@
 
 namespace LDDrift
 {
+    class EntityComponentSystem;
+
     class CMP_Geometry
     {
+    private:
+        EntityComponentSystem* ECS = nullptr;
+
     private:
         std::pmr::vector<LDDrift::VecPos2D> points;
         std::float32_t thickness = -1;
@@ -29,9 +34,10 @@ namespace LDDrift
 
     public:
         CMP_Geometry();
+        explicit CMP_Geometry(EntityComponentSystem* const ECS_);
         CMP_Geometry(const CMP_Geometry& other);
         explicit CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints);
-        void SetPoint(const LDDrift::VecPos2D& point);
+        void SetPoint(const std::uint32_t& index, const LDDrift::VecPos2D& point);
         bool RemovePoint(const LDDrift::VecPos2D& point);
         void RemoveAllPoints();
         void EnableThickness(const std::float32_t& InputThickness);
@@ -40,6 +46,7 @@ namespace LDDrift
         [[nodiscard]] bool IsEnableThickness() const noexcept;
         [[nodiscard]] bool IsConcaveGeometry() const;
         [[nodiscard]] bool IsConvexGeometry() const;
+        [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetPoints() const noexcept;
         ~CMP_Geometry();
     };
 }

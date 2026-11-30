@@ -12,6 +12,13 @@
 #include "CMP_Collider.h"
 
 LDDrift::CMP_Collider::CMP_Collider() {
+    ECS = nullptr;
+    BoundingBox.reserve(4);
+    normals.reserve(3);
+}
+
+LDDrift::CMP_Collider::CMP_Collider(EntityComponentSystem* const ECS_) {
+    ECS = ECS_;
     BoundingBox.reserve(4);
     normals.reserve(3);
 }
@@ -57,4 +64,12 @@ void LDDrift::CMP_Collider::unLoad() {
 
 void LDDrift::CMP_Collider::SetActive(const bool active_) {
     Active = active_;
+}
+
+const std::pmr::vector<LDDrift::VecPos2D>& LDDrift::CMP_Collider::GetBounds() const noexcept {
+    return BoundingBox;
+}
+
+const std::pmr::vector<LDDrift::VecPos2D>& LDDrift::CMP_Collider::GetNormals() const noexcept {
+    return normals;
 }

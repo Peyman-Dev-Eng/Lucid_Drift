@@ -15,6 +15,10 @@
 
 LDDrift::CMP_Geometry::CMP_Geometry() = default;
 
+LDDrift::CMP_Geometry::CMP_Geometry(EntityComponentSystem* const ECS_) {
+    ECS = ECS_;
+}
+
 LDDrift::CMP_Geometry::CMP_Geometry(const CMP_Geometry& other) {
     points = other.points;
     thickness = other.thickness;
@@ -26,8 +30,9 @@ LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& I
 
 LDDrift::CMP_Geometry::~CMP_Geometry() = default;
 
-void LDDrift::CMP_Geometry::SetPoint(const LDDrift::VecPos2D& point) {
-    points.push_back(point);
+void LDDrift::CMP_Geometry::SetPoint(const std::uint32_t& index, const LDDrift::VecPos2D& point) {
+    OOR_assert(index, 0, points.size() - 1)
+    points[index] = point;
 }
 
 std::optional<std::int16_t> LDDrift::CMP_Geometry::FindPoint(const LDDrift::VecPos2D& point) const noexcept {
@@ -118,4 +123,8 @@ bool LDDrift::CMP_Geometry::IsConcaveGeometry() const {
         }
     }
     return false;
+}
+
+const std::pmr::vector<LDDrift::VecPos2D>& LDDrift::CMP_Geometry::GetPoints() const noexcept {
+    return points;
 }

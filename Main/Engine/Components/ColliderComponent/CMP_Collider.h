@@ -19,9 +19,14 @@
 
 namespace LDDrift
 {
+    class EntityComponentSystem;
+
     class CMP_Collider
     {
-    public:
+    private:
+        EntityComponentSystem* ECS;
+
+    private:
         std::pmr::vector<LDDrift::VecPos2D> normals;
         std::pmr::vector<LDDrift::VecPos2D> BoundingBox; // vertices of rectangle
 
@@ -31,8 +36,11 @@ namespace LDDrift
 
     public:
         CMP_Collider();
+        explicit CMP_Collider(EntityComponentSystem* const ECS_);
         void Load(const std::pmr::vector<LDDrift::VecPos2D>& vertices);
         void unLoad();
+        [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetNormals() const noexcept;
+        [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetBounds() const noexcept;
         void SetActive(bool active_);
         ~CMP_Collider();
     };

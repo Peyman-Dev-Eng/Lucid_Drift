@@ -19,8 +19,13 @@
 
 namespace LDDrift
 {
+    class EntityComponentSystem;
+
     class CMP_Transform
     {
+    private:
+        EntityComponentSystem* ECS = nullptr;
+
     public:
         struct Scale
         {
@@ -29,28 +34,27 @@ namespace LDDrift
         };
 
     private:
-        // data
-        std::pmr::vector<LDDrift::VecPos2D> points;
         // main data
         Scale scale;
         LDDrift::Angle rotation = 0;
         LDDrift::VecPos2D translation{0, 0};
+    private:
+        [[nodiscard]] std::optional<std::uint32_t> IndexThisComponentInECS() const noexcept;
 
     public:
         // constructor
         CMP_Transform();
+        explicit CMP_Transform(EntityComponentSystem* const ECS_);
         // setter
         void SetRotation(const LDDrift::Angle& Rotation_);
         void SetScale(const Scale& Scale_);
-        void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& Points_);
         void SetTranslation(const LDDrift::VecPos2D& Translation_);
         // getter
-        [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetPoints() const noexcept;
         [[nodiscard]] const Scale& GetScale() const noexcept;
         [[nodiscard]] const LDDrift::VecPos2D& GetTranslation() const noexcept;
         [[nodiscard]] const LDDrift::Angle& GetRotation() const noexcept;
         // another
-        void Calculate();
+        void Calculate() const;
         // destructor
         ~CMP_Transform();
     };
