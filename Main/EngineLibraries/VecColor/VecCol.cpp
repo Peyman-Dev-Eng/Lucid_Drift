@@ -76,36 +76,36 @@ void LDDrift::VecCol::Purple() {
 }
 
 void LDDrift::VecCol::SetColor(const std::float32_t& red, const std::float32_t& green, const std::float32_t& blue, const std::float32_t& alpha) {
-    R = std::clamp(red, 0.0f, 1.0f);
-    G = std::clamp(green, 0.0f, 1.0f);
-    B = std::clamp(blue, 0.0f, 1.0f);
-    A = std::clamp(alpha, 0.0f, 1.0f);
+    R = std::clamp(static_cast<float>(red), 0.0f, 1.0f);
+    G = std::clamp(static_cast<float>(green), 0.0f, 1.0f);
+    B = std::clamp(static_cast<float>(blue), 0.0f, 1.0f);
+    A = std::clamp(static_cast<float>(alpha), 0.0f, 1.0f);
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator-(const std::float32_t& color) const {
     return VecCol{
-        std::clamp(R - color, 0.0f, 1.0f),
-        std::clamp(G - color, 0.0f, 1.0f),
-        std::clamp(B - color, 0.0f, 1.0f),
-        std::clamp(A - color, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R - color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G - color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B - color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A - color), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator+(const std::float32_t& color) const {
     return VecCol{
-        std::clamp(R + color, 0.0f, 1.0f),
-        std::clamp(G + color, 0.0f, 1.0f),
-        std::clamp(B + color, 0.0f, 1.0f),
-        std::clamp(A + color, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R + color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G + color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B + color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A + color), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator*(const std::float32_t& color) const {
     return VecCol{
-        std::clamp(R * color, 0.0f, 1.0f),
-        std::clamp(G * color, 0.0f, 1.0f),
-        std::clamp(B * color, 0.0f, 1.0f),
-        std::clamp(A * color, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R * color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G * color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B * color), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A * color), 0.0f, 1.0f)
     };
 }
 
@@ -114,102 +114,102 @@ LDDrift::VecCol LDDrift::VecCol::operator/(const std::float32_t& color) const {
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator-=(const std::float32_t& color) {
-    this->R = std::clamp(R - color, 0.0f, 1.0f);
-    this->G = std::clamp(G - color, 0.0f, 1.0f);
-    this->B = std::clamp(B - color, 0.0f, 1.0f);
-    this->A = std::clamp(A - color, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R - color), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G - color), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B - color), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A - color), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator+=(const std::float32_t& color) {
-    this->R = std::clamp(R + color, 0.0f, 1.0f);
-    this->G = std::clamp(G + color, 0.0f, 1.0f);
-    this->B = std::clamp(B + color, 0.0f, 1.0f);
-    this->A = std::clamp(A + color, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R + color), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G + color), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B + color), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A + color), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator*=(const std::float32_t& color) {
-    this->R = std::clamp(R * color, 0.0f, 1.0f);
-    this->G = std::clamp(G * color, 0.0f, 1.0f);
-    this->B = std::clamp(B * color, 0.0f, 1.0f);
-    this->A = std::clamp(A * color, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R * color), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G * color), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B * color), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A * color), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator/=(const std::float32_t& color) {
-    this->R = std::clamp(R / color, 0.0f, 1.0f);
-    this->G = std::clamp(G / color, 0.0f, 1.0f);
-    this->B = std::clamp(B / color, 0.0f, 1.0f);
-    this->A = std::clamp(A / color, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R / color), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G / color), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B / color), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A / color), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator-(const VecCol& vec) const {
     return VecCol{
-        std::clamp(R - vec.R, 0.0f, 1.0f),
-        std::clamp(G - vec.G, 0.0f, 1.0f),
-        std::clamp(B - vec.B, 0.0f, 1.0f),
-        std::clamp(A - vec.A, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R - vec.R), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G - vec.G), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B - vec.B), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A - vec.A), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator+(const VecCol& vec) const {
     return VecCol{
-        std::clamp(R + vec.R, 0.0f, 1.0f),
-        std::clamp(G + vec.G, 0.0f, 1.0f),
-        std::clamp(B + vec.B, 0.0f, 1.0f),
-        std::clamp(A + vec.A, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R + vec.R), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G + vec.G), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B + vec.B), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A + vec.A), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator*(const VecCol& vec) const {
     return VecCol{
-        std::clamp(R * vec.R, 0.0f, 1.0f),
-        std::clamp(G * vec.G, 0.0f, 1.0f),
-        std::clamp(B * vec.B, 0.0f, 1.0f),
-        std::clamp(A * vec.A, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R * vec.R), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G * vec.G), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B * vec.B), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A * vec.A), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol LDDrift::VecCol::operator/(const VecCol& vec) const {
     return VecCol{
-        std::clamp(R / vec.R, 0.0f, 1.0f),
-        std::clamp(G / vec.G, 0.0f, 1.0f),
-        std::clamp(B / vec.B, 0.0f, 1.0f),
-        std::clamp(A / vec.A, 0.0f, 1.0f)
+        std::clamp(static_cast<float>(R / vec.R), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(G / vec.G), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(B / vec.B), 0.0f, 1.0f),
+        std::clamp(static_cast<float>(A / vec.A), 0.0f, 1.0f)
     };
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator-=(const VecCol& vec) {
-    this->R = std::clamp(R + vec.R, 0.0f, 1.0f);
-    this->G = std::clamp(G + vec.G, 0.0f, 1.0f);
-    this->B = std::clamp(B + vec.B, 0.0f, 1.0f);
-    this->A = std::clamp(A + vec.A, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R + vec.R), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G + vec.G), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B + vec.B), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A + vec.A), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator+=(const VecCol& vec) {
-    this->R = std::clamp(R + vec.R, 0.0f, 1.0f);
-    this->G = std::clamp(G + vec.G, 0.0f, 1.0f);
-    this->B = std::clamp(B + vec.B, 0.0f, 1.0f);
-    this->A = std::clamp(A + vec.B, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R + vec.R), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G + vec.G), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B + vec.B), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A + vec.B), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator*=(const VecCol& vec) {
-    this->R = std::clamp(R + vec.R, 0.0f, 1.0f);
-    this->G = std::clamp(G + vec.G, 0.0f, 1.0f);
-    this->B = std::clamp(B + vec.B, 0.0f, 1.0f);
-    this->A = std::clamp(A + vec.A, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R + vec.R), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G + vec.G), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B + vec.B), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A + vec.A), 0.0f, 1.0f);
     return *this;
 }
 
 LDDrift::VecCol& LDDrift::VecCol::operator/=(const VecCol& vec) {
-    this->R = std::clamp(R + vec.R, 0.0f, 1.0f);
-    this->G = std::clamp(G + vec.G, 0.0f, 1.0f);
-    this->B = std::clamp(B + vec.B, 0.0f, 1.0f);
-    this->A = std::clamp(A + vec.A, 0.0f, 1.0f);
+    this->R = std::clamp(static_cast<float>(R + vec.R), 0.0f, 1.0f);
+    this->G = std::clamp(static_cast<float>(G + vec.G), 0.0f, 1.0f);
+    this->B = std::clamp(static_cast<float>(B + vec.B), 0.0f, 1.0f);
+    this->A = std::clamp(static_cast<float>(A + vec.A), 0.0f, 1.0f);
     return *this;
 }
 

@@ -16,6 +16,7 @@
 #ifndef LUCID_DRIFT_VECTOR_COL_H
 #define LUCID_DRIFT_VECTOR_COL_H
 #include <algorithm>
+#include <stdfloat>
 
 
 namespace LDDrift
@@ -39,7 +40,10 @@ namespace LDDrift
     class VecCol final
     {
     public:
-        std::float32_t R{}, G{}, B{}, A{};
+        std::float32_t R{};
+        std::float32_t G{};
+        std::float32_t B{};
+        std::float32_t A{};
         VecCol();
         VecCol(std::float32_t red, std::float32_t green, std::float32_t blue, std::float32_t alpha);
         void Red();
