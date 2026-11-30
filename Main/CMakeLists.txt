@@ -476,18 +476,20 @@ add_library(Engine SHARED
         Engine/System/Physics/Physic.h
 
         # collider component
-        Engine/SubSystems/Components/ColliderComponent/CMP_Collider.cpp
-        Engine/SubSystems/Components/ColliderComponent/CMP_Collider.h
+        Engine/Components/ColliderComponent/CMP_Collider.cpp
+        Engine/Components/ColliderComponent/CMP_Collider.h
 
         # transform component
-        Engine/SubSystems/Components/TransComponent/CMP_Transform.cpp
-        Engine/SubSystems/Components/TransComponent/CMP_Transform.h
+        Engine/Components/TransComponent/CMP_Transform.cpp
+        Engine/Components/TransComponent/CMP_Transform.h
 
         # id generator - sub system
         Engine/SubSystems/ID_Generator/IDGenerator.cpp
         Engine/SubSystems/ID_Generator/IDGenerator.h
-        Engine/SubSystems/Components/GeometryComponent/CMP_Geometry.cpp
-        Engine/SubSystems/Components/GeometryComponent/CMP_Geometry.h
+
+        # geometry component
+        Engine/Components/GeometryComponent/CMP_Geometry.cpp
+        Engine/Components/GeometryComponent/CMP_Geometry.h
 )
 
 target_include_directories(Engine PUBLIC
