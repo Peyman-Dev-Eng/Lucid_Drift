@@ -22,7 +22,7 @@ namespace LDDrift
     {
     private:
         std::pmr::vector<LDDrift::VecPos2D> points;
-        std::float16_t thickness = -1;
+        std::float32_t thickness = -1;
 
     private:
         [[nodiscard]] std::optional<std::int16_t> FindPoint(const LDDrift::VecPos2D& point) const noexcept;
@@ -34,7 +34,7 @@ namespace LDDrift
         void SetPoint(const LDDrift::VecPos2D& point);
         bool RemovePoint(const LDDrift::VecPos2D& point);
         void RemoveAllPoints();
-        void EnableThickness(const std::float16_t& InputThickness);
+        void EnableThickness(const std::float32_t& InputThickness);
         void DisableThickness() noexcept;
         void Reset();
         [[nodiscard]] bool IsEnableThickness() const noexcept;

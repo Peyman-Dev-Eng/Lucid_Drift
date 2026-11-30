@@ -11,6 +11,8 @@
 
 #include "CMP_Geometry.h"
 
+#include "functions.h"
+
 LDDrift::CMP_Geometry::CMP_Geometry() = default;
 
 LDDrift::CMP_Geometry::CMP_Geometry(const CMP_Geometry& other) {
@@ -51,8 +53,8 @@ void LDDrift::CMP_Geometry::RemoveAllPoints() {
     points.clear();
 }
 
-void LDDrift::CMP_Geometry::EnableThickness(const std::float16_t& InputThickness) {
-    GLB_assert(InputThickness >= std::numeric_limits<std::float16_t>::epsilon())
+void LDDrift::CMP_Geometry::EnableThickness(const std::float32_t& InputThickness) {
+    GLB_assert(InputThickness >= std::numeric_limits<std::float32_t>::epsilon())
     thickness = InputThickness;
 }
 
@@ -62,4 +64,58 @@ void LDDrift::CMP_Geometry::DisableThickness() noexcept {
 
 bool LDDrift::CMP_Geometry::IsEnableThickness() const noexcept {
     return thickness != -1;
+}
+
+bool LDDrift::CMP_Geometry::IsConvexGeometry() const {
+    if (points.size() < 3) {
+        return false;
+    }
+    bool positive = false;
+    bool negative = false;
+    using eps = std::numeric_limits<std::float32_t>;
+    const std::uint32_t PointCount = points.size();
+    for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
+        const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
+        const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
+
+        const std::float32_t cross = LDDrift::func::CrossProduct(points[previousPoint], points[currentPoint],
+                                                                 points[nextPoint]);
+        if (cross > eps::epsilon()) {
+            positive = true;
+        }
+        if (cross < -eps::epsilon()) {
+            negative = true;
+        }
+        if (positive && negative) {
+            return false;
+        }
+    }
+    return negative || positive;
+}
+
+bool LDDrift::CMP_Geometry::IsConcaveGeometry() const {
+    if (points.size() < 3) {
+        return false;
+    }
+    bool positive = false;
+    bool negative = false;
+    const std::uint32_t PointCount = points.size();
+    using eps = std::numeric_limits<std::float32_t>;
+    for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
+        const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
+        const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
+
+        const std::float32_t cross = LDDrift::func::CrossProduct(points[previousPoint], points[currentPoint],
+                                                                 points[nextPoint]);
+        if (cross > eps::epsilon()) {
+            positive = true;
+        }
+        if (cross < -eps::epsilon()) {
+            negative = true;
+        }
+        if (positive && negative) {
+            return true;
+        }
+    }
+    return false;
 }
