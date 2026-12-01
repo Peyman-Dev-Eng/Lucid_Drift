@@ -32,7 +32,7 @@ namespace LDDrift
     class EntityComponentSystem
     {
     private:
-        using Entity = std::uint32_t;
+        using Entity = std::uint64_t;
 
         struct ComponentRegistry
         {
