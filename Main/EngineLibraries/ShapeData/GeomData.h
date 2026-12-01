@@ -31,7 +31,7 @@ namespace LDDrift
 
     class GeomData
     {
-    private:
+    public:
         struct Vertex
         {
             std::float32_t x, y, z;

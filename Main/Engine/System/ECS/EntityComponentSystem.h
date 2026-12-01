@@ -37,9 +37,9 @@ namespace LDDrift
         struct ComponentRegistry
         {
             Entity entity;
-            std::optional<std::int32_t> ColliderComponentIndex;
-            std::optional<std::int32_t> TransformComponentIndex;
-            std::optional<std::int32_t> GeometryComponentIndex;
+            std::optional<std::uint32_t> ColliderComponentIndex;
+            std::optional<std::uint32_t> TransformComponentIndex;
+            std::optional<std::uint32_t> GeometryComponentIndex;
         };
 
     private:
@@ -59,7 +59,7 @@ namespace LDDrift
 
     public:
         EntityComponentSystem();
-        void AddEntity(const Entity& entity, const bool useCollider = true, const bool useTransform = true);
+        void AddEntity(const Entity& entity, const bool useCollider = true, const bool useTransform = true, const bool useGeometry = true);
         bool RemoveEntity(const Entity& entity);
         template <typename ComponentType>
         ComponentType* GetComponent(const Entity& entity) const noexcept;

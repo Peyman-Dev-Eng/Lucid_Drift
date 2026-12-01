@@ -11,7 +11,7 @@
 
 #ifndef LUCID_DRIFT_PHYSICS_H
 #define LUCID_DRIFT_PHYSICS_H
-#include "SubSystems/Components/ColliderComponent/CMP_Collider.h"
+#include "Components/ColliderComponent/CMP_Collider.h"
 
 namespace LDDrift
 {

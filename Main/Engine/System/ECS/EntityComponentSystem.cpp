@@ -15,17 +15,22 @@ LDDrift::EntityComponentSystem::EntityComponentSystem() = default;
 
 LDDrift::EntityComponentSystem::~EntityComponentSystem() = default;
 
-void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool useCollider, const bool useTransform) {
+void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool useCollider,
+                                               const bool useTransform, const bool useGeometry) {
     ComponentRegistry newComponentRegistry{
         .entity = entity, .ColliderComponentIndex = std::nullopt, .TransformComponentIndex = std::nullopt
     };
     if (useCollider) {
-        colliders.emplace_back();
+        colliders.emplace_back(this);
         newComponentRegistry.ColliderComponentIndex = colliders.size() - 1;
     }
     if (useTransform) {
-        transforms.emplace_back();
+        transforms.emplace_back(this);
         newComponentRegistry.TransformComponentIndex = transforms.size() - 1;
+    }
+    if (useGeometry) {
+        geometries.emplace_back(this);
+        newComponentRegistry.GeometryComponentIndex = geometries.size() - 1;
     }
     entities.push_back(newComponentRegistry);
 }
@@ -46,12 +51,16 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         // remove components
         const std::optional<std::uint32_t> colliderComponent = entities[result.value()].ColliderComponentIndex;
         const std::optional<std::uint32_t> transformComponent = entities[result.value()].TransformComponentIndex;
+        const std::optional<std::uint32_t> geometryComponent = entities[result.value()].GeometryComponentIndex;
 
         if (colliderComponent.has_value()) {
             colliders.erase(colliders.begin() + colliderComponent.value());
         }
         if (transformComponent.has_value()) {
             transforms.erase(transforms.begin() + transformComponent.value());
+        }
+        if (geometryComponent.has_value()) {
+            geometries.erase(geometries.begin() + geometryComponent.value());
         }
         for (ComponentRegistry& registry : entities) {
             if (registry.ColliderComponentIndex.has_value() && colliderComponent.has_value()) {
@@ -62,6 +71,11 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
             if (registry.TransformComponentIndex.has_value() && transformComponent.has_value()) {
                 if (registry.TransformComponentIndex.value() > transformComponent.value()) {
                     registry.TransformComponentIndex = registry.TransformComponentIndex.value() - 1;
+                }
+            }
+            if (registry.GeometryComponentIndex.has_value() && geometryComponent.has_value()) {
+                if (registry.GeometryComponentIndex.value() > geometryComponent.value()) {
+                    registry.GeometryComponentIndex = registry.GeometryComponentIndex.value() - 1;
                 }
             }
         }
@@ -83,15 +97,16 @@ ComponentType* LDDrift::EntityComponentSystem::GetComponent(const Entity& entity
                 colliderComponent.has_value()) {
                 component = colliders[colliderComponent.value()];
             }
-            return component;
         } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
             if (const auto transformComponent = entities[found.value()].TransformComponentIndex;
                 transformComponent.has_value()) {
                 component = transforms[transformComponent.value()];
             }
-            return component;
         } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
-            // write this section after add geometry component to ECS
+            if (const auto geometryComponent = entities[found.value()].GeometryComponentIndex;
+                geometryComponent.has_value()) {
+                component = geometries[geometryComponent.value()];
+            }
         }
         return component;
     }
@@ -120,7 +135,12 @@ bool LDDrift::EntityComponentSystem::AddComponent(const Entity& entity) noexcept
         entities[found.value()].TransformComponentIndex = CreateComponentInIndex;
         transforms.emplace_back(this);
     } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
-        // write this section after add geometry component to ECS
+        if (entities[found.value()].GeometryComponentIndex.has_value()) {
+            return false;
+        }
+        const std::uint32_t CreateComponentInIndex = geometries.size();
+        entities[found.value()].GeometryComponentIndex = CreateComponentInIndex;
+        geometries.emplace_back(this);
     }
     Logger::DebugLog("Engine", "ECS", LDDrift::Log("succeeded entity created: " + std::to_string(entity),
                                                    LDDrift::LogType::AddComponentSucceeded));

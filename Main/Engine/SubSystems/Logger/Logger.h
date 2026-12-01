@@ -78,6 +78,10 @@ namespace LDDrift
         AddComponentSucceeded,
         RemoveComponentFailed,
         RemoveComponentSucceeded,
+        RemoveMemberDataFromClassFailed,
+        RemoveMemberDataFromClassSucceeded,
+        ResultSearchComponentFailed,
+        ResultSearchComponentSucceeded,
     };
 
     class Log final
