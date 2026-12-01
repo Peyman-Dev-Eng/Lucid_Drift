@@ -19,14 +19,14 @@ namespace LDDrift
 {
     struct ID
     {
-        std::uint32_t id;
+        std::uint64_t id;
         std::uint32_t Generation;
     };
 
     class IDGenerator
     {
     private:
-        [[nodiscard]] std::uint32_t GetMaxID() const;
+        [[nodiscard]] std::uint64_t GetMaxID() const;
 
     private:
         std::pmr::vector<ID> ActivatedIDs;
@@ -34,8 +34,9 @@ namespace LDDrift
 
     public:
         IDGenerator();
-        std::uint32_t GenerateID();
-        void DeactivateID(std::uint32_t id);
+        std::uint64_t GenerateID();
+        static std::uint64_t GenerateID(const std::string& String);
+        void DeactivateID(std::uint64_t id);
         ~IDGenerator();
     };
 } // LDDrift

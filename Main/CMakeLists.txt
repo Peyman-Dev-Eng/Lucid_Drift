@@ -81,7 +81,7 @@ target_include_directories(VecColor PUBLIC
 # ============================================================================
 
 add_library(SHAPE_DATA STATIC
-        EngineLibraries/ShapeData/ShapeData.cpp
+        EngineLibraries/ShapeData/GeomData.cpp
 )
 
 target_include_directories(SHAPE_DATA PUBLIC

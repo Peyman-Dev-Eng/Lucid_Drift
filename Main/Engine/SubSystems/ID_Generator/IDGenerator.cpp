@@ -16,15 +16,15 @@ LDDrift::IDGenerator::IDGenerator() = default;
 
 LDDrift::IDGenerator::~IDGenerator() = default;
 
-std::uint32_t LDDrift::IDGenerator::GetMaxID() const {
-    std::uint32_t maxID = 0;
+std::uint64_t LDDrift::IDGenerator::GetMaxID() const {
+    std::uint64_t maxID = 0;
     for (const auto& [id, Generation] : ActivatedIDs) {
         maxID = std::max(maxID, id);
     }
     return maxID;
 }
 
-std::uint32_t LDDrift::IDGenerator::GenerateID() {
+std::uint64_t LDDrift::IDGenerator::GenerateID() {
     if (DeactivatedIDs.empty()) {
         const std::uint32_t newID = GetMaxID() + 1;
         ActivatedIDs.push_back({.id = newID, .Generation = 0});
@@ -37,9 +37,18 @@ std::uint32_t LDDrift::IDGenerator::GenerateID() {
     }
 }
 
-void LDDrift::IDGenerator::DeactivateID(const std::uint32_t id) {
+void LDDrift::IDGenerator::DeactivateID(const std::uint64_t id) {
     if (const auto it = std::ranges::find(ActivatedIDs, id, &ID::id); it != ActivatedIDs.end()) {
         DeactivatedIDs.push({.id = it->id, .Generation = it->Generation});
         ActivatedIDs.erase(it);
     }
+}
+
+std::uint64_t LDDrift::IDGenerator::GenerateID(const std::string& String) {
+    std::uint64_t ID_ = 0;
+    for (const unsigned char character : String) {
+        ID_ ^= static_cast<std::uint64_t>(character);
+        ID_ *= 1099511628211ULL; // ULL = unsigned_long_long_int
+    }
+    return ID_;
 }
