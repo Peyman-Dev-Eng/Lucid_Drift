@@ -146,9 +146,9 @@ void LDDrift::ShapeRender::SendDataToGPU() const {
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_std::float32_t, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_std::float32_t, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
 }
 

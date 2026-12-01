@@ -13,7 +13,7 @@
 #define LUCID_DRIFT_SHAPE_RENDERER_H
 #include "glad/glad.h"
 #include <vector>
-#include <ShapeData.h>
+#include <GeomData.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <System/Triangulation/Triangulation.h>
