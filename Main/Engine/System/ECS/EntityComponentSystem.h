@@ -59,7 +59,7 @@ namespace LDDrift
 
     public:
         EntityComponentSystem();
-        void AddEntity(const Entity& entity, const bool useCollider = true, const bool useTransform = true, const bool useGeometry = true);
+        void AddEntity(const Entity& entity, const bool useCollider = false, const bool useTransform = false, const bool useGeometry = false);
         bool RemoveEntity(const Entity& entity);
         template <typename ComponentType>
         ComponentType* GetComponent(const Entity& entity) const noexcept;
