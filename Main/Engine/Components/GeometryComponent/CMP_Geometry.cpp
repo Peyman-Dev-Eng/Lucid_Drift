@@ -16,15 +16,6 @@
 
 LDDrift::CMP_Geometry::CMP_Geometry() = default;
 
-LDDrift::CMP_Geometry::CMP_Geometry(EntityComponentSystem* const ECS_) : pointCount(0) {
-    ECS = ECS_;
-}
-
-LDDrift::CMP_Geometry::CMP_Geometry(const CMP_Geometry& other) : pointCount(0) {
-    geom = other.geom;
-    thickness = other.thickness;
-}
-
 LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) : pointCount(0) {
     geom.Vertices.resize(InputPoints.size());
     std::size_t index = 0;
@@ -32,25 +23,6 @@ LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& I
         geom.Vertices[index].x = point.X;
         geom.Vertices[index++].y = point.Y;
         geom.Vertices[index++].z = 0.0f;
-        geom.Vertices[index++].R = 0.0f;
-        geom.Vertices[index++].G = 0.0f;
-        geom.Vertices[index++].B = 0.0f;
-        geom.Vertices[index++].A = 1.0f;
-        ++index;
-    }
-}
-
-LDDrift::CMP_Geometry::CMP_Geometry(EntityComponentSystem* const ECS_,
-                                    const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) : pointCount(0) {
-    ECS = ECS_;
-    geom.Vertices.resize(InputPoints.size());
-    std::size_t index = 0;
-    for (const auto& point : InputPoints) {
-        // position
-        geom.Vertices[index].x = point.X;
-        geom.Vertices[index++].y = point.Y;
-        geom.Vertices[index++].z = 0.0f;
-        // color
         geom.Vertices[index++].R = 0.0f;
         geom.Vertices[index++].G = 0.0f;
         geom.Vertices[index++].B = 0.0f;

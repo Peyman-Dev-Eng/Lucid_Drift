@@ -25,8 +25,6 @@ namespace LDDrift
 
     class CMP_Geometry
     {
-    private:
-        EntityComponentSystem* ECS = nullptr;
 
     private:
         GeomData geom;
@@ -39,10 +37,6 @@ namespace LDDrift
 
     public:
         CMP_Geometry();
-        explicit CMP_Geometry(EntityComponentSystem* const ECS_);
-        CMP_Geometry(const CMP_Geometry& other);
-        explicit CMP_Geometry(EntityComponentSystem* const ECS_,
-                              const std::pmr::vector<LDDrift::VecPos2D>& InputPoints);
         explicit CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints);
         void SetPointCount(const std::size_t& pointCount_) noexcept;
         void SetPoint(const std::uint32_t& index, const LDDrift::VecPos2D& point);

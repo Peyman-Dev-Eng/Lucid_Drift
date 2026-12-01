@@ -23,9 +23,6 @@ namespace LDDrift
 
     class CMP_Transform
     {
-    private:
-        EntityComponentSystem* ECS = nullptr;
-
     public:
         struct Scale
         {
@@ -38,13 +35,10 @@ namespace LDDrift
         Scale scale;
         LDDrift::Angle rotation = 0;
         LDDrift::VecPos2D translation{0, 0};
-    private:
-        [[nodiscard]] std::optional<std::uint32_t> IndexThisComponentInECS() const noexcept;
 
     public:
         // constructor
         CMP_Transform();
-        explicit CMP_Transform(EntityComponentSystem* const ECS_);
         // setter
         void SetRotation(const LDDrift::Angle& Rotation_);
         void SetScale(const Scale& Scale_);

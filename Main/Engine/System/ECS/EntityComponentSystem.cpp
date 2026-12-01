@@ -25,11 +25,11 @@ void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool 
         newComponentRegistry.ColliderComponentIndex = colliders.size() - 1;
     }
     if (useTransform) {
-        transforms.emplace_back(this);
+        transforms.emplace_back();
         newComponentRegistry.TransformComponentIndex = transforms.size() - 1;
     }
     if (useGeometry) {
-        geometries.emplace_back(this);
+        geometries.emplace_back();
         newComponentRegistry.GeometryComponentIndex = geometries.size() - 1;
     }
     entities.push_back(newComponentRegistry);
@@ -126,14 +126,14 @@ bool LDDrift::EntityComponentSystem::AddComponent(const Entity& entity) noexcept
         }
         const std::uint32_t CreateComponentInIndex = colliders.size();
         entities[found.value()].ColliderComponentIndex = CreateComponentInIndex;
-        colliders.emplace_back(this);
+        colliders.emplace_back();
     } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
         if (entities[found.value()].TransformComponentIndex.has_value()) {
             return false;
         }
         const std::uint32_t CreateComponentInIndex = transforms.size();
         entities[found.value()].TransformComponentIndex = CreateComponentInIndex;
-        transforms.emplace_back(this);
+        transforms.emplace_back();
     } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
         if (entities[found.value()].GeometryComponentIndex.has_value()) {
             return false;

@@ -15,10 +15,6 @@
 
 LDDrift::CMP_Transform::CMP_Transform() = default;
 
-LDDrift::CMP_Transform::CMP_Transform(EntityComponentSystem* const ECS_) {
-    ECS = ECS_;
-}
-
 LDDrift::CMP_Transform::~CMP_Transform() = default;
 
 void LDDrift::CMP_Transform::SetRotation(const LDDrift::Angle& Rotation_) {
@@ -82,15 +78,3 @@ const LDDrift::Angle& LDDrift::CMP_Transform::GetRotation() const noexcept {
     return rotation;
 }
 
-std::optional<std::uint32_t> LDDrift::CMP_Transform::IndexThisComponentInECS() const noexcept {
-    std::uint32_t index = 0;
-    for (const auto& trm : ECS->entities) {
-        if (trm.TransformComponentIndex.has_value()) {
-            if (this == &ECS->transforms[trm.TransformComponentIndex.value()]) {
-                return index;
-            }
-        }
-        ++index;
-    }
-    return std::nullopt;
-}

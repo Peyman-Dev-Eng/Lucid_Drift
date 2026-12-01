@@ -12,13 +12,6 @@
 #include "CMP_Collider.h"
 
 LDDrift::CMP_Collider::CMP_Collider() {
-    ECS = nullptr;
-    BoundingBox.reserve(4);
-    normals.reserve(3);
-}
-
-LDDrift::CMP_Collider::CMP_Collider(EntityComponentSystem* const ECS_) {
-    ECS = ECS_;
     BoundingBox.reserve(4);
     normals.reserve(3);
 }
