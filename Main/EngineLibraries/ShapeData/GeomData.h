@@ -13,8 +13,8 @@
  * See the LICENSE file for the full license text.
  * See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
  */
-#ifndef LUCID_DRIFT_SHAPEDATA_H
-#define LUCID_DRIFT_SHAPEDATA_H
+#ifndef LUCID_DRIFT_GEOM_DATA_H
+#define LUCID_DRIFT_GEOM_DATA_H
 #include <vector>
 #include <VecCol.h>
 #include <VecPos2D.h>
@@ -29,20 +29,24 @@ namespace LDDrift
         Null = -1
     };
 
-    class ShapeData
+    class GeomData
     {
     private:
         struct Vertex
         {
             std::float32_t x, y, z;
+            std::float64_t R, G, B, A;
         };
 
     public:
         std::pmr::vector<Vertex> Vertices;
-        std::pmr::vector<VecCol> PointsColors;
-        ShapeData();
-        ShapeData(const std::pmr::vector<LDDrift::VecPos2D>& vertices, const std::pmr::vector<LDDrift::VecCol>& points_colors);
-        ~ShapeData();
+        GeomData();
+        GeomData(const std::pmr::vector<LDDrift::VecPos2D>& vertices,
+                 const std::pmr::vector<LDDrift::VecCol>& points_colors);
+        void Set(const std::pmr::vector<LDDrift::VecPos2D>& vertices,
+                 const std::pmr::vector<LDDrift::VecCol>& points_colors);
+        void Reset() noexcept;
+        ~GeomData();
     };
 }
 
