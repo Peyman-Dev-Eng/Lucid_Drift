@@ -15,10 +15,13 @@
 #include <vector>
 #include <numeric>
 #include "VecPos2D.h"
+#include <GeomData.h>
 
 namespace LDDrift
 {
     class EntityComponentSystem;
+
+    struct Vertex {};
 
     class CMP_Geometry
     {
@@ -26,27 +29,33 @@ namespace LDDrift
         EntityComponentSystem* ECS = nullptr;
 
     private:
-        std::pmr::vector<LDDrift::VecPos2D> points;
+        GeomData geom;
         std::float32_t thickness = -1;
+        std::size_t pointCount;
 
     private:
         [[nodiscard]] std::optional<std::int16_t> FindPoint(const LDDrift::VecPos2D& point) const noexcept;
+        [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> MakeVectorOnlyWithPositionData() const noexcept;
 
     public:
         CMP_Geometry();
         explicit CMP_Geometry(EntityComponentSystem* const ECS_);
         CMP_Geometry(const CMP_Geometry& other);
+        explicit CMP_Geometry(EntityComponentSystem* const ECS_,
+                              const std::pmr::vector<LDDrift::VecPos2D>& InputPoints);
         explicit CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints);
+        void SetPointCount(const std::size_t& pointCount_) noexcept;
         void SetPoint(const std::uint32_t& index, const LDDrift::VecPos2D& point);
+        void SetFillColor(const LDDrift::VecCol& FillColor);
+        void SetColor(const std::size_t index, const LDDrift::VecCol& Color);
         bool RemovePoint(const LDDrift::VecPos2D& point);
         void RemoveAllPoints();
         void EnableThickness(const std::float32_t& InputThickness);
         void DisableThickness() noexcept;
-        void Reset();
         [[nodiscard]] bool IsEnableThickness() const noexcept;
         [[nodiscard]] bool IsConcaveGeometry() const;
         [[nodiscard]] bool IsConvexGeometry() const;
-        [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetPoints() const noexcept;
+        [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> GetPoints() const noexcept;
         ~CMP_Geometry();
     };
 }
