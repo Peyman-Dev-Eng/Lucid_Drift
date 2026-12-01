@@ -16,7 +16,7 @@
 #include <VecCol.h>
 #include <Angle.h>
 #include <codecvt>
-#include <ShapeData.h>
+#include <GeomData.h>
 #include <numeric>
 #include <stdfloat>
 
