@@ -33,19 +33,10 @@ void LDDrift::CMP_Transform::SetTranslation(const LDDrift::VecPos2D& Translation
     translation = Translation_;
 }
 
-void LDDrift::CMP_Transform::Calculate() const {
-    NPV_assert(ECS)
-    const auto index = IndexThisComponentInECS();
-    if (!index.has_value()) {
-        return;
-    }
-    if (!ECS->entities[index.value()].GeometryComponentIndex.has_value()) {
-        return;
-    }
-    CMP_Geometry* const geometryComponent = ECS->GetComponent<LDDrift::CMP_Geometry>(
-        ECS->entities[index.value()].entity);
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::CMP_Transform::Calculate(
+    const std::pmr::vector<LDDrift::VecPos2D>& pointPositions) const {
     // calculate center point position for shape
-    auto points = geometryComponent->GetPoints();
+    auto points = pointPositions;
     LDDrift::VecPos2D center{0, 0};
     for (const auto& point : points) {
         center += point;
@@ -76,20 +67,18 @@ void LDDrift::CMP_Transform::Calculate() const {
             point += translation;
         }
     }
-    for (std::uint32_t pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
-        geometryComponent->SetPoint(pointIndex, points[pointIndex]);
-    }
+    return points;
 }
 
-constexpr const LDDrift::CMP_Transform::Scale& LDDrift::CMP_Transform::GetScale() const noexcept {
+const LDDrift::CMP_Transform::Scale& LDDrift::CMP_Transform::GetScale() const noexcept {
     return scale;
 }
 
-constexpr const LDDrift::VecPos2D& LDDrift::CMP_Transform::GetTranslation() const noexcept {
+const LDDrift::VecPos2D& LDDrift::CMP_Transform::GetTranslation() const noexcept {
     return translation;
 }
 
-constexpr const LDDrift::Angle& LDDrift::CMP_Transform::GetRotation() const noexcept {
+const LDDrift::Angle& LDDrift::CMP_Transform::GetRotation() const noexcept {
     return rotation;
 }
 

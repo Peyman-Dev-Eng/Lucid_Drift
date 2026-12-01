@@ -54,7 +54,7 @@ namespace LDDrift
         [[nodiscard]] const LDDrift::VecPos2D& GetTranslation() const noexcept;
         [[nodiscard]] const LDDrift::Angle& GetRotation() const noexcept;
         // another
-        void Calculate() const;
+        [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> Calculate(const std::pmr::vector<LDDrift::VecPos2D>& pointPositions) const;
         // destructor
         ~CMP_Transform();
     };
