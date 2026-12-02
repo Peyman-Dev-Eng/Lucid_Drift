@@ -10,6 +10,7 @@
 #endif
 #include "/home/Develepment/CLionProjects/Lucid_Drift/glad/include/glad/glad.h"
 #include <GLFW/glfw3.h>
+#include "../Components/GeometryComponent/CMP_Geometry.h"
 
 inline double lastTime;
 inline double currentTime;
@@ -25,6 +26,7 @@ namespace LDDrift::func
     std::float32_t GetDeltaTime();
     std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
     std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
+    LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2, const std::float32_t thickness);
 }
 
 #endif

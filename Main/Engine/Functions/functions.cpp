@@ -77,3 +77,20 @@ std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDD
 std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
     return (a.X * b.Y) - (a.Y * b.X);
 }
+
+LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2, const std::float32_t thickness) {
+    CMP_Geometry result;
+    result.SetPointCount(6);
+    const std::float32_t HalfThickness = thickness / 2.0f;
+    LDDrift::VecPos2D normal = LDDrift::VecPos2D::NormalLine(v1, v2);
+    normal *= HalfThickness;
+    // triangle one
+    result.SetPoint(0, v1 - normal);
+    result.SetPoint(1, v1 + normal);
+    result.SetPoint(2, v2 - normal);
+    // triangle two
+    result.SetPoint(3, v1 + normal);
+    result.SetPoint(4, v2 + normal);
+    result.SetPoint(5, v2 - normal);
+    return result;
+}
