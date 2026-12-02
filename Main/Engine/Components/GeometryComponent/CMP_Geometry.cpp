@@ -193,3 +193,8 @@ void LDDrift::CMP_Geometry::SetColor(const std::size_t index, const LDDrift::Vec
 std::float32_t LDDrift::CMP_Geometry::GetThickness() const noexcept {
     return thickness;
 }
+
+LDDrift::VecPos2D LDDrift::CMP_Geometry::GetPoint(const std::size_t& index) const noexcept {
+    OOR_assert(index, 0, geom.Vertices.size() - 1)
+    return LDDrift::VecPos2D{geom.Vertices[index].x, geom.Vertices[index].y};
+}

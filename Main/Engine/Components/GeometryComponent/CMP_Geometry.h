@@ -46,6 +46,7 @@ namespace LDDrift
         void RemoveAllPoints();
         void EnableThickness(const std::float32_t& InputThickness);
         void DisableThickness() noexcept;
+        [[nodiscard]] LDDrift::VecPos2D GetPoint(const std::size_t& index) const noexcept;
         [[nodiscard]] std::float32_t GetThickness() const noexcept;
         [[nodiscard]] bool IsEnableThickness() const noexcept;
         [[nodiscard]] bool IsConcaveGeometry() const;
