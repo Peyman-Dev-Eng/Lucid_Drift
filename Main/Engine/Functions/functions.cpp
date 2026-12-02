@@ -73,3 +73,7 @@ std::float32_t LDDrift::func::GetDeltaTime() {
 std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
     return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
 }
+
+std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
+    return (a.X * b.Y) - (a.Y * b.X);
+}

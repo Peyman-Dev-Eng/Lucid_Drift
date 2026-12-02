@@ -23,6 +23,7 @@ namespace LDDrift::func
     void InitDeltaTime();
     void TickDeltaTime();
     std::float32_t GetDeltaTime();
+    std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
     std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
 }
 
