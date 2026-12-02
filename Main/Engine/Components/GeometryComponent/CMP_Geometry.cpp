@@ -189,3 +189,7 @@ void LDDrift::CMP_Geometry::SetColor(const std::size_t index, const LDDrift::Vec
     geom.Vertices[index].B = Color.B;
     geom.Vertices[index].A = Color.A;
 }
+
+std::float32_t LDDrift::CMP_Geometry::GetThickness() const noexcept {
+    return thickness;
+}
