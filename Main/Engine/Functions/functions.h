@@ -14,19 +14,38 @@
 
 inline double lastTime;
 inline double currentTime;
-inline std::float32_t deltaTime;
+inline float deltaTime;
 
-namespace LDDrift::func
+namespace LDDrift
 {
-    std::string GetHostName();
-    std::filesystem::path GetExecutablePath();
-    std::filesystem::path GetDefaultDiskPath();
-    void InitDeltaTime();
-    void TickDeltaTime();
-    std::float32_t GetDeltaTime();
-    std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
-    std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
-    LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2, const std::float32_t thickness);
+    namespace func
+    {
+        std::string GetHostName();
+        std::filesystem::path GetExecutablePath();
+        std::filesystem::path GetDefaultDiskPath();
+        void InitDeltaTime();
+        void TickDeltaTime();
+        float GetDeltaTime();
+        float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
+        float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
+        LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
+                                                 const float thickness);
+    }
+
+    namespace PointMath
+    {
+        struct EquationOfaLine
+        {
+            float a;
+            float x;
+            float b;
+        };
+        // This function calculates the slope of a line given two points that lie on the line as input.
+        float GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
+        // This function is like getting the slope, but with the difference that this function's output is the width of the line from the origin.
+        float GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
+        LDDrift::VecPos2D GetIntersectPointWithLines(const EquationOfaLine& line1, const EquationOfaLine& line2);
+    }
 }
 
 #endif

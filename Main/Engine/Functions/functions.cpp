@@ -11,6 +11,10 @@
 
 #include "functions.h"
 
+#include <glm/fwd.hpp>
+
+#include "Except.h"
+
 std::string LDDrift::func::GetHostName() {
     std::string homeSystemName;
 #ifdef _WIN32
@@ -62,26 +66,27 @@ void LDDrift::func::InitDeltaTime() {
 
 void LDDrift::func::TickDeltaTime() {
     currentTime = glfwGetTime();
-    deltaTime = static_cast<std::float32_t>(currentTime - lastTime);
+    deltaTime = static_cast<float>(currentTime - lastTime);
     lastTime = currentTime;
 }
 
-std::float32_t LDDrift::func::GetDeltaTime() {
+float LDDrift::func::GetDeltaTime() {
     return deltaTime;
 }
 
-std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
+float LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
     return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
 }
 
-std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
+float LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
     return (a.X * b.Y) - (a.Y * b.X);
 }
 
-LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2, const std::float32_t thickness) {
+LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
+                                                        const float thickness) {
     CMP_Geometry result;
     result.SetPointCount(6);
-    const std::float32_t HalfThickness = thickness / 2.0f;
+    const float HalfThickness = thickness / 2.0f;
     LDDrift::VecPos2D normal = LDDrift::VecPos2D::NormalLine(v1, v2);
     normal *= HalfThickness;
     // triangle one
@@ -93,4 +98,39 @@ LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D&
     result.SetPoint(4, v2 + normal);
     result.SetPoint(5, v2 - normal);
     return result;
+}
+
+float LDDrift::PointMath::GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
+    return (v2.Y - v1.Y) / (v2.X - v1.X);
+}
+
+float LDDrift::PointMath::GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
+    return ((v2.X * v1.Y) - (v1.X * v2.Y)) / (v2.X - v1.X);
+}
+
+LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationOfaLine& line1,
+                                                                 const EquationOfaLine& line2) {
+    const std::float32_t deltaA = line1.a - line2.a;
+    const std::float32_t deltaB = line2.b - line1.b;
+
+    if (std::abs(deltaA) <= std::numeric_limits<float>::epsilon()) {
+        if (std::abs(deltaB) <= std::numeric_limits<float>::epsilon()) {
+            throw LDDrift::Except(
+                "Engine",
+                "The two input lines are coincident and have infinitely many points of intersection."
+            );
+        }
+
+        throw LDDrift::Except(
+            "Engine",
+            "The two input lines are parallel and do not intersect."
+        );
+    }
+
+    LDDrift::VecPos2D intersection;
+
+    intersection.X = (line2.b - line1.b) / (line1.a - line2.a);
+    intersection.Y = line1.a * intersection.X + line1.b;
+
+    return intersection;
 }
