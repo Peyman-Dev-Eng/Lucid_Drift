@@ -121,7 +121,7 @@ target_include_directories(FUNCTIONS PUBLIC
 )
 
 target_link_libraries(FUNCTIONS PUBLIC
-        ASSERT
+        ASSERT VECTORS2D
 )
 
 # ============================================================================
