@@ -26,9 +26,10 @@ namespace LDDrift
     public:
         CMP_Render();
         ~CMP_Render();
-        void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_); // This function is called first.
+        void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f); // This function is called first.
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& points); // Second stage of this function
         void SetColors(const std::pmr::vector<LDDrift::VecCol>& colors); // Step three of this is a function
+        [[nodiscard]] std::pmr::vector<float> GetRenderData() const noexcept;
     };
 } // LDDrift
 

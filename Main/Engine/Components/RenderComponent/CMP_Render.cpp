@@ -38,3 +38,7 @@ void LDDrift::CMP_Render::SetColors(const std::pmr::vector<LDDrift::VecCol>& col
         vertices[PointColor * 7 + 6] = colors[PointColor].A * ColorMultiplierOnRenderColorActor;
     }
 }
+
+std::pmr::vector<float> LDDrift::CMP_Render::GetRenderData() const noexcept {
+    return vertices;
+}

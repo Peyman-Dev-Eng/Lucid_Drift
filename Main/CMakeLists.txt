@@ -494,6 +494,8 @@ add_library(Engine SHARED
         # geometry component
         Engine/Components/GeometryComponent/CMP_Geometry.cpp
         Engine/Components/GeometryComponent/CMP_Geometry.h
+        Engine/Components/RenderComponent/CMP_Render.cpp
+        Engine/Components/RenderComponent/CMP_Render.h
 )
 
 target_include_directories(Engine PUBLIC
