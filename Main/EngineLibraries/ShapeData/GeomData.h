@@ -40,6 +40,8 @@ namespace LDDrift
 
     public:
         std::pmr::vector<Vertex> Vertices;
+        float Thickness = -1; // thickness of holes
+        std::optional<LDDrift::JoinLineType> JoinLineAlgorithm = std::nullopt;
         GeomData();
         GeomData(const std::pmr::vector<LDDrift::VecPos2D>& vertices,
                  const std::pmr::vector<LDDrift::VecCol>& points_colors);
