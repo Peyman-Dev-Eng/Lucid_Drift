@@ -91,7 +91,10 @@ void LDDrift::CMP_Geometry::RemoveAllPoints() {
 }
 
 void LDDrift::CMP_Geometry::EnableThickness(const float& InputThickness) {
-    GLB_assert(InputThickness > 0)
+    if (InputThickness <= 0.0f) {
+        geom.Thickness = -1.0f; // Default to disabled state
+        return;
+    }
     geom.Thickness = InputThickness;
 }
 
