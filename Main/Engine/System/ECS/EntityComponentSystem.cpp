@@ -54,6 +54,7 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         const std::optional<std::uint32_t> colliderComponent = entities[result.value()].ColliderComponentIndex;
         const std::optional<std::uint32_t> transformComponent = entities[result.value()].TransformComponentIndex;
         const std::optional<std::uint32_t> geometryComponent = entities[result.value()].GeometryComponentIndex;
+        const std::optional<std::uint32_t> renderComponent = entities[result.value()].RenderComponentIndex;
 
         if (colliderComponent.has_value()) {
             colliders.erase(colliders.begin() + colliderComponent.value());
@@ -63,6 +64,9 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         }
         if (geometryComponent.has_value()) {
             geometries.erase(geometries.begin() + geometryComponent.value());
+        }
+        if (renderComponent.has_value()) {
+            renders.erase(renders.begin() + renderComponent.value());
         }
         for (ComponentRegistry& registry : entities) {
             if (registry.ColliderComponentIndex.has_value() && colliderComponent.has_value()) {
@@ -78,6 +82,11 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
             if (registry.GeometryComponentIndex.has_value() && geometryComponent.has_value()) {
                 if (registry.GeometryComponentIndex.value() > geometryComponent.value()) {
                     registry.GeometryComponentIndex = registry.GeometryComponentIndex.value() - 1;
+                }
+            }
+            if (registry.RenderComponentIndex.has_value() && renderComponent.has_value()) {
+                if (registry.RenderComponentIndex.value() > renderComponent.value()) {
+                    registry.RenderComponentIndex = registry.RenderComponentIndex.value() - 1;
                 }
             }
         }
