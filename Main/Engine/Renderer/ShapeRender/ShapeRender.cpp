@@ -11,8 +11,6 @@
 
 #include "ShapeRender.h"
 #include "System/Core/Core.h"
-#include "Actors/Shapes/MainShape/Shape.h"
-#include "Actors/Line/Line.h"
 #include "SubSystems/Transformer/Transformer.h"
 
 void LDDrift::ShapeRender::SetVertexShaderSource() {
@@ -50,22 +48,10 @@ GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
     return shader;
 }
 
-LDDrift::ShapeRender::ShapeRender(const int& widthScreen, const int& heightScreen) :
-    core(nullptr), WidthScreen(widthScreen), HeightScreen(heightScreen), indexOfFirstVertexInVertexArray(0) {}
-
-GLuint LDDrift::ShapeRender::GetProgram() const {
-    return program;
-}
-
-void LDDrift::ShapeRender::SetWidthScreen(const int WS) {
-    WidthScreen = WS;
-}
-
-void LDDrift::ShapeRender::SetHeightScreen(const int HS) {
-    HeightScreen = HS;
-}
-
 void LDDrift::ShapeRender::Initialize() {
+    indexOfFirstVertexInVertexArray = 0;
+    BufferSize = 0;
+    BufferCapacity = 10485760; // 10 Megabyte
     this->SetVertexShaderSource();
     this->SetFragmentShaderSource();
     VertexShader = Compile(GL_VERTEX_SHADER, VertexShaderSource);
@@ -74,180 +60,39 @@ void LDDrift::ShapeRender::Initialize() {
     glAttachShader(program, VertexShader);
     glAttachShader(program, FragmentShader);
     glLinkProgram(program);
+    glDeleteShader(VertexShader);
+    glDeleteShader(FragmentShader);
 
-    // create vbo buffer
-    glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
     // create vertex array
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
 
-    // init uniform mat4 uViewProjection in Vertex shader source
-    const LDDrift::VecPos2D viewPortSize = core->window.GetViewportSize();
-    glUseProgram(program);
-    const GLint viewProjectionLocation = glGetUniformLocation(program, "uViewProjection");
-    const glm::mat4 viewProjection = core->camera.GetProjectionMatrix(viewPortSize.X, viewPortSize.Y) *
-        core->camera.GetViewMatrix();
-    glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
-}
-
-void LDDrift::ShapeRender::AddShapeToRender(LDDrift::Actors::Shape* shape) {
-    if (shapePTRs.contains(shape)) {
-        return;
-    }
-    shapePTRs.insert(shape);
-    const std::pmr::vector<LDDrift::VecCol>& vertexColor = shape->GetColorOfPoints();
-    std::pmr::vector<std::float32_t> VTC = {};
-
-    if (const bool isOutline = !shape->IsFillShape() || shape->IsHaveThickness(); isOutline == true) {
-        const auto& points = shape->GetGlobalPoints();
-
-        VTC.reserve(points.size() * 3);
-
-        for (const LDDrift::VecPos2D& point : points) {
-            VTC.push_back(point.X);
-            VTC.push_back(point.Y);
-            VTC.push_back(0.0f);
-        }
-    } else {
-        if (shape->ShapeIsConvex()) {
-            const LDDrift::Triangulation_S<LDDrift::ActorType::convex> triangulation(shape);
-            VTC = triangulation.CreateTriangles();
-        } else {
-            const LDDrift::Triangulation_S<LDDrift::ActorType::concave> triangulation(shape);
-            VTC = triangulation.CreateTriangles();
-        }
-    }
-    const std::size_t vertexCount = VTC.size() / 3;
-    for (std::size_t vertex = 0; vertex < vertexCount; ++vertex) {
-        vertices.push_back(VTC[vertex * 3]);
-        vertices.push_back(VTC[vertex * 3 + 1]);
-        vertices.push_back(VTC[vertex * 3 + 2]);
-
-        vertices.push_back(vertexColor[vertex % vertexColor.size()].R);
-        vertices.push_back(vertexColor[vertex % vertexColor.size()].G);
-        vertices.push_back(vertexColor[vertex % vertexColor.size()].B);
-        vertices.push_back(vertexColor[vertex % vertexColor.size()].A);
-    }
-    howToReadShapeData.push_back({
-        .drawType = shape->IsHaveThickness() || !shape->IsFillShape()
-                        ? LUCID_DRIFT_SHAPE_RENDER_AS_OUTLINE
-                        : LUCID_DRIFT_SHAPE_RENDER_AS_FILLED,
-        .startIndex = indexOfFirstVertexInVertexArray, .count = vertexCount
-    });
-    indexOfFirstVertexInVertexArray += vertexCount;
-}
-
-void LDDrift::ShapeRender::SendDataToGPU() const {
-    glBindVertexArray(VAO);
+    // create vbo buffer
+    glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
-                 GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
+    // init uniform mat4 uViewProjection in Vertex shader source
+    const LDDrift::VecPos2D viewPortSize = CORE_PTR->window.GetViewportSize();
+    glUseProgram(program);
+    const GLint viewProjectionLocation = glGetUniformLocation(program, "uViewProjection");
+    const glm::mat4 viewProjection = CORE_PTR->camera.GetProjectionMatrix(viewPortSize.X, viewPortSize.Y) *
+        CORE_PTR->camera.GetViewMatrix();
+    glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
+
+    glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
+                          7 * sizeof(float), nullptr);
+
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE,
+                          7 * sizeof(float),
+                          reinterpret_cast<void*>(3 * sizeof(float)));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
 }
 
-void LDDrift::ShapeRender::UpdateShapeData() {
-    vertices.clear();
-    howToReadShapeData.clear();
-    indexOfFirstVertexInVertexArray = 0;
-    for (LDDrift::Actors::Shape* shape : shapePTRs) {
-        const std::pmr::vector<LDDrift::VecCol>& vertexColor = shape->GetColorOfPoints();
-        std::pmr::vector<std::float32_t> VTC = {};
-        if (shape->ShapeIsConvex()) {
-            const LDDrift::Triangulation_S<LDDrift::ActorType::convex> triangulation(shape);
-            VTC = triangulation.CreateTriangles();
-        } else {
-            const LDDrift::Triangulation_S<LDDrift::ActorType::concave> triangulation(shape);
-            VTC = triangulation.CreateTriangles();
-        }
-        const std::size_t vertexCount = VTC.size() / 3;
-        for (std::size_t vertex = 0; vertex < vertexCount; ++vertex) {
-            vertices.push_back(VTC[vertex * 3]);
-            vertices.push_back(VTC[vertex * 3 + 1]);
-            vertices.push_back(VTC[vertex * 3 + 2]);
-
-            vertices.push_back(vertexColor[vertex % vertexColor.size()].R);
-            vertices.push_back(vertexColor[vertex % vertexColor.size()].G);
-            vertices.push_back(vertexColor[vertex % vertexColor.size()].B);
-            vertices.push_back(vertexColor[vertex % vertexColor.size()].A);
-        }
-        howToReadShapeData.push_back({
-            .drawType = shape->IsHaveThickness()
-                            ? LUCID_DRIFT_SHAPE_RENDER_AS_OUTLINE
-                            : LUCID_DRIFT_SHAPE_RENDER_AS_FILLED,
-            .startIndex = indexOfFirstVertexInVertexArray, .count = vertexCount
-        });
-        indexOfFirstVertexInVertexArray += vertexCount;
-    }
-    for (const auto& line : linePTRs) {
-        const LDDrift::VecCol& lineColor = line->GetColor();
-        const std::pmr::vector<LDDrift::Actors::Line::PNT>& points =
-            line->GetPoints();
-
-        constexpr int vertexCount = 6;
-
-        vertices.push_back(points[0].Point_1.X);
-        vertices.push_back(points[0].Point_1.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        vertices.push_back(points[0].Point_2.X);
-        vertices.push_back(points[0].Point_2.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        vertices.push_back(points[0].Point_3.X);
-        vertices.push_back(points[0].Point_3.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        vertices.push_back(points[1].Point_1.X);
-        vertices.push_back(points[1].Point_1.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        vertices.push_back(points[1].Point_2.X);
-        vertices.push_back(points[1].Point_2.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        vertices.push_back(points[1].Point_3.X);
-        vertices.push_back(points[1].Point_3.Y);
-        vertices.push_back(0.0f);
-        vertices.push_back(lineColor.R);
-        vertices.push_back(lineColor.G);
-        vertices.push_back(lineColor.B);
-        vertices.push_back(lineColor.A);
-
-        howToReadShapeData.push_back({
-            .drawType = LUCID_DRIFT_SHAPE_RENDER_AS_FILLED, .startIndex = indexOfFirstVertexInVertexArray,
-            .count = vertexCount
-        });
-
-        indexOfFirstVertexInVertexArray += vertexCount;
-    }
-}
 
 void LDDrift::ShapeRender::render() const {
     const std::size_t howToReadShapeData_SIZE = howToReadShapeData.size();
@@ -263,111 +108,116 @@ void LDDrift::ShapeRender::render() const {
     }
 }
 
-void LDDrift::ShapeRender::AddLineToRender(LDDrift::Actors::Line* line) {
-    linePTRs.insert(line);
-    const LDDrift::VecCol& lineColor = line->GetColor();
-    const std::pmr::vector<LDDrift::Actors::Line::PNT>& points =
-        line->GetPoints();
-
-    constexpr int vertexCount = 6;
-
-    vertices.push_back(points[0].Point_1.X);
-    vertices.push_back(points[0].Point_1.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    vertices.push_back(points[0].Point_2.X);
-    vertices.push_back(points[0].Point_2.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    vertices.push_back(points[0].Point_3.X);
-    vertices.push_back(points[0].Point_3.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    vertices.push_back(points[1].Point_1.X);
-    vertices.push_back(points[1].Point_1.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    vertices.push_back(points[1].Point_2.X);
-    vertices.push_back(points[1].Point_2.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    vertices.push_back(points[1].Point_3.X);
-    vertices.push_back(points[1].Point_3.Y);
-    vertices.push_back(0.0f);
-    vertices.push_back(lineColor.R);
-    vertices.push_back(lineColor.G);
-    vertices.push_back(lineColor.B);
-    vertices.push_back(lineColor.A);
-
-    howToReadShapeData.push_back({
-        .drawType = LUCID_DRIFT_SHAPE_RENDER_AS_FILLED, .startIndex = indexOfFirstVertexInVertexArray,
-        .count = vertexCount
-    });
-
-    indexOfFirstVertexInVertexArray += vertexCount;
-}
-
-void LDDrift::ShapeRender::RebuildShapes() {
-    for (LDDrift::Actors::Shape* shape : shapePTRs) {
-        shape->Rebuild(WidthScreen, HeightScreen);
-    }
-    this->UpdateShapeData();
-    this->SendDataToGPU();
-}
-
-void LDDrift::ShapeRender::RemoveLineFromRender(LDDrift::Actors::Line* line) {
-    linePTRs.erase(line);
-}
-
-void LDDrift::ShapeRender::RemoveShapeFromRender(LDDrift::Actors::Shape* shape) {
-    shapePTRs.erase(shape);
-}
-
-void LDDrift::ShapeRender::SetCorePTR(LDDrift::Core* corePTR) {
-    core = corePTR;
-}
-
 void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) const {
     glUseProgram(program);
     glUniformMatrix4fv(glGetUniformLocation(program, "uViewProjection"), 1, GL_FALSE, value_ptr(view_projection));
 }
 
-void LDDrift::ShapeRender::DeleteActors() {
-    shapePTRs.clear();
-    linePTRs.clear();
-    UpdateShapeData();
-    SendDataToGPU();
+void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
+    const auto [Id, VERTICES] = RenderComponent->GetRenderData();
+    const std::size_t RenderData__Size = VERTICES.size();
+    const GLsizeiptr SIZE_DATA_ON_VRAM_GPU = static_cast<GLsizeiptr>(RenderData__Size) * sizeof(float);
+    const GLsizei VertexCount = static_cast<GLsizei>(RenderData__Size / 7);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    if (FullStorage_VRAM_GPU()) {
+        GLuint NewVBO = 0;
+        const GLsizeiptr NewVBOCapacity =
+            std::max((BufferCapacity * 2), static_cast<GLsizeiptr>(BufferSize + SIZE_DATA_ON_VRAM_GPU));
+        glGenBuffers(1, &NewVBO);
+        glBindBuffer(GL_COPY_READ_BUFFER, VBO);
+        glBindBuffer(GL_COPY_WRITE_BUFFER, NewVBO);
+        glBufferData(GL_COPY_WRITE_BUFFER, NewVBOCapacity, nullptr,GL_DYNAMIC_DRAW);
+        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, BufferSize);
+        glDeleteBuffers(1, &VBO);
+        BufferCapacity = NewVBOCapacity;
+        VBO = NewVBO;
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferSubData(GL_ARRAY_BUFFER, BufferSize, SIZE_DATA_ON_VRAM_GPU, VERTICES.data());
+    howToReadShapeData.push_back({
+        .id = Id,
+        .Offset = BufferSize,
+        .Size = SIZE_DATA_ON_VRAM_GPU,
+        .startIndex = indexOfFirstVertexInVertexArray,
+        .count = VertexCount
+    });
+    BufferSize += SIZE_DATA_ON_VRAM_GPU;
+    indexOfFirstVertexInVertexArray += VertexCount;
 }
 
-void LDDrift::ShapeRender::Add(const std::pmr::vector<LDDrift::Actors::Shape*>& shapes, const std::pmr::vector<LDDrift::Actors::Line*>& lines) {
-    for (LDDrift::Actors::Line* line : lines) {
-        AddLineToRender(line);
-    }
-    for (LDDrift::Actors::Shape* shape : shapes) {
-        AddShapeToRender(shape);
-    }
-    UpdateShapeData();
-    SendDataToGPU();
+bool LDDrift::ShapeRender::FullStorage_VRAM_GPU() const {
+    return BufferSize == BufferCapacity;
 }
+
+void LDDrift::ShapeRender::DeleteBuffer() {
+    glDeleteBuffers(1, &VBO);
+
+    glGenBuffers(1, &VBO);
+
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        BufferCapacity,
+        nullptr,
+        GL_DYNAMIC_DRAW
+    );
+
+    glVertexAttribPointer(
+        0, 3, GL_FLOAT, GL_FALSE,
+        7 * sizeof(float), nullptr
+    );
+
+    glVertexAttribPointer(
+        1, 4, GL_FLOAT, GL_FALSE,
+        7 * sizeof(float),
+        reinterpret_cast<void*>(3 * sizeof(float))
+    );
+
+    glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(1);
+
+    BufferSize = 0;
+    indexOfFirstVertexInVertexArray = 0;
+}
+
+void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& ActorID) {
+    std::size_t RemoveIndex = 0;
+    for (const auto& data : howToReadShapeData) {
+        if (data.id == ActorID) {
+            GLB_assert(data.Offset >= 0)
+            GLB_assert(data.Size >= 0)
+            GLB_assert(data.Offset + data.Size <= BufferSize)
+
+            glBindBuffer(GL_COPY_READ_BUFFER, VBO);
+            glBindBuffer(GL_COPY_WRITE_BUFFER, VBO);
+
+            glCopyBufferSubData(
+                GL_COPY_READ_BUFFER,
+                GL_COPY_WRITE_BUFFER,
+                data.Offset + data.Size,
+                data.Offset,
+                BufferSize - (data.Offset + data.Size)
+            );
+            std::size_t index = 0;
+            for (auto& data2 : howToReadShapeData) {
+                if (index == RemoveIndex) continue;
+                if (data2.Offset > data.Offset) {
+                    data2.Offset -= data.Size;
+                    data2.startIndex -= static_cast<GLint>(data.Size / (7 * sizeof(float)));
+                }
+                ++index;
+            }
+            BufferSize -= data.Size;
+            howToReadShapeData.erase(howToReadShapeData.begin() + RemoveIndex);
+            break;
+        }
+        ++RemoveIndex;
+    }
+}
+
+LDDrift::ShapeRender::ShapeRender() = default;
 
 LDDrift::ShapeRender::~ShapeRender() = default;

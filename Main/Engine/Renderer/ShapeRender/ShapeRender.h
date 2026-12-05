@@ -17,6 +17,8 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <System/Triangulation/Triangulation.h>
+
+#include "Components/RenderComponent/CMP_Render.h"
 #define LUCID_DRIFT_SHAPE_RENDER_AS_FILLED 1
 #define LUCID_DRIFT_SHAPE_RENDER_AS_OUTLINE 2
 
@@ -36,17 +38,17 @@ namespace LDDrift
     private:
         struct ReadShapeVertices
         {
-            int drawType;
-            std::size_t startIndex;
-            std::size_t count;
+            std::uint64_t id;
+            GLsizeiptr Offset;
+            GLsizeiptr Size;
+            GLint startIndex;
+            GLsizei count;
         };
 
     private: // opengl data
-        LDDrift::Core* core;
-        std::set<LDDrift::Actors::Line*> linePTRs;
-        std::set<LDDrift::Actors::Shape*> shapePTRs;
         std::pmr::vector<ReadShapeVertices> howToReadShapeData;
-        std::pmr::vector<std::float32_t> vertices;
+        GLsizeiptr BufferCapacity;
+        GLsizeiptr BufferSize;
         const char* VertexShaderSource{nullptr};
         const char* FragmentShaderSource{nullptr};
         GLuint VertexShader{}, FragmentShader{};
@@ -55,7 +57,7 @@ namespace LDDrift
 
     private:
         int WidthScreen, HeightScreen;
-        std::size_t indexOfFirstVertexInVertexArray;
+        GLint indexOfFirstVertexInVertexArray;
 
     private: // functions
         void SetFragmentShaderSource();
@@ -63,24 +65,14 @@ namespace LDDrift
         static GLuint Compile(GLenum type, const char* source);
 
     public:
-        explicit ShapeRender(const int& widthScreen = 500 /* Width screen */,
-                             const int& heightScreen = 500 /* height screen */);
+        ShapeRender();
+        [[nodiscard]] bool FullStorage_VRAM_GPU() const;
         void Initialize();
-        void SetCorePTR(LDDrift::Core* corePTR);
-        void RebuildShapes();
-        void SetWidthScreen(int WS);
-        void SetHeightScreen(int HS);
-        [[nodiscard]] GLuint GetProgram() const;
-        void SendDataToGPU() const;
-        void Add(const std::pmr::vector<LDDrift::Actors::Shape*>&, const std::pmr::vector<LDDrift::Actors::Line*>&);
-        void AddShapeToRender(LDDrift::Actors::Shape*);
-        void AddLineToRender(LDDrift::Actors::Line*);
-        void RemoveLineFromRender(LDDrift::Actors::Line*);
-        void RemoveShapeFromRender(LDDrift::Actors::Shape*);
-        void UpdateShapeData();
+        void AddActor(const CMP_Render* const RenderComponent);
+        void RemoveActor(const std::uint64_t& ActorID);
         void SetViewMatrix(const glm::mat4& view_projection) const;
         void render() const;
-        void DeleteActors();
+        void DeleteBuffer();
         ~ShapeRender();
     };
 }
