@@ -12,6 +12,748 @@
 #include "GUI.h"
 #include "System/Core/Core.h"
 
+#include <algorithm>
+
+
+namespace
+{
+    struct EditorShellState
+    {
+        bool showProject = true;
+        bool showEngine = true;
+        bool showConsole = true;
+        bool showInspector = true;
+        bool showAbout = false;
+        bool confirmExit = false;
+        bool resetLayout = false;
+        ImGuiID centralDockNode = 0;
+        std::filesystem::path selectedProjectFile;
+        char projectSearch[128]{};
+        char newFileName[128]{};
+        std::string projectPanelMessage;
+    };
+
+    EditorShellState& GetEditorShellState()
+    {
+        static EditorShellState state;
+        return state;
+    }
+
+    void ApplyLucidDriftEditorTheme()
+    {
+        ImGui::StyleColorsDark();
+
+        ImGuiStyle& style = ImGui::GetStyle();
+        style.WindowPadding = ImVec2(9.0f, 9.0f);
+        style.FramePadding = ImVec2(8.0f, 5.0f);
+        style.CellPadding = ImVec2(7.0f, 5.0f);
+        style.ItemSpacing = ImVec2(8.0f, 7.0f);
+        style.ItemInnerSpacing = ImVec2(6.0f, 5.0f);
+        style.IndentSpacing = 18.0f;
+        style.ScrollbarSize = 13.0f;
+        style.GrabMinSize = 10.0f;
+
+        style.WindowRounding = 7.0f;
+        style.ChildRounding = 5.0f;
+        style.FrameRounding = 4.0f;
+        style.PopupRounding = 6.0f;
+        style.ScrollbarRounding = 8.0f;
+        style.GrabRounding = 4.0f;
+        style.TabRounding = 5.0f;
+
+        style.WindowBorderSize = 1.0f;
+        style.ChildBorderSize = 1.0f;
+        style.FrameBorderSize = 0.0f;
+        style.PopupBorderSize = 1.0f;
+        style.TabBorderSize = 0.0f;
+
+        ImVec4* colors = style.Colors;
+        colors[ImGuiCol_Text]                  = ImVec4(0.88f, 0.90f, 0.94f, 1.00f);
+        colors[ImGuiCol_TextDisabled]          = ImVec4(0.48f, 0.53f, 0.61f, 1.00f);
+        colors[ImGuiCol_WindowBg]              = ImVec4(0.075f, 0.085f, 0.105f, 1.00f);
+        colors[ImGuiCol_ChildBg]               = ImVec4(0.085f, 0.098f, 0.120f, 1.00f);
+        colors[ImGuiCol_PopupBg]               = ImVec4(0.090f, 0.105f, 0.130f, 0.98f);
+        colors[ImGuiCol_Border]                = ImVec4(0.20f, 0.23f, 0.28f, 0.75f);
+        colors[ImGuiCol_BorderShadow]          = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_FrameBg]               = ImVec4(0.13f, 0.15f, 0.19f, 1.00f);
+        colors[ImGuiCol_FrameBgHovered]        = ImVec4(0.17f, 0.21f, 0.27f, 1.00f);
+        colors[ImGuiCol_FrameBgActive]         = ImVec4(0.19f, 0.24f, 0.31f, 1.00f);
+        colors[ImGuiCol_TitleBg]               = ImVec4(0.065f, 0.075f, 0.095f, 1.00f);
+        colors[ImGuiCol_TitleBgActive]         = ImVec4(0.10f, 0.12f, 0.15f, 1.00f);
+        colors[ImGuiCol_TitleBgCollapsed]      = ImVec4(0.065f, 0.075f, 0.095f, 0.75f);
+        colors[ImGuiCol_MenuBarBg]             = ImVec4(0.085f, 0.098f, 0.120f, 1.00f);
+        colors[ImGuiCol_ScrollbarBg]           = ImVec4(0.055f, 0.065f, 0.080f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrab]         = ImVec4(0.23f, 0.27f, 0.33f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabHovered]  = ImVec4(0.30f, 0.36f, 0.43f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabActive]   = ImVec4(0.36f, 0.44f, 0.53f, 1.00f);
+        colors[ImGuiCol_CheckMark]             = ImVec4(0.36f, 0.72f, 0.78f, 1.00f);
+        colors[ImGuiCol_SliderGrab]            = ImVec4(0.30f, 0.65f, 0.72f, 1.00f);
+        colors[ImGuiCol_SliderGrabActive]      = ImVec4(0.38f, 0.77f, 0.82f, 1.00f);
+        colors[ImGuiCol_Button]                = ImVec4(0.15f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_ButtonHovered]         = ImVec4(0.20f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_ButtonActive]          = ImVec4(0.24f, 0.42f, 0.48f, 1.00f);
+        colors[ImGuiCol_Header]                = ImVec4(0.15f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_HeaderHovered]         = ImVec4(0.20f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_HeaderActive]          = ImVec4(0.23f, 0.41f, 0.47f, 1.00f);
+        colors[ImGuiCol_Separator]             = ImVec4(0.20f, 0.24f, 0.29f, 1.00f);
+        colors[ImGuiCol_SeparatorHovered]      = ImVec4(0.30f, 0.58f, 0.64f, 1.00f);
+        colors[ImGuiCol_SeparatorActive]       = ImVec4(0.36f, 0.70f, 0.76f, 1.00f);
+        colors[ImGuiCol_ResizeGrip]            = ImVec4(0.25f, 0.48f, 0.54f, 0.25f);
+        colors[ImGuiCol_ResizeGripHovered]     = ImVec4(0.30f, 0.62f, 0.68f, 0.70f);
+        colors[ImGuiCol_ResizeGripActive]      = ImVec4(0.36f, 0.72f, 0.78f, 0.90f);
+        colors[ImGuiCol_Tab]                   = ImVec4(0.105f, 0.125f, 0.155f, 1.00f);
+        colors[ImGuiCol_TabHovered]            = ImVec4(0.22f, 0.38f, 0.44f, 1.00f);
+        colors[ImGuiCol_TabSelected]           = ImVec4(0.15f, 0.25f, 0.30f, 1.00f);
+        colors[ImGuiCol_TabSelectedOverline]   = ImVec4(0.36f, 0.72f, 0.78f, 1.00f);
+        colors[ImGuiCol_TabDimmed]             = ImVec4(0.085f, 0.100f, 0.125f, 1.00f);
+        colors[ImGuiCol_TabDimmedSelected]     = ImVec4(0.12f, 0.16f, 0.19f, 1.00f);
+        colors[ImGuiCol_DockingPreview]        = ImVec4(0.30f, 0.66f, 0.72f, 0.55f);
+        colors[ImGuiCol_DockingEmptyBg]        = ImVec4(0.065f, 0.075f, 0.095f, 1.00f);
+        colors[ImGuiCol_PlotLines]             = ImVec4(0.45f, 0.70f, 0.74f, 1.00f);
+        colors[ImGuiCol_PlotHistogram]         = ImVec4(0.40f, 0.66f, 0.72f, 1.00f);
+        colors[ImGuiCol_TextSelectedBg]        = ImVec4(0.22f, 0.43f, 0.49f, 0.45f);
+        colors[ImGuiCol_NavHighlight]          = ImVec4(0.36f, 0.72f, 0.78f, 1.00f);
+    }
+
+    void BuildDefaultEditorLayout(const ImGuiID dockspaceId, const ImVec2& size)
+    {
+        ImGui::DockBuilderRemoveNode(dockspaceId);
+        ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockspaceId, size);
+
+        ImGuiID left = 0;
+        ImGuiID remaining = 0;
+        ImGui::DockBuilderSplitNode(dockspaceId, ImGuiDir_Left, 0.22f, &left, &remaining);
+
+        ImGuiID right = 0;
+        ImGuiID centerAndBottom = 0;
+        ImGui::DockBuilderSplitNode(remaining, ImGuiDir_Right, 0.24f, &right, &centerAndBottom);
+
+        ImGuiID bottom = 0;
+        ImGuiID center = 0;
+        ImGui::DockBuilderSplitNode(centerAndBottom, ImGuiDir_Down, 0.25f, &bottom, &center);
+
+        ImGuiID leftBottom = 0;
+        ImGuiID leftTop = 0;
+        ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.30f, &leftBottom, &leftTop);
+
+        ImGui::DockBuilderDockWindow(PROJECT_WATCH_TOWER_WINDOW_NAME, leftTop);
+        ImGui::DockBuilderDockWindow(MAIN_WINDOW_NAME, leftBottom);
+        ImGui::DockBuilderDockWindow("Inspector", right);
+        ImGui::DockBuilderDockWindow(CONSOLE_WINDOW_NAME, bottom);
+        ImGui::DockBuilderFinish(dockspaceId);
+    }
+
+    void SaveCurrentEditorDocument(LDDrift::GUI& gui)
+    {
+        if (gui.ImGuiEditorWindow.name.empty() || !gui.ImGuiEditorWindow.Show)
+            return;
+
+        const std::string sourceCode = gui.ImGuiEditorWindow.editorWindow.GetText();
+        CORE_PTR->projectWatchTower.WriteCodeToFile(
+            gui.ImGuiEditorWindow.name,
+            sourceCode.c_str()
+        );
+    }
+
+    void DrawEditorMenuBar(LDDrift::GUI& gui, EditorShellState& state)
+    {
+        if (!ImGui::BeginMenuBar())
+            return;
+
+        if (ImGui::BeginMenu("File")) {
+            const bool hasDocument = gui.ImGuiEditorWindow.Show && !gui.ImGuiEditorWindow.name.empty();
+
+            if (ImGui::MenuItem("Save", "Ctrl+S", false, hasDocument))
+                SaveCurrentEditorDocument(gui);
+
+            if (ImGui::MenuItem("Close Document", nullptr, false, hasDocument))
+                gui.ImGuiEditorWindow.Show = false;
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("Exit")) {
+                if (gui.runGame)
+                    state.confirmExit = true;
+                else
+                    CORE_PTR->engineRun = false;
+            }
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Edit")) {
+            if (ImGui::MenuItem("Game Settings"))
+                gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("View")) {
+            ImGui::MenuItem("Project", nullptr, &state.showProject);
+            ImGui::MenuItem("Engine", nullptr, &state.showEngine);
+            ImGui::MenuItem("Inspector", nullptr, &state.showInspector);
+            ImGui::MenuItem("Console", nullptr, &state.showConsole);
+            ImGui::Separator();
+            ImGui::MenuItem("Code Editor", nullptr, &gui.ImGuiEditorWindow.Show);
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Tools")) {
+            if (ImGui::MenuItem("Game Settings"))
+                gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
+            if (ImGui::MenuItem("Texture Manager"))
+                gui.OpenWindow(TEXTURE_MANAGER_WINDOW_NAME);
+            if (ImGui::MenuItem("Scene Manager"))
+                gui.OpenWindow(SCENE_MANAGEMENT_WINDOW_NAME);
+#ifdef __linux__
+            if (ImGui::MenuItem("Keyboard Targets"))
+                gui.OpenWindow(SEE_KEY_TARGETS_WINDOW_NAME);
+#endif
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Window")) {
+            if (ImGui::MenuItem("Reset Default Layout"))
+                state.resetLayout = true;
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Help")) {
+            if (ImGui::MenuItem("About Lucid Drift"))
+                state.showAbout = true;
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMenuBar();
+    }
+
+    void DrawEditorToolbar(LDDrift::GUI& gui)
+    {
+        ImGui::BeginChild(
+            "##LD_EditorToolbar",
+            ImVec2(0.0f, 42.0f),
+            false,
+            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+        );
+
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 5.0f);
+        ImGui::TextColored(ImVec4(0.40f, 0.74f, 0.79f, 1.0f), "LUCID DRIFT");
+        ImGui::SameLine();
+        ImGui::TextDisabled("EDITOR");
+        ImGui::SameLine(0.0f, 18.0f);
+
+        const LDDrift::CompileBuildStatus buildStatus = CORE_PTR->compile->GetStatus();
+        const bool isBuilding = buildStatus == LDDrift::CompileBuildStatus::Building;
+
+        if (isBuilding)
+            ImGui::BeginDisabled();
+
+        if (ImGui::Button("Build", ImVec2(72.0f, 28.0f))) {
+            CORE_PTR->projectWatchTower.RemoveBuildFile();
+            CORE_PTR->compile.BuildProject();
+        }
+
+        if (isBuilding)
+            ImGui::EndDisabled();
+
+        ImGui::SameLine(0.0f, 7.0f);
+
+        const bool canRun = buildStatus == LDDrift::CompileBuildStatus::Succeeded;
+        const bool disableRunButton = !gui.runGame && !canRun;
+        if (disableRunButton)
+            ImGui::BeginDisabled();
+
+        if (gui.runGame) {
+            if (ImGui::Button("Pause", ImVec2(72.0f, 28.0f)))
+                gui.runGame = false;
+        } else {
+            if (ImGui::Button("Run", ImVec2(72.0f, 28.0f))) {
+                gui.runGame = true;
+                LDDrift::EngineAPI::AfterCompileProject();
+            }
+        }
+
+        if (disableRunButton)
+            ImGui::EndDisabled();
+
+        ImGui::SameLine(0.0f, 12.0f);
+        ImGui::TextDisabled("|");
+        ImGui::SameLine(0.0f, 12.0f);
+
+        if (ImGui::Button("Settings", ImVec2(82.0f, 28.0f)))
+            gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
+
+        ImGui::SameLine(0.0f, 16.0f);
+        ImVec4 statusColor(0.55f, 0.59f, 0.65f, 1.0f);
+        const char* statusText = "Idle";
+
+        switch (buildStatus) {
+        case LDDrift::CompileBuildStatus::Building:
+            statusColor = ImVec4(0.92f, 0.72f, 0.36f, 1.0f);
+            statusText = "Building";
+            break;
+        case LDDrift::CompileBuildStatus::Succeeded:
+            statusColor = ImVec4(0.42f, 0.78f, 0.59f, 1.0f);
+            statusText = "Build succeeded";
+            break;
+        case LDDrift::CompileBuildStatus::Failed:
+            statusColor = ImVec4(0.91f, 0.43f, 0.43f, 1.0f);
+            statusText = "Build failed";
+            break;
+        case LDDrift::CompileBuildStatus::Idle:
+            break;
+        }
+
+        ImGui::TextColored(statusColor, "%s", statusText);
+        ImGui::EndChild();
+    }
+
+    void DrawEditorStatusBar(const LDDrift::GUI& gui)
+    {
+        ImGui::BeginChild(
+            "##LD_EditorStatusBar",
+            ImVec2(0.0f, 23.0f),
+            false,
+            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+        );
+
+        const ImVec4 modeColor = gui.runGame
+            ? ImVec4(0.42f, 0.78f, 0.59f, 1.0f)
+            : ImVec4(0.40f, 0.74f, 0.79f, 1.0f);
+
+        ImGui::TextColored(modeColor, "%s", gui.runGame ? "PLAY MODE" : "EDIT MODE");
+
+        const std::string& projectName = CORE_PTR->projectWatchTower.GetProjectName();
+        if (!projectName.empty()) {
+            ImGui::SameLine(0.0f, 16.0f);
+            ImGui::TextDisabled("Project: %s", projectName.c_str());
+        }
+
+        const ImGuiIO& io = ImGui::GetIO();
+        ImGui::SameLine();
+        const float rightSideWidth = 150.0f;
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - rightSideWidth);
+        ImGui::TextDisabled("%.0f FPS  |  %.2f ms", io.Framerate, io.Framerate > 0.0f ? 1000.0f / io.Framerate : 0.0f);
+
+        ImGui::EndChild();
+    }
+
+    bool IsIgnoredProjectDirectory(const std::filesystem::path& path)
+    {
+        const std::string name = path.filename().string();
+        return name == ".git" ||
+               name == ".idea" ||
+               name == "BUILD" ||
+               name == "cmake-build-debug";
+    }
+
+    void OpenProjectDocument(LDDrift::GUI& gui, const std::filesystem::path& path,
+                             EditorShellState& state)
+    {
+        std::ifstream inputFile(path, std::ios::binary);
+        if (!inputFile.is_open()) {
+            state.projectPanelMessage = "Unable to open: " + path.filename().string();
+            return;
+        }
+
+        const std::string sourceCode(
+            std::istreambuf_iterator<char>(inputFile),
+            std::istreambuf_iterator<char>()
+        );
+
+        gui.ImGuiEditorWindow.editorWindow.SetText(sourceCode);
+        gui.ImGuiEditorWindow.name = path.string();
+        gui.ImGuiEditorWindow.Show = true;
+        state.projectPanelMessage = "Opened " + path.filename().string();
+    }
+
+    void DrawProjectDirectory(LDDrift::GUI& gui, const std::filesystem::path& directory,
+                              EditorShellState& state)
+    {
+        std::vector<std::filesystem::directory_entry> entries;
+        std::error_code error;
+
+        std::filesystem::directory_iterator iterator(
+            directory,
+            std::filesystem::directory_options::skip_permission_denied,
+            error
+        );
+
+        const std::filesystem::directory_iterator end;
+        while (iterator != end) {
+            const std::filesystem::directory_entry entry = *iterator;
+            std::error_code typeError;
+
+            if (!entry.is_directory(typeError) || typeError ||
+                !IsIgnoredProjectDirectory(entry.path())) {
+                entries.push_back(entry);
+            }
+
+            iterator.increment(error);
+            if (error)
+                break;
+        }
+
+        std::sort(
+            entries.begin(),
+            entries.end(),
+            [](const auto& left, const auto& right)
+            {
+                std::error_code leftError;
+                std::error_code rightError;
+                const bool leftDirectory = left.is_directory(leftError) && !leftError;
+                const bool rightDirectory = right.is_directory(rightError) && !rightError;
+
+                if (leftDirectory != rightDirectory)
+                    return leftDirectory;
+
+                return left.path().filename().string() < right.path().filename().string();
+            }
+        );
+
+        const std::string filter = state.projectSearch;
+        for (const std::filesystem::directory_entry& entry : entries) {
+            const std::filesystem::path path = entry.path();
+            const std::string name = path.filename().string();
+            std::error_code typeError;
+            const bool isDirectory = entry.is_directory(typeError) && !typeError;
+
+            if (isDirectory && IsIgnoredProjectDirectory(path))
+                continue;
+
+            if (!isDirectory && !filter.empty() && name.find(filter) == std::string::npos)
+                continue;
+
+            const std::string id = path.string();
+            ImGui::PushID(id.c_str());
+
+            if (isDirectory) {
+                const bool open = ImGui::TreeNodeEx(
+                    name.c_str(),
+                    ImGuiTreeNodeFlags_SpanAvailWidth |
+                    ImGuiTreeNodeFlags_OpenOnArrow |
+                    ImGuiTreeNodeFlags_OpenOnDoubleClick
+                );
+
+                if (open) {
+                    DrawProjectDirectory(gui, path, state);
+                    ImGui::TreePop();
+                }
+            } else {
+                const bool selected = state.selectedProjectFile == path;
+                const std::string label = "[F]  " + name;
+
+                if (ImGui::Selectable(
+                    label.c_str(),
+                    selected,
+                    ImGuiSelectableFlags_SpanAvailWidth
+                )) {
+                    state.selectedProjectFile = path;
+                }
+
+                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                    OpenProjectDocument(gui, path, state);
+            }
+
+            ImGui::PopID();
+        }
+    }
+
+    void DrawProjectExplorerPanel(LDDrift::GUI& gui, EditorShellState& state)
+    {
+        if (ImGui::Begin(PROJECT_WATCH_TOWER_WINDOW_NAME, &state.showProject)) {
+            const std::string& projectName = CORE_PTR->projectWatchTower.GetProjectName();
+            ImGui::TextColored(
+                ImVec4(0.40f, 0.74f, 0.79f, 1.0f),
+                "%s",
+                projectName.empty() ? "PROJECT" : projectName.c_str()
+            );
+
+            ImGui::SameLine();
+            ImGui::TextDisabled("ASSETS");
+
+            ImGui::SetNextItemWidth(-1.0f);
+            ImGui::InputTextWithHint(
+                "##LD_ProjectSearch",
+                "Search project files...",
+                state.projectSearch,
+                sizeof(state.projectSearch)
+            );
+
+            ImGui::Spacing();
+
+            ImGui::SetNextItemWidth(-ImGui::GetFrameHeightWithSpacing() - 6.0f);
+            ImGui::InputTextWithHint(
+                "##LD_NewProjectFile",
+                "New file name",
+                state.newFileName,
+                sizeof(state.newFileName)
+            );
+            ImGui::SameLine();
+
+            if (ImGui::Button("+", ImVec2(ImGui::GetFrameHeight(), 0.0f))) {
+                const std::string fileName = state.newFileName;
+                const std::filesystem::path relativePath(fileName);
+
+                const bool invalidName =
+                    fileName.empty() ||
+                    relativePath.is_absolute() ||
+                    relativePath.has_parent_path() ||
+                    fileName == "." ||
+                    fileName == "..";
+
+                if (invalidName) {
+                    state.projectPanelMessage = "Enter a valid file name without a directory path.";
+                } else if (CORE_PTR->projectWatchTower.FindFile(fileName)) {
+                    state.projectPanelMessage = "A file with this name already exists.";
+                } else {
+                    CORE_PTR->projectWatchTower.CreateNewFile(relativePath);
+                    CORE_PTR->projectWatchTower.SetPaths();
+                    state.projectPanelMessage = "Created " + fileName;
+                    state.newFileName[0] = '\0';
+                }
+            }
+
+            ImGui::Separator();
+
+            const std::filesystem::path projectPath = CORE_PTR->projectWatchTower.GetProjectPath();
+            std::error_code pathError;
+
+            if (std::filesystem::is_directory(projectPath, pathError) && !pathError) {
+                ImGui::BeginChild(
+                    "##LD_ProjectFiles",
+                    ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing() * 2.0f),
+                    false
+                );
+
+                DrawProjectDirectory(gui, projectPath, state);
+                ImGui::EndChild();
+            } else {
+                ImGui::TextDisabled("No project directory is available.");
+            }
+
+            ImGui::Separator();
+
+            if (state.selectedProjectFile.empty()) {
+                ImGui::TextDisabled("No file selected");
+            } else {
+                ImGui::Text(
+                    "%s",
+                    state.selectedProjectFile.filename().string().c_str()
+                );
+
+                if (ImGui::Button("Open", ImVec2(72.0f, 0.0f)))
+                    OpenProjectDocument(gui, state.selectedProjectFile, state);
+
+                ImGui::SameLine();
+
+                if (ImGui::Button("Delete", ImVec2(72.0f, 0.0f))) {
+                    ImGui::OpenPopup("Delete project file?");
+                }
+            }
+
+            if (!state.projectPanelMessage.empty()) {
+                ImGui::Spacing();
+                ImGui::TextDisabled("%s", state.projectPanelMessage.c_str());
+            }
+
+            if (ImGui::BeginPopupModal(
+                "Delete project file?",
+                nullptr,
+                ImGuiWindowFlags_AlwaysAutoResize
+            )) {
+                ImGui::TextWrapped(
+                    "Delete '%s' from the project?",
+                    state.selectedProjectFile.filename().string().c_str()
+                );
+                ImGui::Separator();
+
+                if (ImGui::Button("Delete", ImVec2(90.0f, 0.0f))) {
+                    std::error_code removeError;
+                    const bool removed = std::filesystem::remove(
+                        state.selectedProjectFile,
+                        removeError
+                    );
+
+                    if (removed && !removeError) {
+                        state.projectPanelMessage =
+                            "Deleted " + state.selectedProjectFile.filename().string();
+                        state.selectedProjectFile.clear();
+                        CORE_PTR->projectWatchTower.SetPaths();
+                    } else {
+                        state.projectPanelMessage = "Unable to delete the selected file.";
+                    }
+
+                    ImGui::CloseCurrentPopup();
+                }
+
+                ImGui::SameLine();
+
+                if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f)))
+                    ImGui::CloseCurrentPopup();
+
+                ImGui::EndPopup();
+            }
+
+        }
+        ImGui::End();
+    }
+
+    void DrawInspectorPanel(bool& showInspector, const EditorShellState& state)
+    {
+        if (!showInspector)
+            return;
+
+        if (ImGui::Begin("Inspector", &showInspector)) {
+            if (state.selectedProjectFile.empty()) {
+                ImGui::TextDisabled("Nothing selected");
+                ImGui::Separator();
+                ImGui::TextWrapped("Select a project file to inspect its location and metadata.");
+            } else {
+                const std::filesystem::path& path = state.selectedProjectFile;
+                std::error_code error;
+                const auto size = std::filesystem::file_size(path, error);
+
+                ImGui::TextColored(
+                    ImVec4(0.40f, 0.74f, 0.79f, 1.0f),
+                    "%s",
+                    path.filename().string().c_str()
+                );
+                ImGui::Separator();
+                ImGui::TextDisabled("File");
+                ImGui::TextWrapped("%s", path.string().c_str());
+                ImGui::Spacing();
+                ImGui::TextDisabled("Extension");
+                ImGui::TextUnformatted(path.extension().empty() ? "None" : path.extension().string().c_str());
+                ImGui::Spacing();
+                ImGui::TextDisabled("Size");
+                if (!error)
+                    ImGui::Text("%.2f KB", static_cast<double>(size) / 1024.0);
+                else
+                    ImGui::TextDisabled("Unavailable");
+            }
+        }
+        ImGui::End();
+    }
+
+    void DrawEditorPopups(EditorShellState& state)
+    {
+        if (state.confirmExit)
+            ImGui::OpenPopup("Exit Lucid Drift?");
+
+        if (ImGui::BeginPopupModal(
+            "Exit Lucid Drift?",
+            &state.confirmExit,
+            ImGuiWindowFlags_AlwaysAutoResize
+        )) {
+            ImGui::TextUnformatted("The game is currently running.");
+            ImGui::TextUnformatted("Stop the game and close the editor?");
+            ImGui::Separator();
+
+            if (ImGui::Button("Exit", ImVec2(100.0f, 0.0f))) {
+                CORE_PTR->gui.runGame = false;
+                CORE_PTR->engineRun = false;
+                state.confirmExit = false;
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::SameLine();
+
+            if (ImGui::Button("Cancel", ImVec2(100.0f, 0.0f))) {
+                state.confirmExit = false;
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+
+        if (state.showAbout)
+            ImGui::OpenPopup("About Lucid Drift");
+
+        if (ImGui::BeginPopupModal(
+            "About Lucid Drift",
+            &state.showAbout,
+            ImGuiWindowFlags_AlwaysAutoResize
+        )) {
+            ImGui::TextColored(ImVec4(0.40f, 0.74f, 0.79f, 1.0f), "LUCID DRIFT");
+            ImGui::TextUnformatted("A 2D game engine and editor.");
+            ImGui::Separator();
+            ImGui::TextDisabled("Built with C++, OpenGL and Dear ImGui.");
+
+            if (ImGui::Button("Close", ImVec2(100.0f, 0.0f))) {
+                state.showAbout = false;
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+    }
+
+    void DrawEditorRoot(LDDrift::GUI& gui, EditorShellState& state)
+    {
+        const ImGuiIO& input = ImGui::GetIO();
+        if (input.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S) &&
+            gui.ImGuiEditorWindow.Show && !gui.ImGuiEditorWindow.name.empty() &&
+            !input.WantTextInput) {
+            SaveCurrentEditorDocument(gui);
+        }
+
+        const ImGuiViewport* viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(viewport->Pos);
+        ImGui::SetNextWindowSize(viewport->Size);
+        ImGui::SetNextWindowViewport(viewport->ID);
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+
+        constexpr ImGuiWindowFlags rootFlags =
+            ImGuiWindowFlags_NoTitleBar |
+            ImGuiWindowFlags_NoCollapse |
+            ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoMove |
+            ImGuiWindowFlags_NoBringToFrontOnFocus |
+            ImGuiWindowFlags_NoNavFocus |
+            ImGuiWindowFlags_NoDocking |
+            ImGuiWindowFlags_MenuBar;
+
+        ImGui::Begin("##LD_EditorRoot", nullptr, rootFlags);
+        ImGui::PopStyleVar(3);
+
+        DrawEditorMenuBar(gui, state);
+        DrawEditorToolbar(gui);
+
+        ImGui::BeginChild(
+            "##LD_EditorDockingArea",
+            ImVec2(0.0f, -25.0f),
+            false,
+            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse
+        );
+
+        const ImGuiID dockspaceId = ImGui::GetID("LucidDrift_DockSpace");
+        const ImVec2 dockspaceSize = ImGui::GetContentRegionAvail();
+
+        if (state.resetLayout || ImGui::DockBuilderGetNode(dockspaceId) == nullptr) {
+            BuildDefaultEditorLayout(dockspaceId, dockspaceSize);
+            state.resetLayout = false;
+        }
+
+        if (ImGuiDockNode* centralNode = ImGui::DockBuilderGetCentralNode(dockspaceId))
+            state.centralDockNode = centralNode->ID;
+
+        ImGui::DockSpace(
+            dockspaceId,
+            ImVec2(0.0f, 0.0f),
+            ImGuiDockNodeFlags_PassthruCentralNode
+        );
+
+        ImGui::EndChild();
+        DrawEditorStatusBar(gui);
+        DrawEditorPopups(state);
+        ImGui::End();
+    }
+}
+
+
 static bool RemoveTextFromCurrentLine(
     TextEditor& editor,
     const std::string& target) {
@@ -319,6 +1061,8 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigWindowsMoveFromTitleBarOnly = true;
     ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
     ImGui_ImplOpenGL3_Init();
     this->CreateNewWindow(CIRCLE_CONFIGURE_WINDOW_NAME, true, true,
@@ -341,13 +1085,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
                           "", {10, 10}, {100, 100}, false);
     this->CreateNewWindow(SCENE_MANAGEMENT_WINDOW_NAME, true, true,
                           "", {10, 10}, {100, 100}, false);
-    ImGui::StyleColorsDark();
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_ChildBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_PopupBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+    ApplyLucidDriftEditorTheme();
 
     projectWatchTowerWindow.Initialize();
     mainWindow.Initialize();
@@ -1589,137 +2327,130 @@ void LDDrift::GUI::PopupCompletionLogic() {
 }
 
 void LDDrift::GUI::EndRenderGUI() {
-    constexpr ImGuiWindowFlags FLAGS = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove;
-    ImGui::SetNextWindowPos({mainWindow.GetPosition().X, mainWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({mainWindow.GetSize().X, mainWindow.GetSize().Y});
-    ImGui::Begin(MAIN_WINDOW_NAME, nullptr, FLAGS);
-    mainWindow.Render();
-    ImGui::End();
-    ImGui::SetNextWindowPos({projectWatchTowerWindow.GetPosition().X, projectWatchTowerWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({projectWatchTowerWindow.GetSize().X, projectWatchTowerWindow.GetSize().Y});
-    ImGui::Begin(PROJECT_WATCH_TOWER_WINDOW_NAME, nullptr, FLAGS);
-    projectWatchTowerWindow.Render();
-    ImGui::End();
-    ImGui::SetNextWindowPos({consoleWindow.GetPosition().X, consoleWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({consoleWindow.GetSize().X, consoleWindow.GetSize().Y});
-    ImGui::Begin(CONSOLE_WINDOW_NAME, nullptr, FLAGS);
-    consoleWindow.Render();
-    ImGui::End();
+    EditorShellState& editorState = GetEditorShellState();
+
+    DrawEditorRoot(*this, editorState);
+
+    if (editorState.showProject) {
+        DrawProjectExplorerPanel(*this, editorState);
+    }
+
+    if (editorState.showEngine) {
+        if (ImGui::Begin(MAIN_WINDOW_NAME, &editorState.showEngine))
+            mainWindow.Render();
+        ImGui::End();
+    }
+
+    if (editorState.showInspector)
+        DrawInspectorPanel(editorState.showInspector, editorState);
+
+    if (editorState.showConsole) {
+        if (ImGui::Begin(CONSOLE_WINDOW_NAME, &editorState.showConsole))
+            consoleWindow.Render();
+        ImGui::End();
+    }
+
     for (DefaultWindowsData& window : defaultWindows) {
         if (!window.Show || window.name.empty()) {
             continue;
         }
-        ImGuiWindowFlags flags = 0;
+
+        ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize;
         ImGui::SetNextWindowSizeConstraints(
             ImVec2(0.0f, 0.0f),
             ImVec2(FLT_MAX, 500.0f)
         );
-        flags |= (ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize);
-        if (!window.canResizeWindow) {
+
+        if (!window.canResizeWindow)
             flags |= ImGuiWindowFlags_NoResize;
-        }
-        if (!window.canMoveWindow) {
+        if (!window.canMoveWindow)
             flags |= ImGuiWindowFlags_NoMove;
-        }
-        bool anotherWindow = false;
-        if ((window.name != CIRCLE_CONFIGURE_WINDOW_NAME) && (window.name != POLYGON_CONFIGURE_WINDOW_NAME) &&
-            (window.name != LINE_CONFIGURE_WINDOW_NAME) && (window.name != SET_KEY_TARGET_WINDOW_NAME) &&
-            (window.name != EXIT_WARNING_WINDOW_NAME) && (window.name != GAME_SETTING_WINDOW_NAME) &&
-            (window.name != SEE_OBJECTS_WINDOW_NAME) && (window.name != SEE_KEY_TARGETS_WINDOW_NAME) &&
-            (window.name != TEXTURE_MANAGER_WINDOW_NAME) && (window.name != SCENE_MANAGEMENT_WINDOW_NAME)) {
-            ImGui::SetNextWindowSize(ImVec2(window.size.X, window.size.Y));
-            ImGui::SetNextWindowPos(ImVec2(window.position.X, window.position.Y));
-        } else {
-            anotherWindow = true;
+
+        const bool isUtilityWindow =
+            window.name == CIRCLE_CONFIGURE_WINDOW_NAME ||
+            window.name == POLYGON_CONFIGURE_WINDOW_NAME ||
+            window.name == LINE_CONFIGURE_WINDOW_NAME ||
+            window.name == SET_KEY_TARGET_WINDOW_NAME ||
+            window.name == EXIT_WARNING_WINDOW_NAME ||
+            window.name == GAME_SETTING_WINDOW_NAME ||
+            window.name == SEE_OBJECTS_WINDOW_NAME ||
+            window.name == SEE_KEY_TARGETS_WINDOW_NAME ||
+            window.name == TEXTURE_MANAGER_WINDOW_NAME ||
+            window.name == SCENE_MANAGEMENT_WINDOW_NAME;
+
+        if (!isUtilityWindow) {
+            ImGui::SetNextWindowSize(ImVec2(window.size.X, window.size.Y), ImGuiCond_FirstUseEver);
+            ImGui::SetNextWindowPos(ImVec2(window.position.X, window.position.Y), ImGuiCond_FirstUseEver);
         }
 
-        ImGui::Begin(window.name.c_str(), nullptr, flags);
+        if (ImGui::Begin(window.name.c_str(), nullptr, flags)) {
+            CircleConfigureWindowHandler(&window);
+            LineConfigureWindowHandler(&window);
+            PolygonConfigureWindowHandler(&window);
+            GameSettingWindowHandler(&window);
+            SetKeyTargetWindowHandler(&window);
+            SeeObjectsWindowHandler(&window);
+            SeeKeyTargetsOfKeyboardWindowHandler(&window);
+            TextureManagerWindowHandler(&window);
+            SceneManagementWindowHandler(&window);
 
-        if (anotherWindow) {}
-        // مدیریت صفحه ساخت دایره
-        CircleConfigureWindowHandler(&window);
-        // مدیریت صفحه ساخت خط
-        LineConfigureWindowHandler(&window);
-        // مدیریت صفحه ساخت چند ضلعی
-        PolygonConfigureWindowHandler(&window);
-        // مدیریت صفحه تنظیمات بازی
-        this->GameSettingWindowHandler(&window);
-        // مدیریت رویداده های کلید های مورد نظر کاربر
-        this->SetKeyTargetWindowHandler(&window);
-        // مدیریت صفحه به نمایش گذاشتن ابجکت های بازی
-        this->SeeObjectsWindowHandler(&window);
-        // مدیریت صفحه به نمایش گذاشتن کلید های انتخاب شده
-        this->SeeKeyTargetsOfKeyboardWindowHandler(&window);
-        // مدیریت صفحه ساخت بافت ها
-        this->TextureManagerWindowHandler(&window);
-        // مدیریت صفحه ساخت صحنه ها
-        this->SceneManagementWindowHandler(&window);
-        if (!window.textPrintInWindow.empty())
-            for (const std::string& text : window.textPrintInWindow) {
+            for (const std::string& text : window.textPrintInWindow)
                 ImGui::TextUnformatted(text.c_str());
-            }
+        }
+
         ImGui::End();
     }
-    // میدیریت ادیتور موتور بازی
-    // Code editor
+
     if (ImGuiEditorWindow.Show && !ImGuiEditorWindow.name.empty()) {
-        ImGui::Begin(ImGuiEditorWindow.name.c_str());
+        if (editorState.centralDockNode != 0)
+            ImGui::SetNextWindowDockID(editorState.centralDockNode, ImGuiCond_FirstUseEver);
 
-        if (ImGui::Button("Save")) {
-            const std::string sourceCode =
-                ImGuiEditorWindow.editorWindow.GetText();
+        if (ImGui::Begin(ImGuiEditorWindow.name.c_str(), &ImGuiEditorWindow.Show)) {
+            if (ImGui::Button("Save"))
+                SaveCurrentEditorDocument(*this);
 
-            CORE_PTR->projectWatchTower.WriteCodeToFile(
-                ImGuiEditorWindow.name,
-                sourceCode.c_str()
+            ImGui::SameLine();
+
+            if (ImGui::Button("Close"))
+                ImGuiEditorWindow.Show = false;
+
+            ImGui::SameLine();
+            ImGui::TextDisabled("Ctrl + T  Code suggestions");
+
+            ImGui::Separator();
+
+            auto& editor = ImGuiEditorWindow.editorWindow;
+
+            if (LDDrift::input::Keyboard::IsKeyHeld(
+                    LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_LCONTROL) &&
+                LDDrift::input::Keyboard::IsKeyPressed(
+                    LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_T)) {
+                popupCompletionState.ShowPopup = true;
+            }
+
+            PopupCompletionLogic();
+            editor.SetCodeSuggestionPopupOpen(popupCompletionState.IsOpenInBeforeFrame);
+
+            editor.Render(
+                "##Code",
+                ImVec2(-1.0f, -1.0f),
+                true
             );
+
+            popupCompletionState.IsOpenInBeforeFrame = false;
+            editor.SetCodeSuggestionPopupOpen(popupCompletionState.ShowPopup);
         }
-
-        ImGui::SameLine();
-
-        if (ImGui::Button("Exit")) {
-            ImGuiEditorWindow.Show = false;
-        }
-
-        ImGui::Separator();
-
-        auto& editor = ImGuiEditorWindow.editorWindow;
-
-
-        if (LDDrift::input::Keyboard::IsKeyHeld(LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_LCONTROL) &&
-            LDDrift::input::Keyboard::IsKeyPressed(LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_T)) {
-            popupCompletionState.ShowPopup = true;
-        }
-
-        ImGui::Text(
-            "Popup state: %s",
-            popupCompletionState.ShowPopup ? "OPEN" : "CLOSED"
-        );
-
-        PopupCompletionLogic();
-
-        editor.SetCodeSuggestionPopupOpen(popupCompletionState.IsOpenInBeforeFrame);
-
-
-        editor.Render(
-            "##Code",
-            ImVec2(-1.0f, -1.0f),
-            true
-        );
-
-        popupCompletionState.IsOpenInBeforeFrame = false;
-
-        editor.SetCodeSuggestionPopupOpen(popupCompletionState.ShowPopup);
-
 
         ImGui::End();
     }
+
     if (popupCompletionState.ShowPopup) {
         if (ImGuiWindow* popupWindow =
             ImGui::FindWindowByName("##LD_CodeSuggestionPopup")) {
             ImGui::BringWindowToDisplayFront(popupWindow);
         }
     }
+
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
