@@ -80,8 +80,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::TriangulateForConv
         if (CanUseThisTriangle) {
             const float cross = LDDrift::func::CrossProduct(A, B, C);
             if (const auto IsEar =
-                (CW && cross < -std::numeric_limits<float>::epsilon()) ||
-                (CCW && cross > std::numeric_limits<float>::epsilon()); IsEar) {
+                (CW && cross > std::numeric_limits<float>::epsilon()) ||
+                (CCW && cross < -std::numeric_limits<float>::epsilon()); IsEar) {
                 result.push_back(A);
                 result.push_back(B);
                 result.push_back(C);
