@@ -11,8 +11,12 @@
 
 #include "GUI.h"
 #include "System/Core/Core.h"
-
 #include <algorithm>
+#include <cmath>
+#include <limits>
+#include <numbers>
+
+#include "Compile.h"
 
 
 namespace
@@ -150,7 +154,7 @@ namespace
             return;
 
         const std::string sourceCode = gui.ImGuiEditorWindow.editorWindow.GetText();
-        CORE_PTR->projectWatchTower.WriteCodeToFile(
+        LDDrift::CORE_PTR->projectWatchTower.WriteCodeToFile(
             gui.ImGuiEditorWindow.name,
             sourceCode.c_str()
         );
@@ -176,7 +180,7 @@ namespace
                 if (gui.runGame)
                     state.confirmExit = true;
                 else
-                    CORE_PTR->engineRun = false;
+                    LDDrift::CORE_PTR->engineRun = false;
             }
             ImGui::EndMenu();
         }
@@ -241,15 +245,15 @@ namespace
         ImGui::TextDisabled("EDITOR");
         ImGui::SameLine(0.0f, 18.0f);
 
-        const LDDrift::CompileBuildStatus buildStatus = CORE_PTR->compile->GetStatus();
+        const LDDrift::CompileBuildStatus buildStatus = LDDrift::CORE_PTR->compile->GetStatus();
         const bool isBuilding = buildStatus == LDDrift::CompileBuildStatus::Building;
 
         if (isBuilding)
             ImGui::BeginDisabled();
 
         if (ImGui::Button("Build", ImVec2(72.0f, 28.0f))) {
-            CORE_PTR->projectWatchTower.RemoveBuildFile();
-            CORE_PTR->compile.BuildProject();
+            LDDrift::CORE_PTR->projectWatchTower.RemoveBuildFile();
+            LDDrift::CORE_PTR->compile.BuildProject();
         }
 
         if (isBuilding)
@@ -322,7 +326,7 @@ namespace
 
         ImGui::TextColored(modeColor, "%s", gui.runGame ? "PLAY MODE" : "EDIT MODE");
 
-        const std::string& projectName = CORE_PTR->projectWatchTower.GetProjectName();
+        const std::string& projectName = LDDrift::CORE_PTR->projectWatchTower.GetProjectName();
         if (!projectName.empty()) {
             ImGui::SameLine(0.0f, 16.0f);
             ImGui::TextDisabled("Project: %s", projectName.c_str());
@@ -355,10 +359,10 @@ namespace
             return;
         }
 
-        const std::string sourceCode{
+        const std::string sourceCode(
             std::istreambuf_iterator<char>{inputFile},
             std::istreambuf_iterator<char>{}
-        };
+        );
 
         gui.ImGuiEditorWindow.editorWindow.SetText(sourceCode);
         gui.ImGuiEditorWindow.name = path.string();
@@ -461,7 +465,7 @@ namespace
     void DrawProjectExplorerPanel(LDDrift::GUI& gui, EditorShellState& state)
     {
         if (ImGui::Begin(PROJECT_WATCH_TOWER_WINDOW_NAME, &state.showProject)) {
-            const std::string& projectName = CORE_PTR->projectWatchTower.GetProjectName();
+            const std::string& projectName = LDDrift::CORE_PTR->projectWatchTower.GetProjectName();
             ImGui::TextColored(
                 ImVec4(0.40f, 0.74f, 0.79f, 1.0f),
                 "%s",
@@ -503,11 +507,11 @@ namespace
 
                 if (invalidName) {
                     state.projectPanelMessage = "Enter a valid file name without a directory path.";
-                } else if (CORE_PTR->projectWatchTower.FindFile(fileName)) {
+                } else if (LDDrift::CORE_PTR->projectWatchTower.FindFile(fileName)) {
                     state.projectPanelMessage = "A file with this name already exists.";
                 } else {
-                    CORE_PTR->projectWatchTower.CreateNewFile(relativePath);
-                    CORE_PTR->projectWatchTower.SetPaths();
+                    LDDrift::CORE_PTR->projectWatchTower.CreateNewFile(relativePath);
+                    LDDrift::CORE_PTR->projectWatchTower.SetPaths();
                     state.projectPanelMessage = "Created " + fileName;
                     state.newFileName[0] = '\0';
                 }
@@ -515,7 +519,7 @@ namespace
 
             ImGui::Separator();
 
-            const std::filesystem::path projectPath = CORE_PTR->projectWatchTower.GetProjectPath();
+            const std::filesystem::path projectPath = LDDrift::CORE_PTR->projectWatchTower.GetProjectPath();
             std::error_code pathError;
 
             if (std::filesystem::is_directory(projectPath, pathError) && !pathError) {
@@ -578,7 +582,7 @@ namespace
                         state.projectPanelMessage =
                             "Deleted " + state.selectedProjectFile.filename().string();
                         state.selectedProjectFile.clear();
-                        CORE_PTR->projectWatchTower.SetPaths();
+                        LDDrift::CORE_PTR->projectWatchTower.SetPaths();
                     } else {
                         state.projectPanelMessage = "Unable to delete the selected file.";
                     }
@@ -650,8 +654,8 @@ namespace
             ImGui::Separator();
 
             if (ImGui::Button("Exit", ImVec2(100.0f, 0.0f))) {
-                CORE_PTR->gui.runGame = false;
-                CORE_PTR->engineRun = false;
+                LDDrift::CORE_PTR->gui.runGame = false;
+                LDDrift::CORE_PTR->engineRun = false;
                 state.confirmExit = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -996,8 +1000,7 @@ bool LDDrift::GUI::DrawCodeSuggestionPopup(
 
         if (suggestions.empty()) {
             ImGui::TextDisabled(
-                "No suggestions available.");
-        } else {
+                "No suggestions available.");        } else {
             for (int i = 0; i < suggestionCount; ++i) {
                 ImGui::PushID(i);
 
@@ -1152,1107 +1155,705 @@ LDDrift::DefaultWindowsData* LDDrift::GUI::GetWindowPTR(const std::string& nameW
     return nullptr;
 }
 
+namespace
+{
+    LDDrift::Scene* GetCurrentEditorScene()
+    {
+        if (LDDrift::CORE_PTR == nullptr)
+            return nullptr;
+        return LDDrift::CORE_PTR->sceneManager.GetCurrentScene();
+    }
+
+    bool GetActorGeometryAndTransform(
+        LDDrift::Scene& scene,
+        const std::string& actorName,
+        LDDrift::CMP_Geometry*& geometry,
+        LDDrift::CMP_Transform*& transform)
+    {
+        geometry = nullptr;
+        transform = nullptr;
+        const LDDrift::Scene::ActorInfo actor = scene.GetActor(actorName);
+
+        if (actor.geometryConfig.has_value())
+            geometry = actor.geometryConfig.value();
+        if (actor.transformConfig.has_value())
+            transform = actor.transformConfig.value();
+
+        return geometry != nullptr && transform != nullptr;
+    }
+
+    void RefreshActorInShapeRenderer(LDDrift::Scene& scene, const std::string& actorName)
+    {
+        const std::optional<std::uint64_t> actorID = scene.FindActorID(actorName);
+        if (!actorID.has_value())
+            return;
+
+        scene.UpdateEntityOfScene(actorName);
+        const LDDrift::Scene::ActorInfo actor = scene.GetActor(actorName);
+        if (!actor.renderConfig.has_value() || actor.renderConfig.value() == nullptr)
+            return;
+
+        LDDrift::CORE_PTR->shape_render.RemoveActor(actorID.value());
+        LDDrift::CORE_PTR->shape_render.AddActor(actor.renderConfig.value());
+    }
+
+    bool RemoveSceneActorAndRendererData(LDDrift::Scene& scene, const std::string& actorName)
+    {
+        const std::optional<std::uint64_t> actorID = scene.FindActorID(actorName);
+        if (!actorID.has_value())
+            return false;
+
+        LDDrift::CORE_PTR->shape_render.RemoveActor(actorID.value());
+        scene.RemoveActor(actorName);
+        return !scene.FindActorID(actorName).has_value();
+    }
+
+    bool CreateGeometryActor(
+        LDDrift::Scene& scene,
+        const std::string& actorName,
+        const std::pmr::vector<LDDrift::VecPos2D>& positions,
+        const LDDrift::VecCol& color,
+        const float thickness = -1.0f,
+        const LDDrift::JoinLineType joinLineType = LDDrift::JoinLineType::Null)
+    {
+        if (actorName.empty() || positions.size() < 3 || scene.FindActorID(actorName).has_value())
+            return false;
+
+        LDDrift::Scene::AddActorInfo actorInfo{};
+        actorInfo.EntityName = actorName;
+        actorInfo.transformConfig = LDDrift::Scene::TransformConfig{
+            .rot = LDDrift::Angle{0.0f},
+            .scl = LDDrift::CMP_Transform::Scale{.x = 1.0f, .y = 1.0f},
+            .trs = LDDrift::VecPos2D{0.0f, 0.0f}
+        };
+        actorInfo.geometryConfig = LDDrift::Scene::GeometryConfig{
+            .colors = color,
+            .positions = positions,
+            .thickness = thickness,
+            .joinLineType = joinLineType
+        };
+        actorInfo.renderConfig = LDDrift::Scene::RenderConfig{
+            .colors = color,
+            .positions = positions,
+            .ColorMultiplierOnRenderColorActor_ = 1.0f
+        };
+
+        scene.CreateActor(actorInfo);
+        if (!scene.FindActorID(actorName).has_value())
+            return false;
+
+        RefreshActorInShapeRenderer(scene, actorName);
+        return true;
+    }
+
+    std::pmr::vector<LDDrift::VecPos2D> BuildCirclePoints(
+        const float centerX,
+        const float centerY,
+        const float radius,
+        const int pointCount)
+    {
+        std::pmr::vector<LDDrift::VecPos2D> points;
+        if (radius <= 0.0f || pointCount < 3)
+            return points;
+
+        points.reserve(static_cast<std::size_t>(pointCount));
+        constexpr float TwoPi = 2.0f * std::numbers::pi_v<float>;
+
+        for (int pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
+            const float angle = TwoPi * static_cast<float>(pointIndex) /
+                                static_cast<float>(pointCount);
+            points.emplace_back(
+                centerX + radius * std::cos(angle),
+                centerY + radius * std::sin(angle)
+            );
+        }
+        return points;
+    }
+
+    bool BuildLineQuad(
+        const LDDrift::VecPos2D& start,
+        const LDDrift::VecPos2D& end,
+        const float thickness,
+        std::pmr::vector<LDDrift::VecPos2D>& points)
+    {
+        const LDDrift::VecPos2D direction = end - start;
+        const float length = direction.Length();
+        if (length <= std::numeric_limits<float>::epsilon() || thickness <= 0.0f)
+            return false;
+
+        LDDrift::VecPos2D normal{-direction.Y / length, direction.X / length};
+        normal *= thickness * 0.5f;
+
+        points.clear();
+        points.reserve(4);
+        points.push_back(start - normal);
+        points.push_back(end - normal);
+        points.push_back(end + normal);
+        points.push_back(start + normal);
+        return true;
+    }
+
+    void ApplyGeometryColorAndOutline(
+        LDDrift::CMP_Geometry& geometry,
+        const LDDrift::VecCol& color,
+        const bool useOutline,
+        const float outlineThickness,
+        const LDDrift::JoinLineType joinLineType)
+    {
+        geometry.SetFillColor(color);
+        if (useOutline) {
+            geometry.EnableThickness(outlineThickness);
+            geometry.EnableJoinLineAlgorithm(joinLineType);
+        } else {
+            geometry.DisableThickness();
+            geometry.DisableJoinLineAlgorithm();
+        }
+    }
+
+    bool LoadActorColorAndPoints(
+        LDDrift::Scene& scene,
+        const std::string& actorName,
+        LDDrift::CMP_Geometry*& geometry,
+        LDDrift::CMP_Transform*& transform,
+        std::pmr::vector<LDDrift::VecPos2D>& positions,
+        float color[4])
+    {
+        if (!GetActorGeometryAndTransform(scene, actorName, geometry, transform))
+            return false;
+
+        positions = geometry->GetPoints();
+        if (positions.size() < 3)
+            return false;
+
+        const LDDrift::VecCol actorColor = geometry->GetColors();
+        color[0] = actorColor.R;
+        color[1] = actorColor.G;
+        color[2] = actorColor.B;
+        color[3] = actorColor.A;
+        return true;
+    }
+
+    void DrawShapeColorEditor(const char* label, float color[4])
+    {
+        ImGui::ColorEdit4(label, color, ImGuiColorEditFlags_NoInputs);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(190.0f);
+        ImGui::InputFloat4("##RGBA", color, "%.2f");
+        for (int component = 0; component < 4; ++component)
+            color[component] = std::clamp(color[component], 0.0f, 1.0f);
+    }
+
+    LDDrift::JoinLineType GetJoinLineTypeFromIndex(const int index)
+    {
+        switch (index) {
+        case 1: return LDDrift::JoinLineType::Round;
+        case 2: return LDDrift::JoinLineType::Bevel;
+        default: return LDDrift::JoinLineType::Miter;
+        }
+    }
+
+    int GetJoinLineIndex(const LDDrift::CMP_Geometry& geometry)
+    {
+        if (!geometry.IsEnableJoinLineAlgorithm())
+            return 0;
+
+        switch (geometry.GetJoinLineAlgorithm()) {
+        case LDDrift::JoinLineType::Round: return 1;
+        case LDDrift::JoinLineType::Bevel: return 2;
+        case LDDrift::JoinLineType::Miter:
+        case LDDrift::JoinLineType::Null:
+        default: return 0;
+        }
+    }
+
+    void EnsurePolygonPointStorage(std::pmr::vector<int>& positions, const int pointCount)
+    {
+        const std::size_t requiredSize = static_cast<std::size_t>(pointCount) * 2;
+        const std::size_t oldPointCount = positions.size() / 2;
+        if (positions.size() == requiredSize)
+            return;
+
+        positions.resize(requiredSize, 0);
+        constexpr float DefaultRadius = 70.0f;
+        constexpr float DefaultCenterX = 180.0f;
+        constexpr float DefaultCenterY = 150.0f;
+        constexpr float TwoPi = 2.0f * std::numbers::pi_v<float>;
+
+        for (std::size_t index = oldPointCount; index < static_cast<std::size_t>(pointCount); ++index) {
+            const float angle = TwoPi * static_cast<float>(index) / static_cast<float>(pointCount);
+            positions[index * 2] = static_cast<int>(std::lround(DefaultCenterX + DefaultRadius * std::cos(angle)));
+            positions[index * 2 + 1] = static_cast<int>(std::lround(DefaultCenterY + DefaultRadius * std::sin(angle)));
+        }
+    }
+
+    std::pmr::vector<LDDrift::VecPos2D> MakePolygonPoints(const std::pmr::vector<int>& pointPositions)
+    {
+        std::pmr::vector<LDDrift::VecPos2D> points;
+        points.reserve(pointPositions.size() / 2);
+        for (std::size_t index = 0; index + 1 < pointPositions.size(); index += 2) {
+            points.emplace_back(
+                static_cast<float>(pointPositions[index]),
+                static_cast<float>(pointPositions[index + 1])
+            );
+        }
+        return points;
+    }
+}
+
 void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
-    if (window->name != CIRCLE_CONFIGURE_WINDOW_NAME) {
+    if (window == nullptr || window->name != CIRCLE_CONFIGURE_WINDOW_NAME)
+        return;
+
+    static int mode = 0;
+    static int pointCount = 48;
+    static float radius = 50.0f;
+    static float center[2] = {180.0f, 150.0f};
+    static float color[4] = {0.15f, 0.65f, 0.75f, 1.0f};
+    static bool useOutline = false;
+    static float outlineThickness = 2.0f;
+    static std::string loadedActorName;
+    static char configureName[256]{};
+    static char deleteName[256]{};
+    static std::string message;
+
+    ImGui::RadioButton("Create", &mode, 0);
+    ImGui::SameLine();
+    ImGui::RadioButton("Configure", &mode, 1);
+    ImGui::SameLine();
+    ImGui::RadioButton("Delete", &mode, 2);
+    ImGui::Separator();
+
+    LDDrift::Scene* scene = GetCurrentEditorScene();
+    if (scene == nullptr) {
+        ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "No active scene.");
         return;
     }
-    static int CheckBoxIsOn = 0;
-    static int thick = 1;
-    static int useThickForCircleShape = 0;
-    static int circlePointCount = 45;
-    static float redValueColor = 0;
-    static float greenValueColor = 0;
-    static float blueValueColor = 0;
-    static float alphaValueColor = 1;
-    static int circleRadius = 1;
-    static int circleSpeed = 1;
-    static int xPos = 0;
-    static int yPos = 0;
-    ImGui::RadioButton("##Create New Circle", &CheckBoxIsOn, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Configure Circle", &CheckBoxIsOn, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Delete Circle", &CheckBoxIsOn, 2);
-    if (CheckBoxIsOn == 0) {
-        ImGui::TextUnformatted("window: Create New Circle");
-        ImGui::Separator();
-        ImGui::SetNextItemWidth(400);
-        ImGui::InputTextWithHint("##Circle Shape Name", "Enter Circle Name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Point Count: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(250);
-        ImGui::InputInt("##Circle Point Count", &circlePointCount, 1, 1);
-        if (circlePointCount < 45) {
-            circlePointCount = 45;
+
+    const auto drawCreationSettings = [&]() {
+        ImGui::InputInt("Point count", &pointCount);
+        pointCount = std::clamp(pointCount, 8, 512);
+        ImGui::InputFloat("Radius", &radius, 1.0f, 10.0f, "%.1f");
+        radius = std::max(radius, 1.0f);
+        ImGui::InputFloat2("Center", center, "%.1f");
+        DrawShapeColorEditor("Color", color);
+        ImGui::Checkbox("Round outline", &useOutline);
+        if (useOutline) {
+            ImGui::InputFloat("Outline thickness", &outlineThickness, 0.5f, 2.0f, "%.1f");
+            outlineThickness = std::max(outlineThickness, 0.1f);
         }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Radius: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(285);
-        ImGui::InputInt("##Circle Radius", &circleRadius, 1, 1);
-        if (circleRadius < 1) {
-            circleRadius = 1;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Red: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
-        if (redValueColor > 1) {
-            redValueColor = 1;
-        }
-        if (redValueColor < 0) {
-            redValueColor = 0;
+    };
+
+    if (mode == 0) {
+        ImGui::TextUnformatted("Create Circle Actor");
+        ImGui::InputTextWithHint("##NewCircleName", "Actor name", window->Buffer, sizeof(window->Buffer));
+        drawCreationSettings();
+
+        if (ImGui::Button("Create Circle")) {
+            const std::string actorName = window->Buffer;
+            const auto points = BuildCirclePoints(center[0], center[1], radius, pointCount);
+            const LDDrift::VecCol actorColor{color[0], color[1], color[2], color[3]};
+            const bool created = CreateGeometryActor(
+                *scene, actorName, points, actorColor,
+                useOutline ? outlineThickness : -1.0f,
+                useOutline ? LDDrift::JoinLineType::Round : LDDrift::JoinLineType::Null
+            );
+            message = created ? "Circle created successfully." :
+                "Could not create circle. Check its name and make sure it is unique.";
+            if (created)
+                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
         ImGui::SameLine();
-        ImGui::TextUnformatted("Green: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
-        if (greenValueColor > 1) {
-            greenValueColor = 1;
-        }
-        if (greenValueColor < 0) {
-            greenValueColor = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Blue: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
-        if (blueValueColor > 1) {
-            blueValueColor = 1;
-        }
-        if (blueValueColor < 0) {
-            blueValueColor = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Alpha: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
-        if (alphaValueColor > 1) {
-            alphaValueColor = 1;
-        }
-        if (alphaValueColor < 0) {
-            alphaValueColor = 0;
-        }
-        ImGui::Separator();
-        ImGui::RadioButton("Without Thick## ignore Thickness for circle shape", &useThickForCircleShape, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("With Thick## set Thickness for circle shape", &useThickForCircleShape, 1);
-        if (useThickForCircleShape == 0) {
-            ImGui::Separator();
-        }
-        if (useThickForCircleShape == 1) {
-            ImGui::TextUnformatted("Enter thickness: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(545);
-            ImGui::InputInt("##Get Thick OF Circle Shape", &thick, 1, 1);
-            if (thick < 1) {
-                thick = 1;
-            }
-            ImGui::Separator();
-        }
-        ImGui::TextUnformatted("Circle Speed: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputInt("##Circle Speed ", &circleSpeed, 1, 1);
-        if (circleSpeed < 0) {
-            circleSpeed = 0;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Position");
-        ImGui::TextUnformatted("X position: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100);
-        ImGui::InputInt("##X Position", &xPos, 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y position: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100);
-        ImGui::InputInt("##Y position", &yPos, 1, 1);
-        ImGui::Separator();
-        if (ImGui::Button("Create")) {
-            if (useThickForCircleShape == 0) {}
-            /*core->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
-                                                                    circleRadius,
-                                                                    circleSpeed,
-                                                                    {
-                                                                        static_cast<float>(xPos),
-                                                                        static_cast<float>(yPos)
-                                                                    },
-                                                                    {
-                                                                        redValueColor, greenValueColor,
-                                                                        blueValueColor, alphaValueColor
-                                                                    }, -1);*/
-            else if (useThickForCircleShape == 1)
-                /*CORE_PTR->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
-                                                                        circleRadius,
-                                                                        circleSpeed,
-                                                                        {
-                                                                            static_cast<float>(xPos),
-                                                                            static_cast<float>(yPos)
-                                                                        },
-                                                                        {
-                                                                            redValueColor, greenValueColor,
-                                                                            blueValueColor, alphaValueColor
-                                                                        },
-                                                                        static_cast<float>(thick));*/
-                window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
+        if (ImGui::Button("Close"))
             window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (CheckBoxIsOn == 1) {
-        static std::optional<bool> inThisBrace;
-        ImGui::TextUnformatted("window: Circle Configuration");
-        static std::optional<LDDrift::Actors::Circle*> circle;
-        if ((ImGui::InputTextWithHint("##Configure circle", "Enter Circle Name: ", window->Buffer,
-                                      sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) &&
-            !(circle.has_value())) {
-            //circle = CORE_PTR->sceneManager.GetCurrentScene()->GetCircle(std::string(window->Buffer));
-            if (circle.value() == nullptr) {
-                this->SetTextForWindow(
-                    CIRCLE_CONFIGURE_WINDOW_NAME,
-                    std::string("not available circle actor with this name -> ") + window->Buffer, true);
-                return;
+    } else if (mode == 1) {
+        ImGui::TextUnformatted("Configure Circle Actor");
+        ImGui::InputTextWithHint("##ConfigureCircleName", "Actor name", configureName, sizeof(configureName));
+        ImGui::SameLine();
+
+        if (ImGui::Button("Load")) {
+            LDDrift::CMP_Geometry* geometry = nullptr;
+            LDDrift::CMP_Transform* transform = nullptr;
+            std::pmr::vector<LDDrift::VecPos2D> points;
+
+            if (LoadActorColorAndPoints(*scene, configureName, geometry, transform, points, color)) {
+                pointCount = std::clamp(static_cast<int>(points.size()), 8, 512);
+                LDDrift::VecPos2D calculatedCenter{0.0f, 0.0f};
+                for (const auto& point : points)
+                    calculatedCenter += point;
+                calculatedCenter /= static_cast<float>(points.size());
+                center[0] = calculatedCenter.X;
+                center[1] = calculatedCenter.Y;
+                radius = (points.front() - calculatedCenter).Length();
+                useOutline = geometry->IsEnableThickness() && geometry->IsEnableJoinLineAlgorithm();
+                if (useOutline)
+                    outlineThickness = geometry->GetThickness();
+                loadedActorName = configureName;
+                message = "Actor loaded.";
+            } else {
+                loadedActorName.clear();
+                message = "Actor not found or it has no Geometry and Transform components.";
             }
         }
-        if (circle.has_value() && circle.value() != nullptr) {
-            if (!inThisBrace.has_value()) {
-                circlePointCount = static_cast<int>(circle.value()->GetPointCount());
-                circleRadius = static_cast<int>(circle.value()->GetRadius());
-                circleSpeed = static_cast<int>(circle.value()->GetSpeed());
-                redValueColor = circle.value()->GetPointColor(0).R;
-                greenValueColor = circle.value()->GetPointColor(0).G;
-                blueValueColor = circle.value()->GetPointColor(0).B;
-                alphaValueColor = circle.value()->GetPointColor(0).A;
-                xPos = static_cast<int>(circle.value()->GetCirclePosition().X);
-                yPos = static_cast<int>(circle.value()->GetCirclePosition().Y);
-                inThisBrace = true;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Point Count: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(250);
-            ImGui::InputInt("##Circle Point Count", &circlePointCount, 1, 1);
-            if (circlePointCount < 45) {
-                circlePointCount = 45;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Radius: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(285);
-            ImGui::InputInt("##Circle Radius", &circleRadius, 1, 1);
-            if (circleRadius < 1) {
-                circleRadius = 1;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Red: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
-            if (redValueColor > 1) {
-                redValueColor = 1;
-            }
-            if (redValueColor < 0) {
-                redValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Green: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
-            if (greenValueColor > 1) {
-                greenValueColor = 1;
-            }
-            if (greenValueColor < 0) {
-                greenValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Blue: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
-            if (blueValueColor > 1) {
-                blueValueColor = 1;
-            }
-            if (blueValueColor < 0) {
-                blueValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Alpha: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
-            if (alphaValueColor > 1) {
-                alphaValueColor = 1;
-            }
-            if (alphaValueColor < 0) {
-                alphaValueColor = 0;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Speed: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputInt("##Circle Speed ", &circleSpeed, 1, 1);
-            if (circleSpeed < 0) {
-                circleSpeed = 0;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Position");
-            ImGui::TextUnformatted("X position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt("##X Position", &xPos, 1, 1);
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Y position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt("##Y position", &yPos, 1, 1);
-            ImGui::Separator();
-            static int withThick = 0;
-            static int thickness = 1;
-            ImGui::RadioButton("Without thick## config without thickness", &withThick, 0);
-            ImGui::SameLine();
-            ImGui::RadioButton("with thick## config with thickness", &withThick, 1);
-            if (withThick == 1) {
-                ImGui::TextUnformatted("Enter Thickness: ");
-                ImGui::SameLine();
-                ImGui::InputInt("##enter thick", &thickness, 1, 1);
-            }
-            if (ImGui::Button("Configure")) {
-                if (withThick == 1) {
-                    circle.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
-                    circle.value()->SetThickness(static_cast<float>(thickness));
+
+        if (!loadedActorName.empty()) {
+            ImGui::TextDisabled("Editing: %s", loadedActorName.c_str());
+            drawCreationSettings();
+            if (ImGui::Button("Apply Changes")) {
+                LDDrift::CMP_Geometry* geometry = nullptr;
+                LDDrift::CMP_Transform* transform = nullptr;
+                if (GetActorGeometryAndTransform(*scene, loadedActorName, geometry, transform)) {
+                    const auto points = BuildCirclePoints(center[0], center[1], radius, pointCount);
+                    geometry->SetPointCount(points.size());
+                    for (std::size_t index = 0; index < points.size(); ++index)
+                        geometry->SetPoint(static_cast<std::uint32_t>(index), points[index]);
+                    ApplyGeometryColorAndOutline(
+                        *geometry,
+                        LDDrift::VecCol{color[0], color[1], color[2], color[3]},
+                        useOutline, outlineThickness, LDDrift::JoinLineType::Round
+                    );
+                    RefreshActorInShapeRenderer(*scene, loadedActorName);
+                    message = "Circle updated.";
+                } else {
+                    message = "The selected actor no longer has the required components.";
+                    loadedActorName.clear();
                 }
-                circle.value()->SetCirclePosition({static_cast<float>(xPos), static_cast<float>(yPos)});
-                circle.value()->SetPointCount(circlePointCount);
-                circle.value()->SetScreenSize(CORE_PTR->window.GetWindowSize());
-                circle.value()->SetRadius(static_cast<float>(circleRadius));
-                circle.value()->SetSpeed(static_cast<float>(circleSpeed));
-                circle.value()->SetAllPointsColor({redValueColor, greenValueColor, blueValueColor, alphaValueColor});
-                circle.value()->Rebuild();
-                circle.value()->SetOriginalPositionToCenter();
-                //CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                //this->CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
-                window->Show = false;
-                inThisBrace = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-                inThisBrace = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-        } else {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             }
         }
-    } else if (CheckBoxIsOn == 2) {
-        ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Circle");
-        ImGui::InputTextWithHint("##Circle name", "Enter Circle name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundCircle;
-        if (ImGui::Button("Delete")) {
-            //foundCircle = CORE_PTR->sceneManager.GetCurrentScene()->FindCircleWithName(std::string(window->Buffer));
+
+        if (ImGui::Button("Close"))
+            window->Show = false;
+    } else {
+        ImGui::TextUnformatted("Delete Circle Actor");
+        ImGui::InputTextWithHint("##DeleteCircleName", "Actor name", deleteName, sizeof(deleteName));
+        if (ImGui::Button("Delete Circle")) {
+            const bool removed = RemoveSceneActorAndRendererData(*scene, deleteName);
+            message = removed ? "Circle actor removed." : "Actor not found.";
+            if (removed) {
+                if (loadedActorName == deleteName)
+                    loadedActorName.clear();
+                deleteName[0] = '\0';
+            }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Close")) {
+        if (ImGui::Button("Close"))
             window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        if (foundCircle.has_value() && foundCircle.value() == false) {
-            ImGui::TextUnformatted(("Can not find circle with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundCircle.has_value() && foundCircle.value() == true) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->DeleteCircleShape(std::string(window->Buffer));
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundCircle = std::nullopt;
-        }
     }
+
+    if (!message.empty())
+        ImGui::TextWrapped("%s", message.c_str());
 }
 
 void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != LINE_CONFIGURE_WINDOW_NAME) {
+    if (window == nullptr || window->name != LINE_CONFIGURE_WINDOW_NAME)
+        return;
+
+    static int mode = 0;
+    static float start[2] = {80.0f, 100.0f};
+    static float end[2] = {260.0f, 180.0f};
+    static float thickness = 6.0f;
+    static float color[4] = {0.85f, 0.75f, 0.25f, 1.0f};
+    static char configureName[256]{};
+    static char deleteName[256]{};
+    static std::string loadedActorName;
+    static std::string message;
+
+    ImGui::RadioButton("Create", &mode, 0);
+    ImGui::SameLine();
+    ImGui::RadioButton("Configure", &mode, 1);
+    ImGui::SameLine();
+    ImGui::RadioButton("Delete", &mode, 2);
+    ImGui::Separator();
+
+    LDDrift::Scene* scene = GetCurrentEditorScene();
+    if (scene == nullptr) {
+        ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "No active scene.");
         return;
     }
-    static int radioButton = 0;
-    static int startPos[2] = {0, 0};
-    static int endPos[2] = {0, 0};
-    static float color[4] = {0, 0, 0, 1};
-    static int thickness = 1;
-    ImGui::RadioButton("##Create New Line", &radioButton, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Create New Polygon", &radioButton, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Delete Line", &radioButton, 2);
-    if (radioButton == 0) {
-        ImGui::TextUnformatted("Window: Create New Line");
-        ImGui::Separator();
-        ImGui::SetNextItemWidth(400);
-        ImGui::InputTextWithHint("##Line Name", "Enter Line name:", window->Buffer, sizeof(window->Buffer));
-        ImGui::Separator();
-        ImGui::TextUnformatted("Start Pos");
-        ImGui::TextUnformatted("X pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##X Start Pos", &startPos[0], 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##Y Start Pos", &startPos[1], 1, 1);
-        ImGui::Separator();
-        ImGui::TextUnformatted("End Pos");
-        ImGui::TextUnformatted("X pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##X End Pos", &endPos[0], 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##Y End Pos", &endPos[1], 1, 1);
-        ImGui::Separator();
-        ImGui::TextUnformatted("Thickness: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(93);
-        ImGui::InputInt("##Thickness Of Line", &thickness, 1, 1);
-        if (thickness < 1) {
-            thickness = 1;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Color Of Line");
-        ImGui::TextUnformatted("Red: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
-        if (color[0] > 1) {
-            color[0] = 1;
-        }
-        if (color[0] < 0) {
-            color[0] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Green: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
-        if (color[1] > 1) {
-            color[1] = 1;
-        }
-        if (color[1] < 0) {
-            color[1] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Blue: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
-        if (color[2] > 1) {
-            color[2] = 1;
-        }
-        if (color[2] < 0) {
-            color[2] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Alpha: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
-        if (color[3] > 1) {
-            color[3] = 1;
-        }
-        if (color[3] < 0) {
-            color[3] = 0;
-        }
-        ImGui::Separator();
-        if (ImGui::Button("Create")) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->CreateLineActor(std::string(window->Buffer), thickness, startPos,
-            //                         endPos,
-            //                       {color[0], color[1], color[2], color[3]});
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (radioButton == 1) {
-        static std::optional<bool> initialized = false;
-        static std::optional<bool> findLineWithName = std::nullopt;
-        ImGui::TextUnformatted("Window: configure line");
-        if ((findLineWithName.has_value() && findLineWithName.value() == true) || ImGui::InputTextWithHint(
-            "##Line Configuration", "Enter Line Name: ", window->Buffer,
-            sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if ((findLineWithName.has_value() && findLineWithName.value() == true) ||
-                CORE_PTR->sceneManager.GetCurrentScene()->FoundedActor(std::string(window->Buffer))) {
-                findLineWithName = true;
-                if (initialized.has_value() && initialized.value() == false) {
-                    initialized = true;
-                    Scene::ActorInfo lineActor = CORE_PTR->sceneManager.GetCurrentScene()->GetActor(std::string(window->Buffer));
-                    startPos[0] = 0;
-                    startPos[1] = 0;
-                    endPos[0] = 0;
-                    endPos[1] = 0;
-                    color[0] = 0;
-                    color[1] = 0;
-                    color[2] = 0;
-                    color[3] = 0;
-                }
-                ImGui::Separator();
-                ImGui::SetNextItemWidth(400);
-                ImGui::InputTextWithHint("##Line Name", "Enter Line name:", window->Buffer,
-                                         sizeof(window->Buffer));
-                ImGui::Separator();
-                ImGui::TextUnformatted("Start Pos");
-                ImGui::TextUnformatted("X pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##X Start Pos", &startPos[0], 1, 1);
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Y pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##Y Start Pos", &startPos[1], 1, 1);
-                ImGui::Separator();
-                ImGui::TextUnformatted("End Pos");
-                ImGui::TextUnformatted("X pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##X End Pos", &endPos[0], 1, 1);
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Y pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##Y End Pos", &endPos[1], 1, 1);
-                ImGui::Separator();
-                ImGui::TextUnformatted("Thickness: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(93);
-                ImGui::InputInt("##Thickness Of Line", &thickness, 1, 1);
-                if (thickness < 1) {
-                    thickness = 1;
-                }
-                ImGui::Separator();
-                ImGui::TextUnformatted("Color Of Line");
-                ImGui::TextUnformatted("Red: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
-                if (color[0] > 1) {
-                    color[0] = 1;
-                }
-                if (color[0] < 0) {
-                    color[0] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Green: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
-                if (color[1] > 1) {
-                    color[1] = 1;
-                }
-                if (color[1] < 0) {
-                    color[1] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Blue: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
-                if (color[2] > 1) {
-                    color[2] = 1;
-                }
-                if (color[2] < 0) {
-                    color[2] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Alpha: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
-                if (color[3] > 1) {
-                    color[3] = 1;
-                }
-                if (color[3] < 0) {
-                    color[3] = 0;
-                }
-                ImGui::Separator();
-                if (ImGui::Button("Configuration")) {
-                    CMP_Geometry
-                    window->Show = false;
-                    std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-                }
-                if (ImGui::Button("Close")) {
-                    window->Show = false;
-                    std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-                }
+
+    const auto drawLineSettings = [&]() {
+        ImGui::InputFloat2("Start", start, "%.1f");
+        ImGui::InputFloat2("End", end, "%.1f");
+        ImGui::InputFloat("Width", &thickness, 0.5f, 2.0f, "%.1f");
+        thickness = std::max(thickness, 0.1f);
+        DrawShapeColorEditor("Color", color);
+    };
+
+    if (mode == 0) {
+        ImGui::TextUnformatted("Create Line Actor");
+        ImGui::InputTextWithHint("##NewLineName", "Actor name", window->Buffer, sizeof(window->Buffer));
+        drawLineSettings();
+        if (ImGui::Button("Create Line")) {
+            std::pmr::vector<LDDrift::VecPos2D> points;
+            const bool validLine = BuildLineQuad(
+                LDDrift::VecPos2D{start[0], start[1]},
+                LDDrift::VecPos2D{end[0], end[1]},
+                thickness,
+                points
+            );
+
+            if (!validLine) {
+                message = "Start and End must be different points.";
             } else {
-                findLineWithName = false;
+                const bool created = CreateGeometryActor(
+                    *scene,
+                    window->Buffer,
+                    points,
+                    LDDrift::VecCol{color[0], color[1], color[2], color[3]}
+                );
+                message = created ? "Line created successfully." :
+                    "Could not create line. Check its name and make sure it is unique.";
+                if (created)
+                    std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             }
-        }
-        if (!findLineWithName.has_value() || findLineWithName.value() == false) {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-            }
-        }
-        if (findLineWithName.has_value() && findLineWithName.value() == false) {
-            ImGui::TextUnformatted(("Can not find polygon wit name -> " + std::string(window->Buffer)).c_str());
-        }
-    } else if (radioButton == 2) {
-        ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Line");
-        ImGui::InputTextWithHint("##Line Name", "Enter Line name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundLine;
-        if (ImGui::Button("Delete")) {
-            foundLine = CORE_PTR->sceneManager.GetCurrentScene()->FindLineWithName(std::string(window->Buffer));
         }
         ImGui::SameLine();
-        if (ImGui::Button("Close")) {
+        if (ImGui::Button("Close"))
             window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundLine = std::nullopt;
+    } else if (mode == 1) {
+        ImGui::TextUnformatted("Configure Line Actor");
+        ImGui::InputTextWithHint("##ConfigureLineName", "Actor name", configureName, sizeof(configureName));
+        ImGui::SameLine();
+        if (ImGui::Button("Load")) {
+            LDDrift::CMP_Geometry* geometry = nullptr;
+            LDDrift::CMP_Transform* transform = nullptr;
+            std::pmr::vector<LDDrift::VecPos2D> points;
+            if (LoadActorColorAndPoints(*scene, configureName, geometry, transform, points, color) && points.size() == 4) {
+                const LDDrift::VecPos2D startPoint = (points[0] + points[3]) / 2.0f;
+                const LDDrift::VecPos2D endPoint = (points[1] + points[2]) / 2.0f;
+                start[0] = startPoint.X;
+                start[1] = startPoint.Y;
+                end[0] = endPoint.X;
+                end[1] = endPoint.Y;
+                thickness = (points[3] - points[0]).Length();
+                loadedActorName = configureName;
+                message = "Line loaded.";
+            } else {
+                loadedActorName.clear();
+                message = "Actor not found or it is not a four-vertex line actor.";
+            }
         }
-        if (foundLine.has_value() && foundLine.value() == false) {
-            ImGui::TextUnformatted(("can not find line with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundLine.has_value() && foundLine.value() == true) {
-            CORE_PTR->sceneManager.GetCurrentScene()->DeleteLineShape(std::string(window->Buffer));
+
+        if (!loadedActorName.empty()) {
+            ImGui::TextDisabled("Editing: %s", loadedActorName.c_str());
+            drawLineSettings();
+            if (ImGui::Button("Apply Changes")) {
+                std::pmr::vector<LDDrift::VecPos2D> points;
+                const bool validLine = BuildLineQuad(
+                    LDDrift::VecPos2D{start[0], start[1]},
+                    LDDrift::VecPos2D{end[0], end[1]},
+                    thickness,
+                    points
+                );
+
+                LDDrift::CMP_Geometry* geometry = nullptr;
+                LDDrift::CMP_Transform* transform = nullptr;
+                if (!validLine) {
+                    message = "Start and End must be different points.";
+                } else if (GetActorGeometryAndTransform(*scene, loadedActorName, geometry, transform)) {
+                    geometry->SetPointCount(points.size());
+                    for (std::size_t index = 0; index < points.size(); ++index)
+                        geometry->SetPoint(static_cast<std::uint32_t>(index), points[index]);
+                    ApplyGeometryColorAndOutline(
+                        *geometry,
+                        LDDrift::VecCol{color[0], color[1], color[2], color[3]},
+                        false,
+                        -1.0f,
+                        LDDrift::JoinLineType::Null
+                    );
+                    RefreshActorInShapeRenderer(*scene, loadedActorName);
+                    message = "Line updated.";
+                } else {
+                    message = "The selected actor no longer has the required components.";
+                    loadedActorName.clear();
+                }
+            }
+        }
+        if (ImGui::Button("Close"))
             window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundLine = std::nullopt;
+    } else {
+        ImGui::TextUnformatted("Delete Line Actor");
+        ImGui::InputTextWithHint("##DeleteLineName", "Actor name", deleteName, sizeof(deleteName));
+        if (ImGui::Button("Delete Line")) {
+            const bool removed = RemoveSceneActorAndRendererData(*scene, deleteName);
+            message = removed ? "Line actor removed." : "Actor not found.";
+            if (removed) {
+                if (loadedActorName == deleteName)
+                    loadedActorName.clear();
+                deleteName[0] = '\0';
+            }
         }
+        ImGui::SameLine();
+        if (ImGui::Button("Close"))
+            window->Show = false;
     }
+
+    if (!message.empty())
+        ImGui::TextWrapped("%s", message.c_str());
 }
 
 void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != POLYGON_CONFIGURE_WINDOW_NAME) {
+    if (window == nullptr || window->name != POLYGON_CONFIGURE_WINDOW_NAME)
+        return;
+
+    static int mode = 0;
+    static int pointCount = 3;
+    static std::pmr::vector<int> pointPositions{100, 100, 240, 100, 170, 220};
+    static float color[4] = {0.20f, 0.62f, 0.36f, 1.0f};
+    static bool useOutline = false;
+    static float outlineThickness = 3.0f;
+    static int joinTypeIndex = 0;
+    static char configureName[256]{};
+    static char deleteName[256]{};
+    static std::string loadedActorName;
+    static std::string message;
+
+    ImGui::RadioButton("Create", &mode, 0);
+    ImGui::SameLine();
+    ImGui::RadioButton("Configure", &mode, 1);
+    ImGui::SameLine();
+    ImGui::RadioButton("Delete", &mode, 2);
+    ImGui::Separator();
+
+    LDDrift::Scene* scene = GetCurrentEditorScene();
+    if (scene == nullptr) {
+        ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "No active scene.");
         return;
     }
-    // 0 = fill color with one color value
-    // for example: filled shape with ( red color ) or ( blue color ) or ...
-    // 1 = Each vertex has its own color value.
-    /*
-     *  for example:
-     *      point shape of number 0 -> is red
-     *      point shape of number 1 -> is blue
-     *      and ...
-     */
-    static int fillColorWithOneColorOrEachVertexHaveAColor = 0;
-    static int if_withThick = 0;
-    static int drawThicknessRadioButton = 0;
-    static int thickness = 1;
-    static int radioButton = 0;
-    static int polygonActorPointCount = 3;
-    static float polygonActorRedColor = 0;
-    static float polygonActorGreenColor = 0;
-    static float polygonActorBlueColor = 0;
-    static float polygonActorAlpha = 1;
-    static int polygonActorSpeed = 1;
-    static std::pmr::vector<LDDrift::VecCol> pointColors;
-    const auto initPointColor = []()
-    {
-        if (pointColors.empty() || pointColors.size() != polygonActorPointCount) {
-            pointColors.clear();
-            for (std::size_t i = 0; i < polygonActorPointCount; ++i) {
-                pointColors.emplace_back(0.0f, 0.0f, 0.0f, 1.0f);
-            }
-        }
-    };
-    ImGui::RadioButton("Create##Create New Polygon", &radioButton, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("Configure##Configure Polygon", &radioButton, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("Delete##Delete polygon", &radioButton, 2);
 
-    if (radioButton == 0) {
-        ImGui::TextUnformatted("window: create new polygon");
-        ImGui::SetNextItemWidth(300);
-        ImGui::InputTextWithHint("##Polygon Name (00)", "Enter Polygon Actor Name:", window->Buffer,
-                                 sizeof(window->Buffer));
-        ImGui::TextUnformatted("Polygon Point Count: "); // START --- point count of Polygon
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(145);
-        ImGui::InputInt("##Polygon Point Count (00)", &polygonActorPointCount, 1, 1);
-        if (polygonActorPointCount < 3) {
-            polygonActorPointCount = 3;
+    const auto drawPolygonSettings = [&]() {
+        if (ImGui::InputInt("Point count", &pointCount)) {
+            pointCount = std::clamp(pointCount, 3, 100);
+            EnsurePolygonPointStorage(pointPositions, pointCount);
         }
-        polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-        ImGui::Separator(); // END --- point count of polygon
-        ImGui::RadioButton("without Thickness## not use thickness for polygon shapes", &if_withThick, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("With thickness## use thickness for polygon shapes", &if_withThick, 1);
-        if (if_withThick == 0) {
-            ImGui::Separator();
-        } else if (if_withThick == 1) {
-            ImGui::TextUnformatted("Enter Thickness: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(580);
-            ImGui::InputInt("##Thickness for shape", &thickness, 1, 1);
-            if (thickness < 1) {
-                thickness = 1;
-            }
-            ImGui::RadioButton("Mitter## Miter join line algorithm", &drawThicknessRadioButton, 0);
-            ImGui::SameLine();
-            ImGui::RadioButton("Round## round join line algorithm", &drawThicknessRadioButton, 1);
-            ImGui::SameLine();
-            ImGui::RadioButton("Bevel## bevel join line algorithm", &drawThicknessRadioButton, 2);
-            ImGui::Separator();
-        }
-        ImGui::RadioButton("fill shape with##fill shape (00)", &fillColorWithOneColorOrEachVertexHaveAColor, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("set color for any vertexes##each vertex have a color (00)",
-                           &fillColorWithOneColorOrEachVertexHaveAColor, 1);
-        if (if_withThick == 1) {
-            fillColorWithOneColorOrEachVertexHaveAColor = 0;
-        }
-        if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-            ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##polygon Red Color value (00)", &polygonActorRedColor, 0.005, 0.005, "%.3f");
-            if (polygonActorRedColor > 1) {
-                polygonActorRedColor = 1;
-            }
-            if (polygonActorRedColor < 0) {
-                polygonActorRedColor = 0;
-            }
-            ImGui::SameLine(); // END --- Red Color Of Polygon
-            ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
-            if (polygonActorGreenColor > 1) {
-                polygonActorGreenColor = 1;
-            }
-            if (polygonActorGreenColor < 0) {
-                polygonActorGreenColor = 0;
-            }
-            ImGui::SameLine(); // END --- Green Color Of Polygon
-            ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Blue Color Value (00)", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
-            if (polygonActorBlueColor > 1) {
-                polygonActorBlueColor = 1;
-            }
-            if (polygonActorBlueColor < 0) {
-                polygonActorBlueColor = 0;
-            }
-            ImGui::SameLine(); // END --- Blue Color Of Polygon
-            ImGui::TextUnformatted("Alpha: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Alpha Color Value (00)", &polygonActorAlpha, 0.005, 0.005, "%.3f");
-            if (polygonActorAlpha > 1) {
-                polygonActorAlpha = 1;
-            }
-            if (polygonActorAlpha < 0) {
-                polygonActorAlpha = 0;
-            }
-            ImGui::Separator();
-        }
-        if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-            initPointColor();
-            for (std::size_t pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                ImGui::PushID(static_cast<int>(pointIndex));
-                ImGui::Text("point %s ( RED ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon red Color Value %s (001)", &pointColors[pointIndex].R, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].R > 1) {
-                    pointColors[pointIndex].R = 1;
-                }
-                if (pointColors[pointIndex].R < 0) {
-                    pointColors[pointIndex].R = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( BLUE ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon blue Color Value (001)", &pointColors[pointIndex].B, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].B > 1) {
-                    pointColors[pointIndex].B = 1;
-                }
-                if (pointColors[pointIndex].B < 0) {
-                    pointColors[pointIndex].B = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( GREEN ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon green Color Value (001)", &pointColors[pointIndex].G, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].G > 1) {
-                    pointColors[pointIndex].G = 1;
-                }
-                if (pointColors[pointIndex].G < 0) {
-                    pointColors[pointIndex].G = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( ALPHA ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon alpha Color Value (001)", &pointColors[pointIndex].A, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].A > 1) {
-                    pointColors[pointIndex].A = 1;
-                }
-                if (pointColors[pointIndex].A < 0) {
-                    pointColors[pointIndex].A = 0;
-                }
-                ImGui::Separator();
-                ImGui::PopID();
-            }
-        }
-        ImGui::TextUnformatted("Polygon Speed Value: "); // START --- speed of polygon
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(555);
-        ImGui::InputInt("##Polygon Speed Value", &polygonActorSpeed, 1, 1);
-        if (polygonActorSpeed < 0) {
-            polygonActorSpeed = 0;
-        }
-        ImGui::Separator(); // END --- speed of polygon
-        ImGui::TextUnformatted("Set Point Position");
-        static std::pmr::vector<int> pointPositions(polygonActorPointCount * 2);
-        pointPositions.resize(polygonActorPointCount * 2);
-        for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-            ImGui::TextUnformatted("X Position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt((std::string("##X Position Of point ") + std::to_string(pointIndex)).c_str(),
-                            &pointPositions[pointIndex * 2], 1, 1);
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Y Position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt((std::string("##Y Position Of point ") + std::to_string(pointIndex)).c_str(),
-                            &pointPositions[pointIndex * 2 + 1], 1, 1);
-            ImGui::Separator();
+        pointCount = std::clamp(pointCount, 3, 100);
+        EnsurePolygonPointStorage(pointPositions, pointCount);
+
+        DrawShapeColorEditor("Fill color", color);
+        ImGui::Checkbox("Outline", &useOutline);
+        if (useOutline) {
+            ImGui::InputFloat("Outline thickness", &outlineThickness, 0.5f, 2.0f, "%.1f");
+            outlineThickness = std::max(outlineThickness, 0.1f);
+            const char* joinTypes[] = {"Miter", "Round", "Bevel"};
+            ImGui::Combo("Join algorithm", &joinTypeIndex, joinTypes, IM_ARRAYSIZE(joinTypes));
         }
 
-        if (ImGui::Button("Create")) {
-            if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                if (if_withThick == 0) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), {
-                            polygonActorRedColor, polygonActorGreenColor,
-                            polygonActorBlueColor,
-                            polygonActorAlpha
-                        }, -1, -1);*/
-                } else if (if_withThick == 1) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), {
-                            polygonActorRedColor, polygonActorGreenColor,
-                            polygonActorBlueColor,
-                            polygonActorAlpha
-                        }, static_cast<float>(thickness), drawThicknessRadioButton);*/
-                }
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                if (if_withThick == 0) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), pointColors, -1, -1);*/
-                } else if (if_withThick == 1) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), pointColors, static_cast<float>(thickness),
-                        drawThicknessRadioButton);*/
-                }
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (radioButton == 1) {
-        static std::optional<LDDrift::Actors::Polygon*> polygonActor = std::nullopt;
-        static std::optional<bool> variablesInitialized = false;
-        static std::optional<bool> findShapeWithName = std::nullopt;
-        static std::pmr::vector<int> pointPositions;
-        ImGui::TextUnformatted("window: polygon configuration");
-        if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || ImGui::InputTextWithHint(
-            "##Polygon Name", "Enter Polygon Name: ", window->Buffer,
-            sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            /*if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || CORE_PTR->sceneManager.
-                GetCurrentScene()->
-                FindPolygonWithName(std::string(window->Buffer))) {
-                findShapeWithName.operator=(true);
-                if (variablesInitialized.has_value() && variablesInitialized.value() == false) {
-                    variablesInitialized = true;
-                    polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-
-                    pointColors.assign(static_cast<std::size_t>(polygonActorPointCount),
-                                       LDDrift::VecCol(0.0f, 0.0f, 0.0f, 1.0f));
-                    ;polygonActor = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygon(std::string(window->Buffer));
-                    polygonActorPointCount = static_cast<int>(polygonActor.value()->GetPointCount());
-                    polygonActorRedColor = polygonActor.value()->GetPointColor(0).R;
-                    polygonActorGreenColor = polygonActor.value()->GetPointColor(0).G;
-                    polygonActorBlueColor = polygonActor.value()->GetPointColor(0).B;
-                    polygonActorAlpha = polygonActor.value()->GetPointColor(0).A;
-                    polygonActorSpeed = static_cast<int>(polygonActor.value()->GetSpeed());
-                    for (std::size_t point = 0; point < polygonActorPointCount; ++point) {
-                        const LDDrift::VecPos2D& pointPos = polygonActor.value()->GetGlobalPoint(point);
-                        pointPositions.push_back(static_cast<int>(pointPos.X));
-                        pointPositions.push_back(static_cast<int>(pointPos.Y));
-                    }
-                    if_withThick = 0;
-                    thickness = 1;
-                    drawThicknessRadioButton = 0;
-                    fillColorWithOneColorOrEachVertexHaveAColor = 0;
-                }
-                ImGui::SetNextItemWidth(300);
-                ImGui::InputTextWithHint("##Polygon Name", "Enter Polygon Actor Name:", window->Buffer,
-                                         sizeof(window->Buffer));
-                ImGui::TextUnformatted("Polygon Point Count: "); // START --- point count of Polygon
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(145);
-                if (ImGui::InputInt("##Polygon Point Count", &polygonActorPointCount, 1, 1)) {
-                    polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-
-                    pointPositions.resize(static_cast<std::size_t>(polygonActorPointCount) * 2);
-
-                    pointColors.assign(static_cast<std::size_t>(polygonActorPointCount),
-                                       LDDrift::VecCol(0.0f, 0.0f, 0.0f, 1.0f));
-                }
-                polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-                ImGui::Separator(); // END --- point count of polygon
-                ImGui::RadioButton("without thickness", &if_withThick, 0);
-                ImGui::SameLine();
-                ImGui::RadioButton("with thickness", &if_withThick, 1);
-                if (if_withThick == 1) {
-                    ImGui::TextUnformatted("enter thick: ");
-                    ImGui::SameLine();
-                    ImGui::InputInt("##enter thickness input int", &thickness, 1, 1);
-                    ImGui::RadioButton("Miter##miter line join alg", &drawThicknessRadioButton, 0);
-                    ImGui::SameLine();
-                    ImGui::RadioButton("Round##round line join alg", &drawThicknessRadioButton, 1);
-                    ImGui::SameLine();
-                    ImGui::RadioButton("Bevel##bevel line join alg", &drawThicknessRadioButton, 2);
-                }
-                ImGui::Separator();
-                ImGui::RadioButton("fill shape with a color##_FILL_", &fillColorWithOneColorOrEachVertexHaveAColor, 0);
-                ImGui::SameLine();
-                ImGui::RadioButton("set color for any vertices##_SET_COLOR_FOR_ANY_VERTICES",
-                                   &fillColorWithOneColorOrEachVertexHaveAColor, 1);
-                if (if_withThick == 1) {
-                    fillColorWithOneColorOrEachVertexHaveAColor = 0;
-                }
-                if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                    ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##polygon Red Color value", &polygonActorRedColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorRedColor > 1) {
-                        polygonActorRedColor = 1;
-                    }
-                    if (polygonActorRedColor < 0) {
-                        polygonActorRedColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Red Color Of Polygon
-                    ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorGreenColor > 1) {
-                        polygonActorGreenColor = 1;
-                    }
-                    if (polygonActorGreenColor < 0) {
-                        polygonActorGreenColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Green Color Of Polygon
-                    ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Blue Color Value", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorBlueColor > 1) {
-                        polygonActorBlueColor = 1;
-                    }
-                    if (polygonActorBlueColor < 0) {
-                        polygonActorBlueColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Blue Color Of Polygon
-                    ImGui::TextUnformatted("Alpha: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Alpha Color Value", &polygonActorAlpha, 0.005, 0.005, "%.3f");
-                    if (polygonActorAlpha > 1) {
-                        polygonActorAlpha = 1;
-                    }
-                    if (polygonActorAlpha < 0) {
-                        polygonActorAlpha = 0;
-                    }
-                } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                    for (std::size_t pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                        ImGui::PushID(static_cast<int>(pointIndex));
-                        ImGui::TextUnformatted("RED: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##RED_COLOR_VALUE", &pointColors[pointIndex].R, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("GREEN: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##GREEN_COLOR_VALUE", &pointColors[pointIndex].G, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("BLUE: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##BLUE_COLOR_VALUE", &pointColors[pointIndex].B, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("ALPHA: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##ALPHA_COLOR_VALUE", &pointColors[pointIndex].A, 0.005, 0.005, "%.3f");
-                        ImGui::Separator();
-                        ImGui::PopID();
-                    }
-                }
-                ImGui::Separator();
-                ImGui::TextUnformatted("Polygon Speed Value: "); // START --- speed of polygon
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(555);
-                ImGui::InputInt("##Polygon Speed Value", &polygonActorSpeed, 1, 1);
-                if (polygonActorSpeed < 0) {
-                    polygonActorSpeed = 0;
-                }
-                ImGui::Separator(); // END --- speed of polygon
-                ImGui::TextUnformatted("Set Point Position");
-                for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                    ImGui::TextUnformatted("X Position: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(100);
-                    ImGui::InputInt((std::string("##X Position Of point ") + std::to_string(pointIndex)).c_str(),
-                                    &pointPositions[pointIndex * 2], 1, 1);
-                    ImGui::SameLine();
-                    ImGui::TextUnformatted("Y Position: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(100);
-                    ImGui::InputInt((std::string("##Y Position Of point ") + std::to_string(pointIndex)).c_str(),
-                                    &pointPositions[pointIndex * 2 + 1], 1, 1);
-                    ImGui::Separator();
-                }
-                if (ImGui::Button("Configure")) {
-                    if (if_withThick == 1) {
-                        if (drawThicknessRadioButton == 0) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Miter);
-                        } else if (drawThicknessRadioButton == 1) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Round);
-                        } else if (drawThicknessRadioButton == 2) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
-                        }
-                        polygonActor.value()->SetThickness(static_cast<float>(thickness));
-                    }
-                    polygonActor.value()->SetPointCount(polygonActorPointCount);
-                    polygonActor.value()->SetScreenSize(CORE_PTR->window.GetViewportSize());
-                    polygonActor.value()->SetSpeed(static_cast<float>(polygonActorSpeed));
-                    if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                        polygonActor.value()->SetAllPointsColor({
-                            polygonActorRedColor, polygonActorGreenColor, polygonActorBlueColor, polygonActorAlpha
-                        });
-                    } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                        std::size_t counter = 0;
-                        for (const LDDrift::VecCol& color : pointColors) {
-                            polygonActor.value()->SetPointColor(counter++, color);
-                        }
-                    }
-                    for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                        polygonActor.value()->SetPoint(pointIndex, {
-                                                           static_cast<float>(pointPositions[pointIndex * 2]),
-                                                           static_cast<float>(pointPositions[pointIndex * 2 + 1])
-                                                       });
-                    }
-                    CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                    CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
-                    window->Show = false;
-                }
-                if (ImGui::Button("Close")) {
-                    window->Show = false;
-                }
-            } else {
-                findShapeWithName.operator=(false);
-            }*/
-        }
-        if (!findShapeWithName.has_value() || findShapeWithName.value() == false) {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-            }
-        }
-        if (findShapeWithName.has_value() && findShapeWithName.value() == false) {
-            ImGui::TextUnformatted(("Can not find polygon wit name -> " + std::string(window->Buffer)).c_str());
-        }
-    } else if (radioButton == 2) {
         ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Polygon");
-        ImGui::InputTextWithHint("##polygon name", "Enter polygon Name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundPolygon;
-        if (ImGui::Button("Delete")) {
-            //foundPolygon = CORE_PTR->sceneManager.GetCurrentScene()->FindPolygonWithName(std::string(window->Buffer));
+        ImGui::TextUnformatted("Vertex positions");
+        ImGui::BeginChild("##PolygonPointInputs", ImVec2(0.0f, 220.0f), true);
+        for (int pointIndex = 0; pointIndex < pointCount; ++pointIndex) {
+            ImGui::PushID(pointIndex);
+            ImGui::Text("Point %d", pointIndex);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(105.0f);
+            ImGui::InputInt("X", &pointPositions[static_cast<std::size_t>(pointIndex) * 2]);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(105.0f);
+            ImGui::InputInt("Y", &pointPositions[static_cast<std::size_t>(pointIndex) * 2 + 1]);
+            ImGui::PopID();
+        }
+        ImGui::EndChild();
+    };
+
+    if (mode == 0) {
+        ImGui::TextUnformatted("Create Polygon Actor");
+        ImGui::InputTextWithHint("##NewPolygonName", "Actor name", window->Buffer, sizeof(window->Buffer));
+        drawPolygonSettings();
+        if (ImGui::Button("Create Polygon")) {
+            const auto points = MakePolygonPoints(pointPositions);
+            const LDDrift::VecCol actorColor{color[0], color[1], color[2], color[3]};
+            const bool created = CreateGeometryActor(
+                *scene,
+                window->Buffer,
+                points,
+                actorColor,
+                useOutline ? outlineThickness : -1.0f,
+                useOutline ? GetJoinLineTypeFromIndex(joinTypeIndex) : LDDrift::JoinLineType::Null
+            );
+            message = created ? "Polygon created successfully." :
+                "Could not create polygon. Check its name and vertex positions.";
+            if (created)
+                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
         ImGui::SameLine();
-        if (ImGui::Button("Close")) {
+        if (ImGui::Button("Close"))
             window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundPolygon = std::nullopt;
-        }
-        if (foundPolygon.has_value() && foundPolygon.value() == false) {
-            ImGui::TextUnformatted(("can not find polygon with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundPolygon.has_value() && foundPolygon.value() == true) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->DeletePolygonShape(std::string(window->Buffer));
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundPolygon = std::nullopt;
-        }
-    }
-}
-
-bool LDDrift::GUI::SearchableCombo(char* buffer, const std::pmr::vector<std::string>& options) {
-    bool selected = false;
-    ImGui::SetNextItemWidth(250.0f);
-    ImGui::InputTextWithHint("##Set Keys of Target", "Search...", buffer, 256);
-    const std::string searchText = buffer;
-    if (ImGui::IsItemActivated() || ImGui::IsItemActive()) { ImGui::OpenPopup("##Set Keys of Target"); }
-    if (ImGui::BeginPopup("##Set Keys of Target")) {
-        for (const std::string& option : options) {
-            if (!searchText.empty()) { if (option.find(searchText) == std::string::npos) continue; }
-            if (ImGui::Selectable(option.c_str())) {
-                const size_t length = std::min(option.size(), static_cast<std::size_t>(255));
-                std::copy_n(option.data(), length, buffer);
-                buffer[length] = '\0';
-                selected = true;
+    } else if (mode == 1) {
+        ImGui::TextUnformatted("Configure Polygon Actor");
+        ImGui::InputTextWithHint("##ConfigurePolygonName", "Actor name", configureName, sizeof(configureName));
+        ImGui::SameLine();
+        if (ImGui::Button("Load")) {
+            LDDrift::CMP_Geometry* geometry = nullptr;
+            LDDrift::CMP_Transform* transform = nullptr;
+            std::pmr::vector<LDDrift::VecPos2D> points;
+            if (LoadActorColorAndPoints(*scene, configureName, geometry, transform, points, color)) {
+                pointCount = std::clamp(static_cast<int>(points.size()), 3, 100);
+                pointPositions.resize(static_cast<std::size_t>(pointCount) * 2);
+                for (int index = 0; index < pointCount; ++index) {
+                    pointPositions[static_cast<std::size_t>(index) * 2] =
+                        static_cast<int>(std::lround(points[static_cast<std::size_t>(index)].X));
+                    pointPositions[static_cast<std::size_t>(index) * 2 + 1] =
+                        static_cast<int>(std::lround(points[static_cast<std::size_t>(index)].Y));
+                }
+                useOutline = geometry->IsEnableThickness() && geometry->IsEnableJoinLineAlgorithm();
+                if (useOutline) {
+                    outlineThickness = geometry->GetThickness();
+                    joinTypeIndex = GetJoinLineIndex(*geometry);
+                }
+                loadedActorName = configureName;
+                message = "Polygon loaded.";
+            } else {
+                loadedActorName.clear();
+                message = "Actor not found or it has no Geometry and Transform components.";
             }
         }
-        ImGui::EndPopup();
+
+        if (!loadedActorName.empty()) {
+            ImGui::TextDisabled("Editing: %s", loadedActorName.c_str());
+            drawPolygonSettings();
+            if (ImGui::Button("Apply Changes")) {
+                LDDrift::CMP_Geometry* geometry = nullptr;
+                LDDrift::CMP_Transform* transform = nullptr;
+                if (GetActorGeometryAndTransform(*scene, loadedActorName, geometry, transform)) {
+                    const auto points = MakePolygonPoints(pointPositions);
+                    geometry->SetPointCount(points.size());
+                    for (std::size_t index = 0; index < points.size(); ++index)
+                        geometry->SetPoint(static_cast<std::uint32_t>(index), points[index]);
+                    ApplyGeometryColorAndOutline(
+                        *geometry,
+                        LDDrift::VecCol{color[0], color[1], color[2], color[3]},
+                        useOutline,
+                        outlineThickness,
+                        GetJoinLineTypeFromIndex(joinTypeIndex)
+                    );
+                    RefreshActorInShapeRenderer(*scene, loadedActorName);
+                    message = "Polygon updated.";
+                } else {
+                    message = "The selected actor no longer has the required components.";
+                    loadedActorName.clear();
+                }
+            }
+        }
+        if (ImGui::Button("Close"))
+            window->Show = false;
+    } else {
+        ImGui::TextUnformatted("Delete Polygon Actor");
+        ImGui::InputTextWithHint("##DeletePolygonName", "Actor name", deleteName, sizeof(deleteName));
+        if (ImGui::Button("Delete Polygon")) {
+            const bool removed = RemoveSceneActorAndRendererData(*scene, deleteName);
+            message = removed ? "Polygon actor removed." : "Actor not found.";
+            if (removed) {
+                if (loadedActorName == deleteName)
+                    loadedActorName.clear();
+                deleteName[0] = '\0';
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Close"))
+            window->Show = false;
     }
-    return selected;
+
+    if (!message.empty())
+        ImGui::TextWrapped("%s", message.c_str());
 }
 
 void LDDrift::GUI::SetKeyTargetWindowHandler(DefaultWindowsData* window) {
