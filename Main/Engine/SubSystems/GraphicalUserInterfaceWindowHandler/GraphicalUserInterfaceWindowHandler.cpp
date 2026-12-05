@@ -12,6 +12,8 @@
 #include "GraphicalUserInterfaceWindowHandler.h"
 #include <System/Core/Core.h>
 
+#include "Compile.h"
+
 void LDDrift::DefaultWindowsData::SetTextPrintInWindow(const std::string& text) {
     std::pmr::vector<std::string> result;
     const std::size_t textSize = text.size();
@@ -36,12 +38,8 @@ LDDrift::Main_GraphicalWindow::Main_GraphicalWindow() = default;
 
 LDDrift::Main_GraphicalWindow::~Main_GraphicalWindow() = default;
 
-void LDDrift::Main_GraphicalWindow::SetCorePTR(LDDrift::Core* core_ptr) {
-    core = core_ptr;
-}
-
 void LDDrift::Main_GraphicalWindow::Initialize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
 
     name = MAIN_WINDOW_NAME;
     position = {0, 0};
@@ -54,7 +52,7 @@ void LDDrift::Main_GraphicalWindow::Initialize() {
 }
 
 void LDDrift::Main_GraphicalWindow::Resize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
 
     position = {0, 0};
     size = {350, windowSize.Y / 2};
@@ -62,12 +60,12 @@ void LDDrift::Main_GraphicalWindow::Resize() {
 
 void LDDrift::Main_GraphicalWindow::Render() const {
     if (ImGui::Button("Game Setting")) {
-        core->gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
+        CORE_PTR->gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
     }
     ImGui::Separator();
     if (ImGui::Button("Compile")) {
-        core->gui.ProjectWatchTower_PTR->RemoveBuildFile();
-        core->gui.CompilePTR->BuildProject();
+        CORE_PTR->projectWatchTower.RemoveBuildFile();
+        CORE_PTR->compile.BuildProject();
     }
     ImGui::SameLine();
     static bool initializedShowError = false;
@@ -76,17 +74,17 @@ void LDDrift::Main_GraphicalWindow::Render() const {
         initializedShowError = true;
         showError = 0;
     }
-    const LDDrift::CompileBuildStatus build = core->gui.CompilePTR->GetStatus();
-    if (core->gui.runGame == false) {
+    const LDDrift::CompileBuildStatus build = CORE_PTR->compile->GetStatus();
+    if (CORE_PTR->gui.runGame == false) {
         if (ImGui::Button("Run")) {
             if (build == LDDrift::CompileBuildStatus::Succeeded) {
-                core->gui.runGame = true;
+                CORE_PTR->gui.runGame = true;
                 LDDrift::EngineAPI::AfterCompileProject();
             }
         }
     } else {
         if (ImGui::Button("Pause")) {
-            core->gui.runGame = false;
+            CORE_PTR->gui.runGame = false;
         }
     }
     ImGui::TextUnformatted("Build Status: ");
@@ -103,25 +101,25 @@ void LDDrift::Main_GraphicalWindow::Render() const {
         ImGui::TextUnformatted("Idle");
     }
     if (showError.value() == 1) {
-        for (const auto& [file, line, column, severity, message] : core->gui.CompilePTR->GetErrorLog()) {}
+        for (const auto& [file, line, column, severity, message] : CORE_PTR->compile.GetErrorLog()) {}
     }
 #ifdef __linux__
     ImGui::Separator();
     if (ImGui::Button("Add Key Target")) {
-        core->gui.GetWindowPTR(SET_KEY_TARGET_WINDOW_NAME)->Show = true;
+        CORE_PTR->gui.GetWindowPTR(SET_KEY_TARGET_WINDOW_NAME)->Show = true;
     }
     ImGui::SameLine();
     if (ImGui::Button("See Key Targets")) {
-        core->gui.GetWindowPTR(SEE_KEY_TARGETS_WINDOW_NAME)->Show = true;
+        CORE_PTR->gui.GetWindowPTR(SEE_KEY_TARGETS_WINDOW_NAME)->Show = true;
     }
     ImGui::Separator();
     if (ImGui::Button("Reload Cmake File")) {
         std::string command =
-            "cmake -S \"" + core->gui.ProjectWatchTower_PTR->GetProjectPath().string() +
-            "\" -B \"" + core->gui.ProjectWatchTower_PTR->GetBuildFolderPath().string() +
+            "cmake -S \"" + CORE_PTR->projectWatchTower.GetProjectPath().string() +
+            "\" -B \"" + CORE_PTR->projectWatchTower.GetBuildFolderPath().string() +
             "\" 2>&1";
 
-        core->gui.reloadCmakeFileThread = std::thread([command]()
+        CORE_PTR->gui.reloadCmakeFileThread = std::thread([command]()
         {
             FILE* pipe = popen(command.c_str(), "r");
 
@@ -141,16 +139,16 @@ void LDDrift::Main_GraphicalWindow::Render() const {
             pclose(pipe);
         });
     }
-    if (core->gui.reloadCmakeFileThread.joinable()) {
-        core->gui.reloadCmakeFileThread.join();
+    if (CORE_PTR->gui.reloadCmakeFileThread.joinable()) {
+        CORE_PTR->gui.reloadCmakeFileThread.join();
     }
     ImGui::Separator();
     static bool showExitMenu = false;
     if (ImGui::Button("Exit")) {
-        if (core->gui.runGame) {
+        if (CORE_PTR->gui.runGame) {
             showExitMenu = true;
         } else {
-            core->engineRun = false;
+            CORE_PTR->engineRun = false;
         }
     }
     if (showExitMenu) {
@@ -159,8 +157,8 @@ void LDDrift::Main_GraphicalWindow::Render() const {
         ImGui::TextUnformatted("Exiting the engine now may cause");
         ImGui::TextUnformatted("issues with your project.");
         if (ImGui::Button("YES")) {
-            core->gui.runGame = false;
-            core->engineRun = false;
+            CORE_PTR->gui.runGame = false;
+            CORE_PTR->engineRun = false;
         }
         ImGui::SameLine();
         if (ImGui::Button("NO")) {
@@ -184,12 +182,8 @@ LDDrift::ProjectWatchTower_GraphicalWindow::ProjectWatchTower_GraphicalWindow() 
 
 LDDrift::ProjectWatchTower_GraphicalWindow::~ProjectWatchTower_GraphicalWindow() = default;
 
-void LDDrift::ProjectWatchTower_GraphicalWindow::SetCorePTR(LDDrift::Core* core_ptr) {
-    core = core_ptr;
-}
-
 void LDDrift::ProjectWatchTower_GraphicalWindow::Initialize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
 
     name = PROJECT_WATCH_TOWER_WINDOW_NAME;
     position = {0, windowSize.Y / 2};
@@ -202,7 +196,7 @@ void LDDrift::ProjectWatchTower_GraphicalWindow::Initialize() {
 }
 
 void LDDrift::ProjectWatchTower_GraphicalWindow::Resize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
 
     position = {0, windowSize.Y / 2};
     size = {350, windowSize.Y / 2};
@@ -212,26 +206,26 @@ void LDDrift::ProjectWatchTower_GraphicalWindow::Render() {
     ImGui::InputTextWithHint("##Create New File in User Project", "Enter File Name: ", FileBufferName,
                              sizeof(FileBufferName));
     if (ImGui::Button("Create New File")) {
-        if (core->gui.ProjectWatchTower_PTR->FindFile(std::filesystem::path(FileBufferName))) {
+        if (CORE_PTR->projectWatchTower.FindFile(std::filesystem::path(FileBufferName))) {
             LDDrift::Logger::WarningLog("Engine", "Project Watch Tower",
                                         Log(
                                             "Cannot create the file because a file with the same name already exists in the project.",
                                             LDDrift::LogType::FileHasBeenDetected));
             return;
         }
-        core->gui.ProjectWatchTower_PTR->CreateNewFile(std::filesystem::path(FileBufferName));
-        core->gui.ProjectWatchTower_PTR->SetPaths();
+        CORE_PTR->projectWatchTower.CreateNewFile(std::filesystem::path(FileBufferName));
+        CORE_PTR->projectWatchTower.SetPaths();
     }
     ImGui::SameLine();
     if (ImGui::Button("Remove File")) {
-        core->gui.ProjectWatchTower_PTR->RemoveFile(FileBufferName);
-        core->gui.ProjectWatchTower_PTR->SetPaths();
+        CORE_PTR->projectWatchTower.RemoveFile(FileBufferName);
+        CORE_PTR->projectWatchTower.SetPaths();
     }
     ImGui::Separator();
     ImGui::InputTextWithHint("##Open File Section", "Enter File Name: ", openFileBuffer, sizeof(openFileBuffer));
     ImGui::SameLine();
     if (ImGui::Button("Open")) {
-        for (const std::filesystem::path& path : core->projectWatchTower.GetPaths()) {
+        for (const std::filesystem::path& path : CORE_PTR->projectWatchTower.GetPaths()) {
             if (is_directory(path)) {
                 continue;
             }
@@ -250,9 +244,9 @@ void LDDrift::ProjectWatchTower_GraphicalWindow::Render() {
                     (std::istreambuf_iterator<char>(inputFile)),
                     std::istreambuf_iterator<char>()
                 );
-                core->gui.ImGuiEditorWindow.editorWindow.SetText(sourceCode);
-                core->gui.ImGuiEditorWindow.name = path.string();
-                core->gui.ImGuiEditorWindow.Show = true;
+                CORE_PTR->gui.ImGuiEditorWindow.editorWindow.SetText(sourceCode);
+                CORE_PTR->gui.ImGuiEditorWindow.name = path.string();
+                CORE_PTR->gui.ImGuiEditorWindow.Show = true;
 
                 break;
             }
@@ -261,10 +255,10 @@ void LDDrift::ProjectWatchTower_GraphicalWindow::Render() {
     ImGui::Separator();
     ImGui::TextUnformatted("Project Information");
     ImGui::Separator();
-    ImGui::Text("project name: %s", core->projectWatchTower.GetProjectName().c_str());
-    ImGui::Text("project path: %s", core->projectWatchTower.GetProjectPath().c_str());
+    ImGui::Text("project name: %s", CORE_PTR->projectWatchTower.GetProjectName().c_str());
+    ImGui::Text("project path: %s", CORE_PTR->projectWatchTower.GetProjectPath().c_str());
     ImGui::Separator();
-    for (const std::filesystem::path& path : core->projectWatchTower.GetPaths()) {
+    for (const std::filesystem::path& path : CORE_PTR->projectWatchTower.GetPaths()) {
         if (is_directory(path)) {
             continue;
         }
@@ -286,12 +280,8 @@ LDDrift::Console_GraphicalWindow::Console_GraphicalWindow() = default;
 
 LDDrift::Console_GraphicalWindow::~Console_GraphicalWindow() = default;
 
-void LDDrift::Console_GraphicalWindow::SetCorePTR(LDDrift::Core* core_ptr) {
-    core = core_ptr;
-}
-
 void LDDrift::Console_GraphicalWindow::Initialize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
     name = CONSOLE_WINDOW_NAME;
     position = {350, windowSize.Y - 180};
     size = {windowSize.X - 350, 180};
@@ -303,7 +293,7 @@ void LDDrift::Console_GraphicalWindow::Initialize() {
 }
 
 void LDDrift::Console_GraphicalWindow::Resize() {
-    const LDDrift::VecPos2D windowSize = core->window.GetWindowSize();
+    const LDDrift::VecPos2D windowSize = CORE_PTR->window.GetWindowSize();
 
     position = {350, windowSize.Y - 180};
     size = {windowSize.X - 350, 180};
@@ -319,8 +309,8 @@ void LDDrift::Console_GraphicalWindow::SetText(const std::string& text) {
 
 void LDDrift::Console_GraphicalWindow::Render() const {
     if (ImGui::Button("Clear")) {
-        core->consoleBuffer.str("");
-        core->consoleBuffer.clear();
+        CORE_PTR->consoleBuffer.str("");
+        CORE_PTR->consoleBuffer.clear();
     }
     for (const auto& [_TEXT, _COLOR] : texts) {
         ImGui::PushStyleColor(ImGuiCol_Text, _COLOR);

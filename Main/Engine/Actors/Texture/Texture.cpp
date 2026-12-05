@@ -76,18 +76,18 @@ void LDDrift::Actors::Texture::FreeTexture() const {
         glDeleteTextures(1, &textureID);
 }
 
-void LDDrift::Actors::Texture::SetTextureCoordinates(const std::pmr::vector<std::float32_t>& _textureCoordinates) {
+void LDDrift::Actors::Texture::SetTextureCoordinates(const std::pmr::vector<float>& _textureCoordinates) {
     textureData = _textureCoordinates;
 }
 
-const std::pmr::vector<std::float32_t>& LDDrift::Actors::Texture::GetTextureCoordinates() const {
+const std::pmr::vector<float>& LDDrift::Actors::Texture::GetTextureCoordinates() const {
     return textureData;
 }
 
-void LDDrift::Actors::Texture::SetColorMultiplierForTexture(const std::float32_t _colorMultiplier) {
+void LDDrift::Actors::Texture::SetColorMultiplierForTexture(const float _colorMultiplier) {
     colorMulti = _colorMultiplier;
 }
 
-std::float32_t LDDrift::Actors::Texture::GetColorMultiplierOfTexture() const {
+float LDDrift::Actors::Texture::GetColorMultiplierOfTexture() const {
     return colorMulti;
 }

@@ -25,15 +25,17 @@
 #elifdef _WIN32
 #include <windows.h>
 #endif
-#include "ProjectWatchTower.h"
 #include <functions.h>
-#include <System/Core/Core.h>
-
+namespace LDDrift
+{
+    class ProjectWatchTower;
+    enum class ChangeSceneMode : unsigned int;
+}
 namespace LDDrift::EngineAPI
 {
     inline LDDrift::ProjectWatchTower* project_watch_tower = nullptr;
     using BeginPlayFunction = void (*)();
-    using TickFunction = void (*)(std::float32_t);
+    using TickFunction = void (*)(float);
     using EndPlayFunction = void (*)();
 
 
@@ -53,7 +55,7 @@ namespace LDDrift::EngineAPI
 
     extern "C" {
     LD_PLUGIN_API void BeginPlay();
-    LD_PLUGIN_API void Tick(std::float32_t deltaTime);
+    LD_PLUGIN_API void Tick(float deltaTime);
     LD_PLUGIN_API void EndPlay();
     }
     void DestroyEngineAPI();

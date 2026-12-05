@@ -14,7 +14,6 @@
 #include <VecPos2D.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <Actors/Shapes/MainShape/Shape.h>
 #include <stdfloat>
 
 namespace LDDrift
@@ -26,7 +25,7 @@ namespace LDDrift
     private:
         struct ShapeFollowing
         {
-            LDDrift::Actors::Shape* targetShape = nullptr;
+            std::optional<LDDrift::VecPos2D> TargetPoint;
             bool isEqualCameraPositionAndShapePos = false;
         };
 
@@ -34,26 +33,26 @@ namespace LDDrift
 
         LDDrift::Core* core = nullptr;
         LDDrift::VecPos2D position;
-        std::float32_t rotation = 0.0f; // In radians
-        std::float32_t zoom = 1;
-        std::float32_t speed = 10;
+        float rotation = 0.0f; // In radians
+        float zoom = 1;
+        float speed = 10;
 
     public:
         Camera();
         ~Camera();
         void FallowTargetShape();
-        void SetTargetShape(LDDrift::Actors::Shape* targetShape_ptr);
-        void SetSpeedCamera(std::float32_t speed_v);
-        void SetZoomCamera(std::float32_t zoom_v);
-        void AddZoomCamera(std::float32_t addZoom_v);
-        void SubZoomCamera(std::float32_t subZoom_v);
-        void AddSpeedCamera(std::float32_t addSpeed_v);
-        void SubSpeedCamera(std::float32_t subSpeed_v);
+        void SetTargetShape(const std::pmr::vector<LDDrift::VecPos2D>& PointPosition);
+        void SetSpeedCamera(float speed_v);
+        void SetZoomCamera(float zoom_v);
+        void AddZoomCamera(float addZoom_v);
+        void SubZoomCamera(float subZoom_v);
+        void AddSpeedCamera(float addSpeed_v);
+        void SubSpeedCamera(float subSpeed_v);
         void InitializeCameraSystem(LDDrift::Core* corePTR);
         [[nodiscard]] glm::mat4 GetViewMatrix() const;
-        [[nodiscard]] glm::mat4 GetProjectionMatrix(std::float32_t viewportWidth, std::float32_t viewportHeight) const;
-        [[nodiscard]] std::float32_t GetZoom() const;
-        [[nodiscard]] std::float32_t GetSpeed() const;
+        [[nodiscard]] glm::mat4 GetProjectionMatrix(float viewportWidth, float viewportHeight) const;
+        [[nodiscard]] float GetZoom() const;
+        [[nodiscard]] float GetSpeed() const;
         void MoveUp();
         void MoveDown();
         void MoveLeft();

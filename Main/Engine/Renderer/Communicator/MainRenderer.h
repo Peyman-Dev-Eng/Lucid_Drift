@@ -14,10 +14,9 @@
 #include <glm/glm.hpp>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-#include <Actors/Shapes/MainShape/Shape.h>
-#include <Actors/Line/Line.h>
 #include "Actors/Texture/Texture.h"
 #include <vector>
+#include "Components/RenderComponent/CMP_Render.h"
 
 namespace LDDrift
 {
@@ -25,17 +24,11 @@ namespace LDDrift
 
     class MainRenderer
     {
-    private:
-        LDDrift::Core* core = nullptr;
-
     public :
         MainRenderer();
         ~MainRenderer();
-        static void StaticDrawer(const LDDrift::Core* _core,
-                                 const std::pmr::vector<LDDrift::Actors::Shape*>& shapes,
-                                 const std::pmr::vector<LDDrift::Actors::Line*>& lines);
-        static void StaticDrawer(const LDDrift::Core* _core, const std::pmr::vector<LDDrift::Actors::Texture*>& textures);
-        void SetCorePTR(LDDrift::Core* core_ptr);
+        static void StaticDrawer(const std::pmr::vector<CMP_Render*>& RenderComponents);
+        static void StaticDrawer(const std::pmr::vector<LDDrift::Actors::Texture*>& textures);
         [[nodiscard]] glm::mat4 UpdateViewMatrix() const;
     };
 } // LDDrift

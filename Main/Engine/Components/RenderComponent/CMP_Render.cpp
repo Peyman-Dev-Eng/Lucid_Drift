@@ -40,6 +40,10 @@ void LDDrift::CMP_Render::SetColors(const LDDrift::VecCol& color) {
     }
 }
 
-std::pmr::vector<float> LDDrift::CMP_Render::GetRenderData() const noexcept {
-    return vertices;
+LDDrift::CMP_Render::RenderData LDDrift::CMP_Render::GetRenderData() const noexcept {
+    return RenderData{.Id = ID_ACTOR, .VERTICES = vertices};
+}
+
+void LDDrift::CMP_Render::SetID(const std::uint64_t& ActorID) {
+    ID_ACTOR = ActorID;
 }

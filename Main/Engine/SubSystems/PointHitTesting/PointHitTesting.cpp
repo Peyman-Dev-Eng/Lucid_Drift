@@ -23,10 +23,8 @@ bool LDDrift::PointHitTesting::pointHitTesting(
     const std::pmr::vector<LDDrift::VecPos2D>& pointsOfTargetShape) {
     const std::size_t shapePointCount = pointsOfTargetShape.size();
     bool pointInsideShape = false;
-    for (std::size_t currentPoint = 0; currentPoint < shapePointCount;
-         ++currentPoint) {
-        const std::size_t previousPoint
-            = currentPoint == 0 ? shapePointCount - 1 : currentPoint - 1;
+    for (std::size_t currentPoint = 0; currentPoint < shapePointCount; ++currentPoint) {
+        const std::size_t previousPoint = currentPoint == 0 ? shapePointCount - 1 : currentPoint - 1;
         if (!LDDrift::PointHitTesting::PointInValidRange(
             targetPoint, {
                 pointsOfTargetShape[currentPoint],
@@ -34,15 +32,15 @@ bool LDDrift::PointHitTesting::pointHitTesting(
             })) {
             continue;
         }
-        const std::float32_t distanceFromCurrentLinePoints = pointsOfTargetShape[currentPoint].Y - pointsOfTargetShape[
+        const float distanceFromCurrentLinePoints = pointsOfTargetShape[currentPoint].Y - pointsOfTargetShape[
             previousPoint].Y;
-        const std::float32_t distanceFromTargetPointToFirstPointOfLine = targetPoint.Y - pointsOfTargetShape[previousPoint].Y;
-        const std::float32_t targetPathProgress = distanceFromTargetPointToFirstPointOfLine / distanceFromCurrentLinePoints;
+        const float distanceFromTargetPointToFirstPointOfLine = targetPoint.Y - pointsOfTargetShape[previousPoint].Y;
+        const float targetPathProgress = distanceFromTargetPointToFirstPointOfLine / distanceFromCurrentLinePoints;
 
-        const std::float32_t xDistanceFromLinePoints = std::abs(
+        const float xDistanceFromLinePoints = std::abs(
             pointsOfTargetShape[previousPoint].X - pointsOfTargetShape[currentPoint].X);
 
-        if (const std::float32_t intersectionX_Position = pointsOfTargetShape[previousPoint].X + (xDistanceFromLinePoints *
+        if (const float intersectionX_Position = pointsOfTargetShape[previousPoint].X + (xDistanceFromLinePoints *
                 targetPathProgress);
             targetPoint.X < intersectionX_Position) {
             pointInsideShape = !pointInsideShape;

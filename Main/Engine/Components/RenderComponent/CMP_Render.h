@@ -19,17 +19,25 @@ namespace LDDrift
 {
     class CMP_Render
     {
+    public:
+        struct RenderData
+        {
+            std::uint64_t Id;
+            std::pmr::vector<float> VERTICES;
+        };
     private:
+        std::uint64_t ID_ACTOR;
         std::pmr::vector<float> vertices;
         float ColorMultiplierOnRenderColorActor = 1.0f;
 
     public:
         CMP_Render();
         ~CMP_Render();
+        void SetID(const std::uint64_t& ActorID);
         void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f); // This function is called first.
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& points); // Second stage of this function
         void SetColors(const VecCol& color); // Step three of this is a function
-        [[nodiscard]] std::pmr::vector<float> GetRenderData() const noexcept;
+        [[nodiscard]] RenderData GetRenderData() const noexcept;
     };
 } // LDDrift
 

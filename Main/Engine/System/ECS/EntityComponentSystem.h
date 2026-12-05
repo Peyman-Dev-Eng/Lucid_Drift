@@ -15,18 +15,19 @@
 #include "Components/GeometryComponent/CMP_Geometry.h"
 #include <Components/ColliderComponent/CMP_Collider.h>
 #include <Components/TransComponent/CMP_Transform.h>
-#include <System/Core/Core.h>
 #include <utility>
 #include <cstdint>
 #include <exception>
+#include "Components/RenderComponent/CMP_Render.h"
+#include <Logger.h>
 
 namespace LDDrift
 {
-    class FoundComponentFailed final : std::runtime_error
+    class FoundEntityFailed final : public std::runtime_error
     {
     public:
-        explicit FoundComponentFailed(const char* message) : std::runtime_error(message) {}
-        ~FoundComponentFailed() override = default;
+        explicit FoundEntityFailed(const char* message) : std::runtime_error(message) {}
+        ~FoundEntityFailed() override = default;
     };
 
     class EntityComponentSystem
@@ -40,12 +41,23 @@ namespace LDDrift
             std::optional<std::uint32_t> ColliderComponentIndex;
             std::optional<std::uint32_t> TransformComponentIndex;
             std::optional<std::uint32_t> GeometryComponentIndex;
+            std::optional<std::uint32_t> RenderComponentIndex;
+        };
+
+    public:
+        struct ViewEntityComponents
+        {
+            std::optional<std::pmr::vector<LDDrift::CMP_Collider*>> Colliders = std::nullopt;
+            std::optional<std::pmr::vector<LDDrift::CMP_Transform*>> Transforms = std::nullopt;
+            std::optional<std::pmr::vector<LDDrift::CMP_Render*>> Renders = std::nullopt;
+            std::optional<std::pmr::vector<LDDrift::CMP_Geometry*>> Geometries = std::nullopt;
         };
 
     private:
         friend class CMP_Collider;
         friend class CMP_Transform;
         friend class CMP_Geometry;
+        friend class CMP_Render;
 
         std::pmr::vector<ComponentRegistry> entities;
 
@@ -53,18 +65,94 @@ namespace LDDrift
         std::pmr::vector<LDDrift::CMP_Collider> colliders;
         std::pmr::vector<LDDrift::CMP_Transform> transforms;
         std::pmr::vector<LDDrift::CMP_Geometry> geometries;
+        std::pmr::vector<LDDrift::CMP_Render> renders;
 
     private:
         [[nodiscard]] std::optional<std::uint32_t> FindEntity(const Entity& entity_code) const noexcept;
 
     public:
         EntityComponentSystem();
-        void AddEntity(const Entity& entity, const bool useCollider = false, const bool useTransform = false, const bool useGeometry = false);
+        void AddEntity(const Entity& entity, const bool useCollider = false, const bool useTransform = false,
+                       const bool useGeometry = false);
         bool RemoveEntity(const Entity& entity);
+        ViewEntityComponents View();
+
         template <typename ComponentType>
-        ComponentType* GetComponent(const Entity& entity) const noexcept;
+        ComponentType* GetComponent(const Entity& entity) {
+            if (const auto found = FindEntity(entity); found.has_value()) {
+                ComponentType* component = nullptr;
+                if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
+                    if (const auto colliderComponent = entities[found.value()].ColliderComponentIndex;
+                        colliderComponent.has_value()) {
+                        component = &colliders[colliderComponent.value()];
+                    }
+                } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
+                    if (const auto transformComponent = entities[found.value()].TransformComponentIndex;
+                        transformComponent.has_value()) {
+                        component = &transforms[transformComponent.value()];
+                    }
+                } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
+                    if (const auto geometryComponent = entities[found.value()].GeometryComponentIndex;
+                        geometryComponent.has_value()) {
+                        component = &geometries[geometryComponent.value()];
+                    }
+                } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Render>) {
+                    if (const auto renderComponent = entities[found.value()].RenderComponentIndex; renderComponent.
+                        has_value()) {
+                        component = &renders[renderComponent.value()];
+                    }
+                }
+                return component;
+            }
+            throw FoundEntityFailed(
+                (std::string("entity not found with this id: ") + std::to_string(entity)).c_str());
+        }
+
         template <typename ComponentType>
-        bool AddComponent(const Entity& entity) noexcept;
+        bool AddComponent(const Entity& entity) {
+            const auto found = FindEntity(entity);
+
+            if (!found.has_value()) { // check not found entity
+                return false;
+            }
+            if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
+                if (entities[found.value()].ColliderComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = colliders.size();
+                colliders.emplace_back();
+                entities[found.value()].ColliderComponentIndex = CreateComponentInIndex;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
+                if (entities[found.value()].TransformComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = transforms.size();
+                transforms.emplace_back();
+                entities[found.value()].TransformComponentIndex = CreateComponentInIndex;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
+                if (entities[found.value()].GeometryComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = geometries.size();
+                geometries.emplace_back();
+                entities[found.value()].GeometryComponentIndex = CreateComponentInIndex;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Render>) {
+                if (entities[found.value()].RenderComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = renders.size();
+                renders.emplace_back();
+                entities[found.value()].RenderComponentIndex = CreateComponentInIndex;
+                renders[CreateComponentInIndex].SetID(entity);
+            }
+            Logger::DebugLog("Engine", "ECS", LDDrift::Log("succeeded entity created: " + std::to_string(entity),
+                                                           LDDrift::LogType::AddComponentSucceeded));
+            return true;
+        }
+
+        void BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept;
+        [[nodiscard]] bool FoundEntity(const Entity& entity) const noexcept;
+        std::pmr::vector<CMP_Render*> GetRenderComponents() noexcept;
         ~EntityComponentSystem();
     };
 }

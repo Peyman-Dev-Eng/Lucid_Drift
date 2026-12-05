@@ -19,7 +19,7 @@
 #include <vector>
 #include <VecPos2D.h>
 #include <System/Window/Window.h>
-#include <Actors/Line/Line.h>
+
 
 namespace LDDrift
 {
@@ -35,20 +35,14 @@ namespace LDDrift
         static int heightScreen;
         static int halfWidthScreen;
         static int halfHeightScreen;
-        static std::pmr::vector<std::float32_t> TransformToNDC_Position(const std::pmr::vector<std::float32_t>&);
-        static std::pmr::vector<std::float32_t> TransformToGlobalPosition(const std::pmr::vector<std::float32_t>&);
-        static std::float32_t TransformToNDC_Position(std::float32_t pointPos, char posType);
-        static std::float32_t TransformToGlobalPosition(std::float32_t pointPos, char posType);
-        static std::pmr::vector<LDDrift::VecPos2D> TransformToNDC_Position(const LDDrift::Actors::Shape*);
-        static std::pmr::vector<LDDrift::VecPos2D> TransformToGlobalPosition(const LDDrift::Actors::Shape*);
+        static std::pmr::vector<float> TransformToNDC_Position(const std::pmr::vector<float>&);
+        static std::pmr::vector<float> TransformToGlobalPosition(const std::pmr::vector<float>&);
+        static float TransformToNDC_Position(float pointPos, char posType);
+        static float TransformToGlobalPosition(float pointPos, char posType);
         static LDDrift::VecPos2D TransformToNDC_Position(const LDDrift::VecPos2D&);
         static LDDrift::VecPos2D TransformToGlobalPosition(const LDDrift::VecPos2D&);
         static std::pmr::vector<LDDrift::VecPos2D> TransformToNDC_Position(const std::pmr::vector<LDDrift::VecPos2D>&);
         static std::pmr::vector<LDDrift::VecPos2D> TransformToGlobalPosition(const std::pmr::vector<LDDrift::VecPos2D>&);
-        static std::pmr::vector<LDDrift::Actors::Line::PNT> TransformToNDC_Position(
-            const std::pmr::vector<LDDrift::Actors::Line::PNT>&);
-        static std::pmr::vector<LDDrift::Actors::Line::PNT> TransformToGlobalPosition(
-            const std::pmr::vector<LDDrift::Actors::Line::PNT>&);
     };
 }
 

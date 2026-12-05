@@ -82,6 +82,8 @@ namespace LDDrift
         RemoveMemberDataFromClassSucceeded,
         ResultSearchComponentFailed,
         ResultSearchComponentSucceeded,
+        FoundEntityFailed,
+        FoundEntitySucceeded,
     };
 
     class Log final

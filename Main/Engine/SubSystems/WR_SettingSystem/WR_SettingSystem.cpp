@@ -10,10 +10,6 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "WR_SettingSystem.h"
-#include "Actors/Shapes/MainShape/Shape.h"
-#include "Actors/Shapes/Circle/CircleShape.h"
-#include "Actors/Shapes/Polygon/Polygon.h"
-#include "Actors/Line/Line.h"
 #include "System/Core/Core.h"
 
 LDDrift::UserProjectSetting::UserProjectSetting() = default;
@@ -21,7 +17,7 @@ LDDrift::UserProjectSetting::UserProjectSetting() = default;
 LDDrift::UserProjectSetting::~UserProjectSetting() = default;
 
 void LDDrift::UserProjectSetting::SetSettings(const LDDrift::Core* core) {
-    for (const auto& [NAME, SCENE] : core->sceneManager.scenes) {
+/*    for (const auto& [NAME, SCENE] : core->sceneManager.scenes) {
         Scenes.push_back({NAME, SCENE});
     }
 
@@ -29,7 +25,7 @@ void LDDrift::UserProjectSetting::SetSettings(const LDDrift::Core* core) {
         if (const std::string keyName = LDDrift::input::ConvertKeyEnumToString(key);
             keyName != NULL_STRING)
             key_targets.push_back(keyName);
-    }
+    }*/
 }
 
 LDDrift::WR_SettingSystem::WR_SettingSystem() : settingFolderName("ProjectSetting"), core(nullptr),
@@ -38,32 +34,32 @@ LDDrift::WR_SettingSystem::WR_SettingSystem() : settingFolderName("ProjectSettin
 LDDrift::WR_SettingSystem::~WR_SettingSystem() = default;
 
 void LDDrift::WR_SettingSystem::SetCore_PTR(LDDrift::Core* core_ptr) {
-    core = core_ptr;
+ //   core = core_ptr;
 }
 
 void LDDrift::WR_SettingSystem::SetProjectWatchTowerPTR(LDDrift::ProjectWatchTower* projectWatchTowerPTR) {
-    project_watch_tower = projectWatchTowerPTR;
+  //  project_watch_tower = projectWatchTowerPTR;
 }
 
 void LDDrift::WR_SettingSystem::CreateSettingFolder() {
-    const std::filesystem::path& buildFolderOfProject_path = project_watch_tower->GetBuildFolderPath();
+ /*   const std::filesystem::path& buildFolderOfProject_path = project_watch_tower->GetBuildFolderPath();
     settingFolderPath = std::filesystem::path(buildFolderOfProject_path / settingFolderName);
     settingFilename = "user_project_setting.json";
-    create_directory(settingFolderPath);
+    create_directory(settingFolderPath);*/
 }
 
-std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertPointsToFloat(const std::pmr::vector<LDDrift::VecPos2D>& points) {
-    std::pmr::vector<std::float32_t> result;
+std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertPointsToFloat(const std::pmr::vector<LDDrift::VecPos2D>& points) {
+   /* std::pmr::vector<float> result;
     result.reserve(points.size() * 2);
     for (const LDDrift::VecPos2D& point : points) {
         result.push_back(point.X);
         result.push_back(point.Y);
     }
-    return result;
+    return result;*/
 }
 
-std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertPointColorsToFloat(const std::pmr::vector<LDDrift::VecCol>& colors) {
-    std::pmr::vector<std::float32_t> result;
+std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertPointColorsToFloat(const std::pmr::vector<LDDrift::VecCol>& colors) {
+ /*/   std::pmr::vector<float> result;
     result.reserve(colors.size() * 4);
     for (const LDDrift::VecCol& color : colors) {
         result.push_back(color.R);
@@ -71,11 +67,11 @@ std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertPointColorsTo
         result.push_back(color.B);
         result.push_back(color.A);
     }
-    return result;
+    return result;*/
 }
 
 std::string LDDrift::WR_SettingSystem::ConvertLineJoiningAlgorithmToString(const LDDrift::JoinLineType& jlt) {
-    if (jlt == LDDrift::JoinLineType::Miter) {
+  /*  if (jlt == LDDrift::JoinLineType::Miter) {
         return "Miter";
     } else if (jlt == LDDrift::JoinLineType::Round) {
         return "Round";
@@ -83,31 +79,31 @@ std::string LDDrift::WR_SettingSystem::ConvertLineJoiningAlgorithmToString(const
         return "Bevel";
     } else {
         return NULL_STRING;
-    }
+    }*/
 }
 
-std::pmr::vector<LDDrift::VecCol> LDDrift::WR_SettingSystem::ConvertFloatColorsToVectors(const std::pmr::vector<std::float32_t>& points) {
-    std::pmr::vector<LDDrift::VecCol> result;
+std::pmr::vector<LDDrift::VecCol> LDDrift::WR_SettingSystem::ConvertFloatColorsToVectors(const std::pmr::vector<float>& points) {
+ /*   std::pmr::vector<LDDrift::VecCol> result;
     result.reserve(points.size() / 4);
     const std::size_t size = points.size() / 4;
     for (std::size_t i = 0; i < size; ++i) {
         result.emplace_back(points[i * 4 + 0], points[i * 4 + 1], points[i * 4 + 2], points[i * 4 + 3]);
     }
-    return result;
+    return result;*/
 }
 
 LDDrift::JoinLineType LDDrift::WR_SettingSystem::ConvertStringToLineJoiningAlgorithm(const std::string& _st) {
-    if (_st == "Miter") {
+/*    if (_st == "Miter") {
         return LDDrift::JoinLineType::Miter;
     } else if (_st == "Round") {
         return LDDrift::JoinLineType::Round;
     } else if (_st == "Bevel") {
         return LDDrift::JoinLineType::Bevel;
     }
-    return LDDrift::JoinLineType::Null;
+    return LDDrift::JoinLineType::Null;*/
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVectors(const std::pmr::vector<std::float32_t>& points) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVectors(const std::pmr::vector<float>& points) {
     std::pmr::vector<LDDrift::VecPos2D> result;
     const std::size_t size = points.size() / 2;
     result.reserve(size);
@@ -117,16 +113,16 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::WR_SettingSystem::ConvertFloatsToVe
     return result;
 }
 
-std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::Convert_Point_ToVector(const LDDrift::VecPos2D& point) {
-    return std::pmr::vector<std::float32_t>{point.X, point.Y};
+std::pmr::vector<float> LDDrift::WR_SettingSystem::Convert_Point_ToVector(const LDDrift::VecPos2D& point) {
+    return std::pmr::vector<float>{point.X, point.Y};
 }
 
-LDDrift::VecPos2D LDDrift::WR_SettingSystem::Convert_Vector_To_Point(const std::pmr::vector<std::float32_t>& vector) {
+LDDrift::VecPos2D LDDrift::WR_SettingSystem::Convert_Vector_To_Point(const std::pmr::vector<float>& vector) {
     return LDDrift::VecPos2D{vector[0], vector[1]};
 }
 
-std::pmr::vector<std::float32_t> LDDrift::WR_SettingSystem::ConvertColorToVector(const LDDrift::VecCol& color) {
-    return std::pmr::vector<std::float32_t>{color.R, color.G, color.B, color.A};
+std::pmr::vector<float> LDDrift::WR_SettingSystem::ConvertColorToVector(const LDDrift::VecCol& color) {
+    return std::pmr::vector<float>{color.R, color.G, color.B, color.A};
 }
 
 
@@ -135,7 +131,7 @@ void LDDrift::WR_SettingSystem::saveKeyTargetsOfKeyboard(json& j) const {
 }
 
 void LDDrift::WR_SettingSystem::saveScenes(json& j) const {
-    for (const auto& [fst, snd] : core->userProjectSetting.Scenes) {
+/*    for (const auto& [fst, snd] : core->userProjectSetting.Scenes) {
         for (const auto& circle : snd->circleShapes) {
             j[fst][ACTOR][CIRCLE][circle.circleName]["radius"] = circle.circle->GetRadius();
             j[fst][ACTOR][CIRCLE][circle.circleName]["speed"] = circle.circle->GetSpeed();
@@ -144,7 +140,7 @@ void LDDrift::WR_SettingSystem::saveScenes(json& j) const {
             j[fst][ACTOR][CIRCLE][circle.circleName]["thickness"] = circle.circle->GetThickness();
 
         }
-    }
+    }*/
 }
 
 void LDDrift::WR_SettingSystem::WriteSettingsOfUserProject() const {
@@ -167,7 +163,7 @@ int LDDrift::WR_SettingSystem::Convert_JLT_ToInteger(const LDDrift::JoinLineType
 }
 
 void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
-    if (std::ifstream input((settingFolderPath / settingFilename).string(), std::ios::in);
+ /*   if (std::ifstream input((settingFolderPath / settingFilename).string(), std::ios::in);
         input.fail() == false) {
         json main_json;
         input.seekg(std::ios::beg);
@@ -189,7 +185,7 @@ void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
             const int speed = value["speed"];
             const LDDrift::VecPos2D pos = Convert_Vector_To_Point(value["center_pos"]);
             const LDDrift::VecCol col = ConvertFloatColorsToVectors(value["color"])[0];
-            const std::float32_t thick = value["thickness"];
+            const float thick = value["thickness"];
             // end
             core->sceneManager.GetCurrentScene()->CreateCircleShape(name, pointCount, radius, speed, pos, col,
                                                                     thick == 0 ? -1 : thick);
@@ -217,7 +213,7 @@ void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
             const std::string& name = polygon.key();
             const json& value = polygon.value();
             const int pointCount = value["point_count"];
-            const std::float32_t thick = value["thickness"];
+            const float thick = value["thickness"];
             const std::pmr::vector<int> points = value["point_positions"];
             const std::pmr::vector<LDDrift::VecCol> colors =
                 ConvertFloatColorsToVectors(value["point_colors"]);
@@ -232,5 +228,5 @@ void LDDrift::WR_SettingSystem::ReadSettingsOfUserProject() const {
         for (const std::string& key : key_targets) {
             LDDrift::input::Keyboard::SetKeyTarget(key);
         }
-    }
+    }*/
 }

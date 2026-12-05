@@ -15,7 +15,7 @@
 
 LDDrift::VecCol::VecCol() = default;
 
-LDDrift::VecCol::VecCol(const std::float32_t red, const std::float32_t green, const std::float32_t blue, const std::float32_t alpha) {
+LDDrift::VecCol::VecCol(const float red, const float green, const float blue, const float alpha) {
     SetColor(red, green, blue, alpha);
 }
 
@@ -75,14 +75,14 @@ void LDDrift::VecCol::Purple() {
     A = 1.0f;
 }
 
-void LDDrift::VecCol::SetColor(const std::float32_t& red, const std::float32_t& green, const std::float32_t& blue, const std::float32_t& alpha) {
+void LDDrift::VecCol::SetColor(const float& red, const float& green, const float& blue, const float& alpha) {
     R = std::clamp(static_cast<float>(red), 0.0f, 1.0f);
     G = std::clamp(static_cast<float>(green), 0.0f, 1.0f);
     B = std::clamp(static_cast<float>(blue), 0.0f, 1.0f);
     A = std::clamp(static_cast<float>(alpha), 0.0f, 1.0f);
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator-(const std::float32_t& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator-(const float& color) const {
     return VecCol{
         std::clamp(static_cast<float>(R - color), 0.0f, 1.0f),
         std::clamp(static_cast<float>(G - color), 0.0f, 1.0f),
@@ -91,7 +91,7 @@ LDDrift::VecCol LDDrift::VecCol::operator-(const std::float32_t& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator+(const std::float32_t& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator+(const float& color) const {
     return VecCol{
         std::clamp(static_cast<float>(R + color), 0.0f, 1.0f),
         std::clamp(static_cast<float>(G + color), 0.0f, 1.0f),
@@ -100,7 +100,7 @@ LDDrift::VecCol LDDrift::VecCol::operator+(const std::float32_t& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator*(const std::float32_t& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator*(const float& color) const {
     return VecCol{
         std::clamp(static_cast<float>(R * color), 0.0f, 1.0f),
         std::clamp(static_cast<float>(G * color), 0.0f, 1.0f),
@@ -109,11 +109,11 @@ LDDrift::VecCol LDDrift::VecCol::operator*(const std::float32_t& color) const {
     };
 }
 
-LDDrift::VecCol LDDrift::VecCol::operator/(const std::float32_t& color) const {
+LDDrift::VecCol LDDrift::VecCol::operator/(const float& color) const {
     return VecCol{R / color, G / color, B / color, A / color};
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator-=(const std::float32_t& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator-=(const float& color) {
     this->R = std::clamp(static_cast<float>(R - color), 0.0f, 1.0f);
     this->G = std::clamp(static_cast<float>(G - color), 0.0f, 1.0f);
     this->B = std::clamp(static_cast<float>(B - color), 0.0f, 1.0f);
@@ -121,7 +121,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator-=(const std::float32_t& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator+=(const std::float32_t& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator+=(const float& color) {
     this->R = std::clamp(static_cast<float>(R + color), 0.0f, 1.0f);
     this->G = std::clamp(static_cast<float>(G + color), 0.0f, 1.0f);
     this->B = std::clamp(static_cast<float>(B + color), 0.0f, 1.0f);
@@ -129,7 +129,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator+=(const std::float32_t& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator*=(const std::float32_t& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator*=(const float& color) {
     this->R = std::clamp(static_cast<float>(R * color), 0.0f, 1.0f);
     this->G = std::clamp(static_cast<float>(G * color), 0.0f, 1.0f);
     this->B = std::clamp(static_cast<float>(B * color), 0.0f, 1.0f);
@@ -137,7 +137,7 @@ LDDrift::VecCol& LDDrift::VecCol::operator*=(const std::float32_t& color) {
     return *this;
 }
 
-LDDrift::VecCol& LDDrift::VecCol::operator/=(const std::float32_t& color) {
+LDDrift::VecCol& LDDrift::VecCol::operator/=(const float& color) {
     this->R = std::clamp(static_cast<float>(R / color), 0.0f, 1.0f);
     this->G = std::clamp(static_cast<float>(G / color), 0.0f, 1.0f);
     this->B = std::clamp(static_cast<float>(B / color), 0.0f, 1.0f);

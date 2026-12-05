@@ -211,6 +211,7 @@ void LDDrift::Scene::UpdateEntityOfScene(const std::string& ActorName) {
         } else {
             points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
         }
+        rndComp->SetID(id.value());
         rndComp->SetPoints(points);
         rndComp->SetColors(geoComp->GetColors());
     } catch (const LDDrift::FoundEntityFailed& e) {

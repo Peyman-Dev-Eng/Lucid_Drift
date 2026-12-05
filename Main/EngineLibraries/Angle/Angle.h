@@ -37,12 +37,12 @@ namespace LDDrift
     {
     private:
     public:
-        std::float32_t angle{};
+        float angle{};
         Angle();
-        Angle(std::float32_t ANGLE);
-        [[nodiscard]] std::float32_t GetAngleRadians() const;
-        static std::float32_t GetAngleRadians(std::float32_t ANGLE);
-        Angle& operator= (std::float32_t ANGLE);
+        Angle(float ANGLE);
+        [[nodiscard]] float GetAngleRadians() const;
+        static float GetAngleRadians(float ANGLE);
+        Angle& operator= (float ANGLE);
         Angle& operator= (const Angle& angle);
         ~Angle();
     };

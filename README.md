@@ -163,7 +163,7 @@ Lucid_Drift/
 The current game-module workflow connects user-written C++ code to the engine through three lifecycle functions:
 
 - `BeginPlay()` — called when gameplay starts
-- `Tick(std::float32_t deltaTime)` — called during the game update loop
+- `Tick(float deltaTime)` — called during the game update loop
 - `EndPlay()` — called when gameplay ends
 
 ### Example
@@ -176,7 +176,7 @@ extern "C" void BeginPlay()
     // Initialize game-specific state.
 }
 
-extern "C" void Tick(std::float32_t deltaTime)
+extern "C" void Tick(float deltaTime)
 {
     // Update game logic using the elapsed frame time.
     (void)deltaTime;
@@ -194,7 +194,7 @@ extern "C" void EndPlay()
 |:--|:--|
 | Use the exact names `BeginPlay`, `Tick`, and `EndPlay` | The loader looks up these entry points by name. |
 | Keep `extern "C"` | Prevents C++ name mangling from changing the symbol names. |
-| Use the exact `Tick(std::float32_t)` signature | A different parameter type produces a different symbol/signature. |
+| Use the exact `Tick(float)` signature | A different parameter type produces a different symbol/signature. |
 | Build the game project as a shared library | The engine must be able to load the compiled module. |
 | Match the expected name and output directory | The loader must find the generated library. |
 
@@ -319,7 +319,7 @@ A complete physics engine, audio system, animation framework, asset pipeline, fu
 | A shape does not render correctly | Check the input points, generated vertices, triangulation output, thickness, and draw mode. |
 | Line joining looks wrong | Verify the active joining algorithm (bevel / round / miter) and the geometry of the corner. |
 | A game module builds but does not load | Check the exact shared-library filename, output directory, and exported entry-point names. |
-| A lifecycle function cannot be found | Confirm the function name, `extern "C"`, and exact `Tick(std::float32_t)` signature. |
+| A lifecycle function cannot be found | Confirm the function name, `extern "C"`, and exact `Tick(float)` signature. |
 | ImGui reports an unfinished frame | Trace the order of `NewFrame()`, `Render()`, and the backend drawing calls; do not add a second render call blindly. |
 | Project settings are not saved / loaded | Inspect the experimental read-write path in `WR_SettingSystem` and the user project setting files. |
 

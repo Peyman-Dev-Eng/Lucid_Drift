@@ -13,8 +13,6 @@
 #define LUCID_DRIFT_WR_SETTING_SYSTEM_H
 #include <ProjectWatchTower.h>
 #include <unordered_map>
-#include <Actors/Line/Line.h>
-#include <System/Scene/Scene.h>
 #include <nlohmann/json.hpp>
 
 #define ACTOR "actor"
@@ -34,6 +32,7 @@ namespace LDDrift
         class Line;
     }
     class Core;
+    class Scene;
 
     class UserProjectSetting final
     {
@@ -57,17 +56,17 @@ namespace LDDrift
         LDDrift::ProjectWatchTower* project_watch_tower;
 
     private:
-        static std::pmr::vector<std::float32_t> ConvertPointsToFloat(const std::pmr::vector<LDDrift::VecPos2D>& points);
-        static std::pmr::vector<std::float32_t> ConvertPointColorsToFloat(const std::pmr::vector<LDDrift::VecCol>& colors);
-        static std::pmr::vector<LDDrift::VecPos2D> ConvertFloatsToVectors(const std::pmr::vector<std::float32_t>& points);
-        static std::pmr::vector<LDDrift::VecCol> ConvertFloatColorsToVectors(const std::pmr::vector<std::float32_t>& points);
-        static std::pmr::vector<std::float32_t> Convert_Point_ToVector(const LDDrift::VecPos2D& point);
-        static LDDrift::VecPos2D Convert_Vector_To_Point(const std::pmr::vector<std::float32_t>& vector);
+        static std::pmr::vector<float> ConvertPointsToFloat(const std::pmr::vector<LDDrift::VecPos2D>& points);
+        static std::pmr::vector<float> ConvertPointColorsToFloat(const std::pmr::vector<LDDrift::VecCol>& colors);
+        static std::pmr::vector<LDDrift::VecPos2D> ConvertFloatsToVectors(const std::pmr::vector<float>& points);
+        static std::pmr::vector<LDDrift::VecCol> ConvertFloatColorsToVectors(const std::pmr::vector<float>& points);
+        static std::pmr::vector<float> Convert_Point_ToVector(const LDDrift::VecPos2D& point);
+        static LDDrift::VecPos2D Convert_Vector_To_Point(const std::pmr::vector<float>& vector);
         void saveKeyTargetsOfKeyboard(json& j) const;
         void saveScenes(json& j) const;
         static std::string ConvertLineJoiningAlgorithmToString(const LDDrift::JoinLineType& jlt);
         static LDDrift::JoinLineType ConvertStringToLineJoiningAlgorithm(const std::string& _st);
-        static std::pmr::vector<std::float32_t> ConvertColorToVector(const LDDrift::VecCol& color);
+        static std::pmr::vector<float> ConvertColorToVector(const LDDrift::VecCol& color);
         static int Convert_JLT_ToInteger(const LDDrift::JoinLineType& jlt);
 
     public:

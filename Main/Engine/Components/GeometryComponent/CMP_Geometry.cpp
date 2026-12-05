@@ -11,47 +11,47 @@
 
 #include "CMP_Geometry.h"
 
+#include "Except.h"
 #include "functions.h"
 #include "Logger.h"
 
 LDDrift::CMP_Geometry::CMP_Geometry() = default;
 
-LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) : pointCount(0) {
+LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) {
     geom.Vertices.resize(InputPoints.size());
     std::size_t index = 0;
     for (const auto& point : InputPoints) {
         geom.Vertices[index].x = point.X;
-        geom.Vertices[index++].y = point.Y;
-        geom.Vertices[index++].z = 0.0f;
-        geom.Vertices[index++].R = 0.0f;
-        geom.Vertices[index++].G = 0.0f;
-        geom.Vertices[index++].B = 0.0f;
-        geom.Vertices[index++].A = 1.0f;
+        geom.Vertices[index].y = point.Y;
+        geom.Vertices[index].z = 0.0f;
         ++index;
     }
+    geom.Color = {0, 0, 0, 1};
 }
 
 LDDrift::CMP_Geometry::~CMP_Geometry() = default;
 
 void LDDrift::CMP_Geometry::SetPointCount(const std::size_t& pointCount_) noexcept {
     GLB_assert(pointCount_ >= 3)
-    pointCount = pointCount_;
     const std::pmr::vector<GeomData::Vertex> copy = geom.Vertices;
-    if (copy.empty()) return;
+    if (copy.empty()) {
+        geom.Vertices.resize(pointCount_);
+        return;
+    }
     geom.Reset();
-    geom.Vertices.resize(pointCount);
-    if (const bool pointCountOuOfRangeCopyVectorVariable = pointCount > copy.size();
+    geom.Vertices.resize(pointCount_);
+    if (const bool pointCountOuOfRangeCopyVectorVariable = pointCount_ > copy.size();
         pointCountOuOfRangeCopyVectorVariable) {
         const std::size_t copySize = copy.size();
         std::size_t VT = 0;
         for (; VT < copySize; ++VT) {
             geom.Vertices[VT] = copy[VT];
         }
-        for (std::size_t VT2 = VT; VT2 < pointCount; ++VT2) {
-            geom.Vertices[VT2] = {.x = 0, .y = 0, .z = 0, .R = 0, .G = 0, .B = 0, .A = 1};
+        for (std::size_t VT2 = VT; VT2 < pointCount_; ++VT2) {
+            geom.Vertices[VT2] = {.x = 0, .y = 0, .z = 0};
         }
     } else {
-        for (std::size_t VT = 0; VT < pointCount; ++VT) {
+        for (std::size_t VT = 0; VT < pointCount_; ++VT) {
             geom.Vertices[VT] = copy[VT];
         }
     }
@@ -90,17 +90,17 @@ void LDDrift::CMP_Geometry::RemoveAllPoints() {
     geom.Reset();
 }
 
-void LDDrift::CMP_Geometry::EnableThickness(const std::float32_t& InputThickness) {
-    GLB_assert(InputThickness >= std::numeric_limits<std::float32_t>::epsilon())
-    thickness = InputThickness;
+void LDDrift::CMP_Geometry::EnableThickness(const float& InputThickness) {
+    GLB_assert(InputThickness >= std::numeric_limits<float>::epsilon())
+    geom.Thickness = InputThickness;
 }
 
 void LDDrift::CMP_Geometry::DisableThickness() noexcept {
-    thickness = -1;
+    geom.Thickness = -1;
 }
 
 bool LDDrift::CMP_Geometry::IsEnableThickness() const noexcept {
-    return thickness != -1;
+    return geom.Thickness != -1;
 }
 
 bool LDDrift::CMP_Geometry::IsConvexGeometry() const {
@@ -109,13 +109,13 @@ bool LDDrift::CMP_Geometry::IsConvexGeometry() const {
     }
     bool positive = false;
     bool negative = false;
-    using eps = std::numeric_limits<std::float32_t>;
-    const std::uint32_t PointCount = geom.Vertices.size();
+    using eps = std::numeric_limits<float>;
+    const auto PointCount = geom.Vertices.size(); // size_t -> type of variable
     for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
         const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
         const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
 
-        const std::float32_t cross = LDDrift::func::CrossProduct(
+        const float cross = LDDrift::func::CrossProduct(
             LDDrift::VecPos2D{geom.Vertices[previousPoint].x, geom.Vertices[previousPoint].y},
             LDDrift::VecPos2D{geom.Vertices[currentPoint].x, geom.Vertices[currentPoint].y},
             LDDrift::VecPos2D{geom.Vertices[nextPoint].x, geom.Vertices[nextPoint].y});
@@ -138,13 +138,13 @@ bool LDDrift::CMP_Geometry::IsConcaveGeometry() const {
     }
     bool positive = false;
     bool negative = false;
-    const std::uint32_t PointCount = geom.Vertices.size();
-    using eps = std::numeric_limits<std::float32_t>;
+    const auto PointCount = geom.Vertices.size(); // size_t -> type of variable
+    using eps = std::numeric_limits<float>;
     for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
         const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
         const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
 
-        const std::float32_t cross = LDDrift::func::CrossProduct(
+        const float cross = LDDrift::func::CrossProduct(
             LDDrift::VecPos2D{geom.Vertices[previousPoint].x, geom.Vertices[previousPoint].y},
             LDDrift::VecPos2D{geom.Vertices[currentPoint].x, geom.Vertices[currentPoint].y},
             LDDrift::VecPos2D{geom.Vertices[nextPoint].x, geom.Vertices[nextPoint].y});
@@ -166,12 +166,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::CMP_Geometry::GetPoints() const noe
 }
 
 void LDDrift::CMP_Geometry::SetFillColor(const LDDrift::VecCol& FillColor) {
-    for (GeomData::Vertex& vtx : geom.Vertices) {
-        vtx.R = FillColor.R;
-        vtx.G = FillColor.G;
-        vtx.B = FillColor.B;
-        vtx.A = FillColor.A;
-    }
+    geom.Color = FillColor;
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::CMP_Geometry::MakeVectorOnlyWithPositionData() const noexcept {
@@ -182,19 +177,34 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::CMP_Geometry::MakeVectorOnlyWithPos
     return result;
 }
 
-void LDDrift::CMP_Geometry::SetColor(const std::size_t index, const LDDrift::VecCol& Color) {
-    OOR_assert(index, 0, geom.Vertices.size() - 1)
-    geom.Vertices[index].R = Color.R;
-    geom.Vertices[index].G = Color.G;
-    geom.Vertices[index].B = Color.B;
-    geom.Vertices[index].A = Color.A;
-}
-
-std::float32_t LDDrift::CMP_Geometry::GetThickness() const noexcept {
-    return thickness;
+float LDDrift::CMP_Geometry::GetThickness() const noexcept {
+    return geom.Thickness;
 }
 
 LDDrift::VecPos2D LDDrift::CMP_Geometry::GetPoint(const std::size_t& index) const noexcept {
     OOR_assert(index, 0, geom.Vertices.size() - 1)
     return LDDrift::VecPos2D{geom.Vertices[index].x, geom.Vertices[index].y};
+}
+
+void LDDrift::CMP_Geometry::EnableJoinLineAlgorithm(const JoinLineType& InputJoinLineType) {
+    geom.JoinLineAlgorithm = InputJoinLineType;
+}
+
+void LDDrift::CMP_Geometry::DisableJoinLineAlgorithm() noexcept {
+    geom.JoinLineAlgorithm = std::nullopt;
+}
+
+bool LDDrift::CMP_Geometry::IsEnableJoinLineAlgorithm() const noexcept {
+    return geom.JoinLineAlgorithm != std::nullopt;
+}
+
+LDDrift::JoinLineType LDDrift::CMP_Geometry::GetJoinLineAlgorithm() const {
+    if (IsEnableJoinLineAlgorithm() == false) {
+        throw LDDrift::Except("Engine", "Geometry Component", "not found join line algorithm for geometry");
+    }
+    return geom.JoinLineAlgorithm.value();
+}
+
+LDDrift::VecCol LDDrift::CMP_Geometry::GetColors() const noexcept {
+    return geom.Color;
 }

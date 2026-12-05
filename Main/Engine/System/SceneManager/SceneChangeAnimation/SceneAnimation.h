@@ -13,11 +13,9 @@
 #define LUCID_DRIFT_SCENE_ANIMATION_H
 #include <optional>
 #include <chrono>
-#include <Actors/Shapes/Circle/CircleShape.h>
-#include <Actors/Shapes/Polygon/Polygon.h>
 #include <VecCol.h>
 #include <VecPos2D.h>
-#define ANIMATION_IN_DEFAULT_MODE 0
+#define ANIMATION_IN_DEFAULT_MODE (-1)
 
 namespace
 {
@@ -68,7 +66,7 @@ namespace LDDrift
             bool canFree;
             bool nowPlaying; // Indicates whether the animation is currently playing
             double animationProcess; // Current animation progress (normalized between 0.0 and 1.0)
-            std::float32_t duration; // Total animation duration
+            float duration; // Total animation duration
             chs::time_point startAnimationTime; // Animation start time
             double elapsedTime; // Time elapsed since the animation started
         };
@@ -85,8 +83,8 @@ namespace LDDrift
         static double CalculateAnimationProcess(const chs::time_point& startTime, const double& Duration);
 
     private:
-        const std::float32_t SmoothAnimationDurationTime = 3;
-        const std::float32_t SuddenlyAnimationDurationTime = 0.1;
+        const float SmoothAnimationDurationTime = 3;
+        const float SuddenlyAnimationDurationTime = 0.1;
 
         std::optional<ChangeSceneMode> changeSceneMode;
 
@@ -95,9 +93,9 @@ namespace LDDrift
         ~SceneAnimation();
         [[nodiscard]] double GetAnimationProcess() const;
         // smooth algorithm functions
-        void SmoothAlgorithm(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
+        void SmoothAnimation(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
         // suddenly algorithm functions
-        void SuddenlyAlgorithm(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
+        void SuddenlyAnimation(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
     };
 }
 

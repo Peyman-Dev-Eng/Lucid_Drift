@@ -41,8 +41,6 @@ namespace LDDrift
 
     class Main_GraphicalWindow : private DefaultWindowsData
     {
-    private:
-        LDDrift::Core* core = nullptr;
 
     public:
         Main_GraphicalWindow();
@@ -50,7 +48,6 @@ namespace LDDrift
         [[nodiscard]] const LDDrift::VecPos2D& GetPosition() const;
         [[nodiscard]] const LDDrift::VecPos2D& GetSize() const;
         void Initialize();
-        void SetCorePTR(LDDrift::Core* core_ptr);
         void Resize();
         void Render() const;
     };
@@ -58,7 +55,6 @@ namespace LDDrift
     class ProjectWatchTower_GraphicalWindow final : private DefaultWindowsData
     {
     private:
-        LDDrift::Core* core = nullptr;
         char FileBufferName[256]{};
         char openFileBuffer[256]{};
 
@@ -68,7 +64,6 @@ namespace LDDrift
         [[nodiscard]] const LDDrift::VecPos2D& GetPosition() const;
         [[nodiscard]] const LDDrift::VecPos2D& GetSize() const;
         void Initialize();
-        void SetCorePTR(LDDrift::Core* core_ptr);
         void Resize();
         void Render();
     };
@@ -82,7 +77,6 @@ namespace LDDrift
             ImVec4 color;
         };
     private:
-        LDDrift::Core* core = nullptr;
         std::pmr::vector<Text> texts;
         std::string lastInputTextForSetTextFunction;
     private:
@@ -94,7 +88,6 @@ namespace LDDrift
         [[nodiscard]] const LDDrift::VecPos2D& GetPosition() const;
         [[nodiscard]] const LDDrift::VecPos2D& GetSize() const;
         void Initialize();
-        void SetCorePTR(LDDrift::Core* core_ptr);
         void SetText(const std::string& text);
         void Resize();
         void Render() const;

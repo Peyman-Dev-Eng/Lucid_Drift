@@ -21,9 +21,6 @@
 // engine files include
 #include <WR_SettingSystem.h>
 #include "API/EngineAPI.h"
-#include <Actors/Line/Line.h>
-#include <Actors/Shapes/Circle/CircleShape.h>
-#include <Actors/Shapes/Polygon/Polygon.h>
 #include <CodePathfinder.h>
 #include <GUI.h>
 #include <Renderer/ShapeRender/ShapeRender.h>
@@ -40,12 +37,11 @@
 #include <Renderer/TextureRender/TextureRender.h>
 #include <streambuf>
 #include <System/SceneManager/MainSceneManager/SceneManager.h>
-
+#include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
 #include "SubSystems/ID_Generator/IDGenerator.h"
 
 namespace LDDrift
 {
-    inline LDDrift::Core* CORE_PTR = nullptr;
     class Core final
     {
     private:
@@ -76,6 +72,7 @@ namespace LDDrift
         LDDrift::MainRenderer mainRenderer;
         LDDrift::SceneManager sceneManager;
         LDDrift::IDGenerator idGenerator;
+        LDDrift::SceneAnimation sceneAnimation;
 
         // functions
         explicit Core();
@@ -84,6 +81,7 @@ namespace LDDrift
         void End() const;
         ~Core();
     }; // class Core
+    inline LDDrift::Core* CORE_PTR = nullptr;
 } // namespace LDDrift
 
 #endif

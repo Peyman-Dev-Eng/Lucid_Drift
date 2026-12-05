@@ -65,7 +65,7 @@ namespace LDDrift
         ~TextureRender();
         void ReloadFromTextures();
         void DeleteTextures();
-        void SetColorMultiplier(std::float32_t colorMultiplier) const;
+        void SetColorMultiplier(float colorMultiplier) const;
         void SetCorePTR(LDDrift::Core* core_ptr);
         void Initialize();
         void RemoveTexture(const LDDrift::Actors::Texture* texture);

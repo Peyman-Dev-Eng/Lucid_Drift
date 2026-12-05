@@ -27,10 +27,7 @@ void LDDrift::Core::InitCore() {
     window.SetFillScreenColor({0, 0, 0, 1});
     camera.InitializeCameraSystem(this);
     // shape render system initialization
-    shape_render.SetCorePTR(this);
     shape_render.Initialize();
-    shape_render.SetWidthScreen(window.GetWidth());
-    shape_render.SetHeightScreen(window.GetHeight());
     window.SetRendererPTR(&shape_render);
     // gui system initialization
     gui.Initialize(window.GetWindow());
@@ -52,9 +49,6 @@ void LDDrift::Core::InitCore() {
     gui.SetCompilePTR(&compile);
     compile.init(&projectWatchTower);
     // scene manager system initialization
-    sceneManager.SetCorePTR(this);
-    sceneManager.SetShapeRenderPTR(&shape_render);
-    sceneManager.SetTextureRendererPTR(&textureRender);
     sceneManager.Initialize();
     codePathfinder.initializeCodePathfinder();
     //Write_Read_UserProjectSetting.SetCore_PTR(this);

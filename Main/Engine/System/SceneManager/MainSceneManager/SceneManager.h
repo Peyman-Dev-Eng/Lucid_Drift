@@ -8,18 +8,29 @@
 // This software is distributed without any warranty.
 // See the LICENSE file for the full license text.
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
-
 #ifndef LUCID_DRIFT_SCENE_MANAGER_H
 #define LUCID_DRIFT_SCENE_MANAGER_H
-#include <System/Scene/Scene.h>
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
 #include <string>
 #include <vector>
-
-#include "WR_SettingSystem.h"
+#include <System/Scene/Scene.h>
 
 namespace LDDrift
 {
+    class ShouldBeResetRenderGPUData final : public std::runtime_error
+    {
+    public:
+        explicit ShouldBeResetRenderGPUData(const std::string& msg) : std::runtime_error(msg) {};
+        ~ShouldBeResetRenderGPUData() override = default;
+    };
+
+    class ShouldBeUpdateRenderGPUData final : public std::runtime_error
+    {
+    public:
+        explicit ShouldBeUpdateRenderGPUData(const std::string& msg) : std::runtime_error(msg) {};
+        ~ShouldBeUpdateRenderGPUData() override = default;
+    };
+
     class UserProjectSetting;
     class Scene;
 
@@ -36,12 +47,6 @@ namespace LDDrift
         std::string currentSceneName{};
         std::size_t indexOfScene;
 
-    private: // global variables
-        LDDrift::Core* core_ptr;
-        LDDrift::ShapeRender* shapeRender_ptr;
-        LDDrift::TextureRender* textureRender_ptr;
-        LDDrift::SceneAnimation sceneAnimation;
-
     public:
         struct SCENE_DATA
         {
@@ -50,7 +55,6 @@ namespace LDDrift
         };
 
     private:
-        friend void LDDrift::UserProjectSetting::SetSettings(const LDDrift::Core* _core_ptr);
         std::pmr::vector<SCENE_DATA> scenes;
 
     public:
@@ -58,15 +62,12 @@ namespace LDDrift
         ~SceneManager();
         void Initialize();
         [[nodiscard]] LDDrift::Scene* GetCurrentScene() const;
-        void SetCorePTR(LDDrift::Core* _core_ptr);
-        void SetTextureRendererPTR(LDDrift::TextureRender* texture_render_ptr);
-        void SetShapeRenderPTR(LDDrift::ShapeRender* shape_render_ptr);
         [[nodiscard]] bool FindScene(const std::string& name) const;
         void CreateNewScene(const std::string& name);
         void DeleteScene(const std::string& name);
         void ChangeScene(const std::string& name);
         bool ChangeScene(const LDDrift::ChangeSceneMode& mode);
-        [[nodiscard]] bool HasPlayingAnimation() const;
+        [[nodiscard]] static bool HasPlayingAnimation();
         LDDrift::Scene* GetDefaultScene();
         [[nodiscard]] std::string GetCurrentSceneName() const;
     };

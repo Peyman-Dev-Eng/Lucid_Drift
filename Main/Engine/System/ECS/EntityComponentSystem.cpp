@@ -10,6 +10,7 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "EntityComponentSystem.h"
+#include <System/Core/Core.h>
 
 LDDrift::EntityComponentSystem::EntityComponentSystem() = default;
 
@@ -17,11 +18,12 @@ LDDrift::EntityComponentSystem::~EntityComponentSystem() = default;
 
 void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool useCollider,
                                                const bool useTransform, const bool useGeometry) {
+    if (FoundEntity(entity)) return;
     ComponentRegistry newComponentRegistry{
         .entity = entity, .ColliderComponentIndex = std::nullopt, .TransformComponentIndex = std::nullopt
     };
     if (useCollider) {
-        colliders.emplace_back(this);
+        colliders.emplace_back();
         newComponentRegistry.ColliderComponentIndex = colliders.size() - 1;
     }
     if (useTransform) {
@@ -88,61 +90,83 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
     return false;
 }
 
-template <typename ComponentType>
-ComponentType* LDDrift::EntityComponentSystem::GetComponent(const Entity& entity) const noexcept {
-    if (const auto found = FindEntity(entity); found.has_value()) {
-        ComponentType* component = nullptr;
-        if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
-            if (const auto colliderComponent = entities[found.value()].ColliderComponentIndex;
-                colliderComponent.has_value()) {
-                component = colliders[colliderComponent.value()];
-            }
-        } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
-            if (const auto transformComponent = entities[found.value()].TransformComponentIndex;
-                transformComponent.has_value()) {
-                component = transforms[transformComponent.value()];
-            }
-        } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
-            if (const auto geometryComponent = entities[found.value()].GeometryComponentIndex;
-                geometryComponent.has_value()) {
-                component = geometries[geometryComponent.value()];
-            }
-        }
-        return component;
+LDDrift::EntityComponentSystem::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
+    std::pmr::vector<CMP_Render*> RENDER_COMPONENTS;
+    RENDER_COMPONENTS.reserve(renders.size());
+    for (auto& render_cmp : renders) {
+        RENDER_COMPONENTS.push_back(&render_cmp);
     }
-    throw FoundComponentFailed((std::string("entity not found with this id: ") + std::to_string(entity)).c_str());
+    std::pmr::vector<CMP_Geometry*> GEOMETRY_COMPONENTS;
+    GEOMETRY_COMPONENTS.reserve(geometries.size());
+    for (auto& geometry_cmp : geometries) {
+        GEOMETRY_COMPONENTS.push_back(&geometry_cmp);
+    }
+    std::pmr::vector<CMP_Transform*> TRANSFORM_COMPONENTS;
+    TRANSFORM_COMPONENTS.reserve(transforms.size());
+    for (auto& transform_cmp : transforms) {
+        TRANSFORM_COMPONENTS.push_back(&transform_cmp);
+    }
+    std::pmr::vector<CMP_Collider*> COLLIDER_COMPONENTS;
+    COLLIDER_COMPONENTS.reserve(colliders.size());
+    for (auto& collider_cmp : colliders) {
+        COLLIDER_COMPONENTS.push_back(&collider_cmp);
+    }
+    ViewEntityComponents view{
+        .Colliders = std::move(COLLIDER_COMPONENTS), .Transforms = std::move(TRANSFORM_COMPONENTS),
+        .Renders = std::move(RENDER_COMPONENTS), .Geometries = std::move(GEOMETRY_COMPONENTS)
+    };
+    return view;
 }
 
-template <typename ComponentType>
-bool LDDrift::EntityComponentSystem::AddComponent(const Entity& entity) noexcept {
-    const auto found = FindEntity(entity);
+std::pmr::vector<LDDrift::CMP_Render*> LDDrift::EntityComponentSystem::GetRenderComponents() noexcept {
+    std::pmr::vector<CMP_Render*> render_components;
+    for (CMP_Render& render_cmp : renders) {
+        render_components.push_back(&render_cmp);
+    }
+    return render_components;
+}
 
-    if (!found.has_value()) { // check not found entity
-        return false;
+void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept {
+    for (const auto& entity : entities) {
+        if (entity.GeometryComponentIndex.has_value() == false) {
+            continue;
+        }
+        if (entity.RenderComponentIndex.has_value() == false) {
+            continue;
+        }
+
+        const std::uint32_t GeometryComponentIndex = entity.GeometryComponentIndex.value();
+        const std::uint32_t RenderComponentIndex = entity.RenderComponentIndex.value();
+
+        auto points = geometries[GeometryComponentIndex].GetPoints();
+        if (entity.TransformComponentIndex.has_value()) {
+            points = transforms[entity.TransformComponentIndex.value()].Calculate(points);
+        }
+        if (geometries[GeometryComponentIndex].IsEnableThickness() &&
+            geometries[GeometryComponentIndex].IsEnableJoinLineAlgorithm()) {
+            if (const auto alg = geometries[GeometryComponentIndex].GetJoinLineAlgorithm();
+                alg == LDDrift::JoinLineType::Bevel) {
+                points = LDDrift::Triangulation_S::BevelTriangulation(geometries[GeometryComponentIndex]);
+            } else if (alg == LDDrift::JoinLineType::Miter) {
+                points = LDDrift::Triangulation_S::MiterTriangulation(geometries[GeometryComponentIndex]);
+            } else if (alg == LDDrift::JoinLineType::Round) {
+                points = LDDrift::Triangulation_S::RoundTriangulation(geometries[GeometryComponentIndex]);
+            }
+        } else {
+            points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
+        }
+        renders[RenderComponentIndex].SetID(entity.entity);
+        renders[RenderComponentIndex].SetColorMultiplierOnRenderColorActor(ColorMultiplier_OnActorColors);
+        renders[RenderComponentIndex].SetPoints(points);
+        renders[RenderComponentIndex].SetColors(geometries[GeometryComponentIndex].GetColors());
     }
-    if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
-        if (entities[found.value()].ColliderComponentIndex.has_value()) {
-            return false;
+}
+
+bool LDDrift::EntityComponentSystem::FoundEntity(const Entity& entity) const noexcept {
+    for (const auto& Entity_ : entities) {
+        if (Entity_.entity == entity) {
+            return true;
         }
-        const std::uint32_t CreateComponentInIndex = colliders.size();
-        entities[found.value()].ColliderComponentIndex = CreateComponentInIndex;
-        colliders.emplace_back();
-    } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
-        if (entities[found.value()].TransformComponentIndex.has_value()) {
-            return false;
-        }
-        const std::uint32_t CreateComponentInIndex = transforms.size();
-        entities[found.value()].TransformComponentIndex = CreateComponentInIndex;
-        transforms.emplace_back();
-    } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
-        if (entities[found.value()].GeometryComponentIndex.has_value()) {
-            return false;
-        }
-        const std::uint32_t CreateComponentInIndex = geometries.size();
-        entities[found.value()].GeometryComponentIndex = CreateComponentInIndex;
-        geometries.emplace_back(this);
     }
-    Logger::DebugLog("Engine", "ECS", LDDrift::Log("succeeded entity created: " + std::to_string(entity),
-                                                   LDDrift::LogType::AddComponentSucceeded));
-    return true;
+    return false;
 }

@@ -18,17 +18,16 @@
 #include <Assertions.h>
 #include <string>
 #include <vector>
-#include <ProjectWatchTower.h>
 #include <optional>
 #include <VecPos2D.h>
 #include <imgui_internal.h>
-#include <Compile.h>
 #include <cstdio>
 #include <iterator>
 #include <GraphicalUserInterfaceWindowHandler.h>
+#include <thread>
 #include "TextEditor.h"
 #include <VecCol.h>
-#include "WR_SettingSystem.h"
+#define NULL_STRING "NULL_VALUE"
 #define PROJECT_WATCH_TOWER_WINDOW_NAME "Project Watch Tower"
 #define PROJECT_MANAGER_WINDOW_NAME "Project Manager"
 #define CONSOLE_WINDOW_NAME "Console"
@@ -43,14 +42,14 @@
 #define SEE_OBJECTS_WINDOW_NAME "See Objects"
 #define SEE_KEY_TARGETS_WINDOW_NAME "See Key Targets"
 #define TEXTURE_MANAGER_WINDOW_NAME "Texture Manager"
-#define Initializestd::float32_tVector LDDrift::init_std_vector
+#define InitializeVector LDDrift::init_std_vector
 #define SCENE_MANAGEMENT_WINDOW_NAME "scene manager"
 
 namespace LDDrift
 {
     class Core;
 
-    inline void init_std_vector(std::pmr::vector<std::float32_t>& vector, const std::size_t size) {
+    inline void init_std_vector(std::pmr::vector<float>& vector, const std::size_t size) {
         if (size * 4 == vector.size()) return;
         vector.clear();
         vector.assign(size * 4, 0);
@@ -115,9 +114,6 @@ namespace LDDrift
         static bool ValidChar(char c);
         void PopupCompletionLogic();
 
-    private:
-        Core* core = nullptr;
-
     public:
         static std::pmr::vector<std::string> ExtractTextFromString(const std::string& text);
 
@@ -136,16 +132,12 @@ namespace LDDrift
         LDDrift::Main_GraphicalWindow mainWindow;
         EditorWindowsData ImGuiEditorWindow;
         std::pmr::vector<DefaultWindowsData> defaultWindows;
-        LDDrift::ProjectWatchTower* ProjectWatchTower_PTR = nullptr;
-        LDDrift::Compile* CompilePTR = nullptr;
         bool runGame = false;
 
     public:
         explicit GUI();
         void UpdateWindow(const std::string& windowName);
         void Initialize(GLFWwindow* glfwWindow);
-        void SetProjectWatchTower_PTR(LDDrift::ProjectWatchTower* projectWatchTower);
-        void SetCompilePTR(LDDrift::Compile* compilePTR);
         void CreateNewWindow(const std::string& name, bool canMoveWindow, bool canResizeWindow,
                              const std::string& textPrintInWindow,
                              const VecPos2D& position, const VecPos2D& size,
@@ -155,7 +147,6 @@ namespace LDDrift
         void SetTextForWindow(const std::string& windowName, const std::string& text,
                               bool deletePreviousMessages = false);
         void RenameEditorWindow(const std::string& newWindowName);
-        void SetCorePTR(LDDrift::Core* corePTR);
         void OpenWindow(const std::string& name);
         void SetShowEditorWindow(bool show);
         [[nodiscard]] DefaultWindowsData GetWindow(const std::string& nameWindow) const;

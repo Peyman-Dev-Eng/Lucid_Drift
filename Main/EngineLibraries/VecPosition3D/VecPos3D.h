@@ -25,21 +25,21 @@ namespace LDDrift
     class VecPos3D
     {
     public:
-        std::float32_t Y{};
-        std::float32_t X{};
-        std::float32_t Z{};
+        float Y{};
+        float X{};
+        float Z{};
 
         explicit VecPos3D();
-        VecPos3D(std::float32_t x, std::float32_t y, std::float32_t z);
-        VecPos3D(std::initializer_list<std::float32_t> list);
+        VecPos3D(float x, float y, float z);
+        VecPos3D(std::initializer_list<float> list);
 
         static VecPos3D Normalize(const VecPos3D& vec);
 
         // Vector operations
-        static std::float32_t Dot(const VecPos3D& a, const VecPos3D& b);
+        static float Dot(const VecPos3D& a, const VecPos3D& b);
         static VecPos3D Cross(const VecPos3D& a, const VecPos3D& b);
 
-        static std::float32_t AngleBetween(
+        static float AngleBetween(
             const VecPos3D& origin,
             const VecPos3D& a,
             const VecPos3D& b
@@ -47,28 +47,28 @@ namespace LDDrift
 
         // Arithmetic operators
         VecPos3D operator-(const VecPos3D& vec) const;
-        VecPos3D operator-(const std::float32_t& value) const;
+        VecPos3D operator-(const float& value) const;
 
         VecPos3D operator+(const VecPos3D& vec) const;
-        VecPos3D operator+(const std::float32_t& value) const;
+        VecPos3D operator+(const float& value) const;
 
         VecPos3D& operator-=(const VecPos3D& vec);
-        VecPos3D& operator-=(const std::float32_t& value);
+        VecPos3D& operator-=(const float& value);
 
         VecPos3D& operator+=(const VecPos3D& vec);
-        VecPos3D& operator+=(const std::float32_t& value);
+        VecPos3D& operator+=(const float& value);
 
         VecPos3D operator*(const VecPos3D& vec) const;
-        VecPos3D operator*(const std::float32_t& value) const;
+        VecPos3D operator*(const float& value) const;
 
         VecPos3D operator/(const VecPos3D& vec) const;
-        VecPos3D operator/(const std::float32_t& value) const;
+        VecPos3D operator/(const float& value) const;
 
         VecPos3D& operator*=(const VecPos3D& vec);
-        VecPos3D& operator*=(const std::float32_t& value);
+        VecPos3D& operator*=(const float& value);
 
         VecPos3D& operator/=(const VecPos3D& vec);
-        VecPos3D& operator/=(const std::float32_t& value);
+        VecPos3D& operator/=(const float& value);
 
         // Comparison operators
         bool operator==(const VecPos3D& vec) const;
@@ -92,7 +92,7 @@ inline std::ostream& operator<<(
 
 // Scalar multiplication
 inline LDDrift::VecPos3D operator*(
-    const std::float32_t& value,
+    const float& value,
     const LDDrift::VecPos3D& vec)
 {
     return vec * value;

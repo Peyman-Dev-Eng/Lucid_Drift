@@ -11,7 +11,6 @@
 
 #include "SceneAnimation.h"
 #include <System/Scene/Scene.h>
-#include <Actors/Shapes/MainShape/Shape.h>
 #include <Actors/Texture/Texture.h>
 
 LDDrift::SceneAnimation::SceneAnimation() :
@@ -51,8 +50,6 @@ void LDDrift::SceneAnimation::freePlayAnimation(LDDrift::Scene* cs, LDDrift::Sce
     animation.elapsedTime = 0.0f;
     animation.canFree = false;
     changeSceneMode = std::nullopt;
-    cs->freeSavedData();
-    ns->freeSavedData();
 }
 
 bool LDDrift::SceneAnimation::checkDefaultSetting() const {
@@ -60,7 +57,7 @@ bool LDDrift::SceneAnimation::checkDefaultSetting() const {
         animation.startAnimationTime == chs::time_point::min() && animation.elapsedTime == 0.0f;
 }
 
-void LDDrift::SceneAnimation::SmoothAlgorithm(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene) {
+void LDDrift::SceneAnimation::SmoothAnimation(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene) {
     changeSceneMode = LDDrift::ChangeSceneMode::Smooth;
     initPlayAnimation(currentScene, nextScene);
     animation.elapsedTime = chd_double(chs::now() - animation.startAnimationTime).count();
@@ -73,15 +70,12 @@ void LDDrift::SceneAnimation::SmoothAlgorithm(LDDrift::Scene* currentScene, LDDr
         freePlayAnimation(currentScene, nextScene);
         throw EndAnimation();
     }
-    currentScene->ChangeColorShapesToBlack();
-    nextScene->ChangeColorShapesFromBlackToMainColor();
 }
 
-void LDDrift::SceneAnimation::SuddenlyAlgorithm(LDDrift::Scene* cs, LDDrift::Scene* ns) {
+void LDDrift::SceneAnimation::SuddenlyAnimation(LDDrift::Scene* cs, LDDrift::Scene* ns) {
     changeSceneMode = LDDrift::ChangeSceneMode::Suddenly;
+    animation.animationProcess = 0.0f;
     initPlayAnimation(cs, ns);
-    cs->ChangeColorShapesToBlack();
-    ns->ChangeColorShapesFromBlackToMainColor();
     animation.canFree = true;
     freePlayAnimation(cs, ns);
     throw EndAnimation();

@@ -315,7 +315,6 @@ LDDrift::GUI::GUI() = default;
 
 void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     GLB_assert(glfwWindow != nullptr)
-    ProjectWatchTower_PTR = nullptr;
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -349,6 +348,10 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     style.Colors[ImGuiCol_PopupBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
     style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
     style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+
+    projectWatchTowerWindow.Initialize();
+    mainWindow.Initialize();
+    consoleWindow.Initialize();
 }
 
 std::pmr::vector<std::string> LDDrift::GUI::ExtractTextFromString(const std::string& text) {
@@ -401,18 +404,6 @@ LDDrift::DefaultWindowsData LDDrift::GUI::GetWindow(const std::string& nameWindo
     };
 }
 
-
-void LDDrift::GUI::SetCorePTR(LDDrift::Core* corePTR) {
-    NPV_assert(corePTR)
-    core = corePTR;
-    consoleWindow.SetCorePTR(core);
-    mainWindow.SetCorePTR(core);
-    projectWatchTowerWindow.SetCorePTR(core);
-    projectWatchTowerWindow.Initialize();
-    mainWindow.Initialize();
-    consoleWindow.Initialize();
-}
-
 LDDrift::DefaultWindowsData* LDDrift::GUI::GetWindowPTR(const std::string& nameWindow) {
     const std::size_t windowNumber = defaultWindows.size();
     for (std::size_t windowIndex = 0; windowIndex < windowNumber; ++windowIndex) {
@@ -423,10 +414,6 @@ LDDrift::DefaultWindowsData* LDDrift::GUI::GetWindowPTR(const std::string& nameW
     return nullptr;
 }
 
-void LDDrift::GUI::SetCompilePTR(LDDrift::Compile* compilePTR) {
-    CompilePTR = compilePTR;
-}
-
 void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
     if (window->name != CIRCLE_CONFIGURE_WINDOW_NAME) {
         return;
@@ -435,10 +422,10 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
     static int thick = 1;
     static int useThickForCircleShape = 0;
     static int circlePointCount = 45;
-    static std::float32_t redValueColor = 0;
-    static std::float32_t greenValueColor = 0;
-    static std::float32_t blueValueColor = 0;
-    static std::float32_t alphaValueColor = 1;
+    static float redValueColor = 0;
+    static float greenValueColor = 0;
+    static float blueValueColor = 0;
+    static float alphaValueColor = 1;
     static int circleRadius = 1;
     static int circleSpeed = 1;
     static int xPos = 0;
@@ -474,7 +461,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         ImGui::TextUnformatted("Red: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
-        ImGui::Inputstd::float32_t("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
         if (redValueColor > 1) {
             redValueColor = 1;
         }
@@ -485,7 +472,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         ImGui::TextUnformatted("Green: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
-        ImGui::Inputstd::float32_t("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
         if (greenValueColor > 1) {
             greenValueColor = 1;
         }
@@ -496,7 +483,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         ImGui::TextUnformatted("Blue: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
-        ImGui::Inputstd::float32_t("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
         if (blueValueColor > 1) {
             blueValueColor = 1;
         }
@@ -507,7 +494,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         ImGui::TextUnformatted("Alpha: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
-        ImGui::Inputstd::float32_t("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
         if (alphaValueColor > 1) {
             alphaValueColor = 1;
         }
@@ -551,32 +538,32 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         ImGui::InputInt("##Y position", &yPos, 1, 1);
         ImGui::Separator();
         if (ImGui::Button("Create")) {
-            if (useThickForCircleShape == 0)
-                core->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
-                                                                        circleRadius,
-                                                                        circleSpeed,
-                                                                        {
-                                                                            static_cast<std::float32_t>(xPos),
-                                                                            static_cast<std::float32_t>(yPos)
-                                                                        },
-                                                                        {
-                                                                            redValueColor, greenValueColor,
-                                                                            blueValueColor, alphaValueColor
-                                                                        }, -1);
+            if (useThickForCircleShape == 0) {}
+            /*core->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
+                                                                    circleRadius,
+                                                                    circleSpeed,
+                                                                    {
+                                                                        static_cast<float>(xPos),
+                                                                        static_cast<float>(yPos)
+                                                                    },
+                                                                    {
+                                                                        redValueColor, greenValueColor,
+                                                                        blueValueColor, alphaValueColor
+                                                                    }, -1);*/
             else if (useThickForCircleShape == 1)
-                core->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
+                /*CORE_PTR->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
                                                                         circleRadius,
                                                                         circleSpeed,
                                                                         {
-                                                                            static_cast<std::float32_t>(xPos),
-                                                                            static_cast<std::float32_t>(yPos)
+                                                                            static_cast<float>(xPos),
+                                                                            static_cast<float>(yPos)
                                                                         },
                                                                         {
                                                                             redValueColor, greenValueColor,
                                                                             blueValueColor, alphaValueColor
                                                                         },
-                                                                        static_cast<std::float32_t>(thick));
-            window->Show = false;
+                                                                        static_cast<float>(thick));*/
+                window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
         ImGui::SameLine();
@@ -591,7 +578,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         if ((ImGui::InputTextWithHint("##Configure circle", "Enter Circle Name: ", window->Buffer,
                                       sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) &&
             !(circle.has_value())) {
-            circle = core->sceneManager.GetCurrentScene()->GetCircle(std::string(window->Buffer));
+            //circle = CORE_PTR->sceneManager.GetCurrentScene()->GetCircle(std::string(window->Buffer));
             if (circle.value() == nullptr) {
                 this->SetTextForWindow(
                     CIRCLE_CONFIGURE_WINDOW_NAME,
@@ -632,7 +619,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
             ImGui::TextUnformatted("Red: ");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(110);
-            ImGui::Inputstd::float32_t("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
             if (redValueColor > 1) {
                 redValueColor = 1;
             }
@@ -643,7 +630,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
             ImGui::TextUnformatted("Green: ");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(110);
-            ImGui::Inputstd::float32_t("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
             if (greenValueColor > 1) {
                 greenValueColor = 1;
             }
@@ -654,7 +641,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
             ImGui::TextUnformatted("Blue: ");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(110);
-            ImGui::Inputstd::float32_t("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
             if (blueValueColor > 1) {
                 blueValueColor = 1;
             }
@@ -665,7 +652,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
             ImGui::TextUnformatted("Alpha: ");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(110);
-            ImGui::Inputstd::float32_t("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
             if (alphaValueColor > 1) {
                 alphaValueColor = 1;
             }
@@ -705,18 +692,18 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
             if (ImGui::Button("Configure")) {
                 if (withThick == 1) {
                     circle.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
-                    circle.value()->SetThickness(static_cast<std::float32_t>(thickness));
+                    circle.value()->SetThickness(static_cast<float>(thickness));
                 }
-                circle.value()->SetCirclePosition({static_cast<std::float32_t>(xPos), static_cast<std::float32_t>(yPos)});
+                circle.value()->SetCirclePosition({static_cast<float>(xPos), static_cast<float>(yPos)});
                 circle.value()->SetPointCount(circlePointCount);
-                circle.value()->SetScreenSize(core->window.GetWindowSize());
-                circle.value()->SetRadius(static_cast<std::float32_t>(circleRadius));
-                circle.value()->SetSpeed(static_cast<std::float32_t>(circleSpeed));
+                circle.value()->SetScreenSize(CORE_PTR->window.GetWindowSize());
+                circle.value()->SetRadius(static_cast<float>(circleRadius));
+                circle.value()->SetSpeed(static_cast<float>(circleSpeed));
                 circle.value()->SetAllPointsColor({redValueColor, greenValueColor, blueValueColor, alphaValueColor});
                 circle.value()->Rebuild();
                 circle.value()->SetOriginalPositionToCenter();
-                core->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                this->core->sceneManager.GetCurrentScene()->ReSendShapesToRender();
+                //CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
+                //this->CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
                 window->Show = false;
                 inThisBrace = false;
                 std::memset(window->Buffer, '\0', sizeof(window->Buffer));
@@ -740,7 +727,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
                                  sizeof(window->Buffer));
         static std::optional<bool> foundCircle;
         if (ImGui::Button("Delete")) {
-            foundCircle = core->sceneManager.GetCurrentScene()->FindCircleWithName(std::string(window->Buffer));
+            //foundCircle = CORE_PTR->sceneManager.GetCurrentScene()->FindCircleWithName(std::string(window->Buffer));
         }
         ImGui::SameLine();
         if (ImGui::Button("Close")) {
@@ -750,7 +737,7 @@ void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
         if (foundCircle.has_value() && foundCircle.value() == false) {
             ImGui::TextUnformatted(("Can not find circle with name -> " + std::string(window->Buffer)).c_str());
         } else if (foundCircle.has_value() && foundCircle.value() == true) {
-            core->sceneManager.GetCurrentScene()->DeleteCircleShape(std::string(window->Buffer));
+            //CORE_PTR->sceneManager.GetCurrentScene()->DeleteCircleShape(std::string(window->Buffer));
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             foundCircle = std::nullopt;
@@ -765,7 +752,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
     static int radioButton = 0;
     static int startPos[2] = {0, 0};
     static int endPos[2] = {0, 0};
-    static std::float32_t color[4] = {0, 0, 0, 1};
+    static float color[4] = {0, 0, 0, 1};
     static int thickness = 1;
     ImGui::RadioButton("##Create New Line", &radioButton, 0);
     ImGui::SameLine();
@@ -812,7 +799,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         ImGui::TextUnformatted("Red: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
         if (color[0] > 1) {
             color[0] = 1;
         }
@@ -823,7 +810,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         ImGui::TextUnformatted("Green: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
         if (color[1] > 1) {
             color[1] = 1;
         }
@@ -834,7 +821,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         ImGui::TextUnformatted("Blue: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
         if (color[2] > 1) {
             color[2] = 1;
         }
@@ -845,7 +832,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         ImGui::TextUnformatted("Alpha: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
+        ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
         if (color[3] > 1) {
             color[3] = 1;
         }
@@ -854,9 +841,9 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         }
         ImGui::Separator();
         if (ImGui::Button("Create")) {
-            core->sceneManager.GetCurrentScene()->CreateLineActor(std::string(window->Buffer), thickness, startPos,
-                                                                  endPos,
-                                                                  {color[0], color[1], color[2], color[3]});
+            //CORE_PTR->sceneManager.GetCurrentScene()->CreateLineActor(std::string(window->Buffer), thickness, startPos,
+            //                         endPos,
+            //                       {color[0], color[1], color[2], color[3]});
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
@@ -866,29 +853,26 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
     } else if (radioButton == 1) {
-        static std::optional<LDDrift::Actors::Line*> line = std::nullopt;
         static std::optional<bool> initialized = false;
         static std::optional<bool> findLineWithName = std::nullopt;
         ImGui::TextUnformatted("Window: configure line");
         if ((findLineWithName.has_value() && findLineWithName.value() == true) || ImGui::InputTextWithHint(
             "##Line Configuration", "Enter Line Name: ", window->Buffer,
             sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if ((findLineWithName.has_value() && findLineWithName.value() == true) || core->sceneManager.
-                GetCurrentScene()->FindLineWithName(
-                    std::string(window->Buffer))) {
+            if ((findLineWithName.has_value() && findLineWithName.value() == true) ||
+                CORE_PTR->sceneManager.GetCurrentScene()->FoundedActor(std::string(window->Buffer))) {
                 findLineWithName = true;
                 if (initialized.has_value() && initialized.value() == false) {
                     initialized = true;
-                    line = core->sceneManager.GetCurrentScene()->GetLine(std::string(window->Buffer));
-                    startPos[0] = static_cast<int>(line.value()->GetFirstPoint().X);
-                    startPos[1] = static_cast<int>(line.value()->GetFirstPoint().Y);
-                    endPos[0] = static_cast<int>(line.value()->GetSecondPoint().X);
-                    endPos[1] = static_cast<int>(line.value()->GetSecondPoint().Y);
-                    color[0] = line.value()->GetColor().R;
-                    color[1] = line.value()->GetColor().G;
-                    color[2] = line.value()->GetColor().B;
-                    color[3] = line.value()->GetColor().A;
-                    thickness = static_cast<int>(line.value()->GetThickness());
+                    Scene::ActorInfo lineActor = CORE_PTR->sceneManager.GetCurrentScene()->GetActor(std::string(window->Buffer));
+                    startPos[0] = 0;
+                    startPos[1] = 0;
+                    endPos[0] = 0;
+                    endPos[1] = 0;
+                    color[0] = 0;
+                    color[1] = 0;
+                    color[2] = 0;
+                    color[3] = 0;
                 }
                 ImGui::Separator();
                 ImGui::SetNextItemWidth(400);
@@ -929,7 +913,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                 ImGui::TextUnformatted("Red: ");
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
+                ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
                 if (color[0] > 1) {
                     color[0] = 1;
                 }
@@ -940,7 +924,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                 ImGui::TextUnformatted("Green: ");
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
+                ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
                 if (color[1] > 1) {
                     color[1] = 1;
                 }
@@ -951,7 +935,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                 ImGui::TextUnformatted("Blue: ");
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
+                ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
                 if (color[2] > 1) {
                     color[2] = 1;
                 }
@@ -962,7 +946,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                 ImGui::TextUnformatted("Alpha: ");
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
+                ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
                 if (color[3] > 1) {
                     color[3] = 1;
                 }
@@ -971,14 +955,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                 }
                 ImGui::Separator();
                 if (ImGui::Button("Configuration")) {
-                    line.value()->SetFirstPoint({static_cast<std::float32_t>(startPos[0]), static_cast<std::float32_t>(startPos[1])});
-                    line.value()->SetSecondPoint({static_cast<std::float32_t>(endPos[0]), static_cast<std::float32_t>(endPos[1])});
-                    line.value()->SetScreenSize(core->window.GetViewportSize());
-                    line.value()->SetThickness(static_cast<std::float32_t>(thickness));
-                    line.value()->SetLineColor({color[0], color[1], color[2], color[3]});
-                    line.value()->CreateTriangles();
-                    core->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                    core->sceneManager.GetCurrentScene()->ReSendShapesToRender();
+                    CMP_Geometry
                     window->Show = false;
                     std::memset(window->Buffer, '\0', sizeof(window->Buffer));
                 }
@@ -1005,7 +982,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
                                  sizeof(window->Buffer));
         static std::optional<bool> foundLine;
         if (ImGui::Button("Delete")) {
-            foundLine = core->sceneManager.GetCurrentScene()->FindLineWithName(std::string(window->Buffer));
+            foundLine = CORE_PTR->sceneManager.GetCurrentScene()->FindLineWithName(std::string(window->Buffer));
         }
         ImGui::SameLine();
         if (ImGui::Button("Close")) {
@@ -1016,7 +993,7 @@ void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const 
         if (foundLine.has_value() && foundLine.value() == false) {
             ImGui::TextUnformatted(("can not find line with name -> " + std::string(window->Buffer)).c_str());
         } else if (foundLine.has_value() && foundLine.value() == true) {
-            core->sceneManager.GetCurrentScene()->DeleteLineShape(std::string(window->Buffer));
+            CORE_PTR->sceneManager.GetCurrentScene()->DeleteLineShape(std::string(window->Buffer));
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             foundLine = std::nullopt;
@@ -1043,10 +1020,10 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
     static int thickness = 1;
     static int radioButton = 0;
     static int polygonActorPointCount = 3;
-    static std::float32_t polygonActorRedColor = 0;
-    static std::float32_t polygonActorGreenColor = 0;
-    static std::float32_t polygonActorBlueColor = 0;
-    static std::float32_t polygonActorAlpha = 1;
+    static float polygonActorRedColor = 0;
+    static float polygonActorGreenColor = 0;
+    static float polygonActorBlueColor = 0;
+    static float polygonActorAlpha = 1;
     static int polygonActorSpeed = 1;
     static std::pmr::vector<LDDrift::VecCol> pointColors;
     const auto initPointColor = []()
@@ -1109,7 +1086,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
             ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
             ImGui::SameLine();
             ImGui::SetNextItemWidth(120);
-            ImGui::Inputstd::float32_t("##polygon Red Color value (00)", &polygonActorRedColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##polygon Red Color value (00)", &polygonActorRedColor, 0.005, 0.005, "%.3f");
             if (polygonActorRedColor > 1) {
                 polygonActorRedColor = 1;
             }
@@ -1120,7 +1097,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
             ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
             ImGui::SameLine();
             ImGui::SetNextItemWidth(120);
-            ImGui::Inputstd::float32_t("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
             if (polygonActorGreenColor > 1) {
                 polygonActorGreenColor = 1;
             }
@@ -1131,7 +1108,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
             ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
             ImGui::SameLine();
             ImGui::SetNextItemWidth(120);
-            ImGui::Inputstd::float32_t("##Polygon Blue Color Value (00)", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Polygon Blue Color Value (00)", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
             if (polygonActorBlueColor > 1) {
                 polygonActorBlueColor = 1;
             }
@@ -1142,7 +1119,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
             ImGui::TextUnformatted("Alpha: ");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(120);
-            ImGui::Inputstd::float32_t("##Polygon Alpha Color Value (00)", &polygonActorAlpha, 0.005, 0.005, "%.3f");
+            ImGui::InputFloat("##Polygon Alpha Color Value (00)", &polygonActorAlpha, 0.005, 0.005, "%.3f");
             if (polygonActorAlpha > 1) {
                 polygonActorAlpha = 1;
             }
@@ -1158,7 +1135,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                 ImGui::Text("point %s ( RED ): ", std::to_string(pointIndex).c_str());
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Polygon red Color Value %s (001)", &pointColors[pointIndex].R, 0.005, 0.005,
+                ImGui::InputFloat("##Polygon red Color Value %s (001)", &pointColors[pointIndex].R, 0.005, 0.005,
                                   "%.3f");
                 if (pointColors[pointIndex].R > 1) {
                     pointColors[pointIndex].R = 1;
@@ -1170,7 +1147,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                 ImGui::Text("point %s ( BLUE ): ", std::to_string(pointIndex).c_str());
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Polygon blue Color Value (001)", &pointColors[pointIndex].B, 0.005, 0.005,
+                ImGui::InputFloat("##Polygon blue Color Value (001)", &pointColors[pointIndex].B, 0.005, 0.005,
                                   "%.3f");
                 if (pointColors[pointIndex].B > 1) {
                     pointColors[pointIndex].B = 1;
@@ -1182,7 +1159,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                 ImGui::Text("point %s ( GREEN ): ", std::to_string(pointIndex).c_str());
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Polygon green Color Value (001)", &pointColors[pointIndex].G, 0.005, 0.005,
+                ImGui::InputFloat("##Polygon green Color Value (001)", &pointColors[pointIndex].G, 0.005, 0.005,
                                   "%.3f");
                 if (pointColors[pointIndex].G > 1) {
                     pointColors[pointIndex].G = 1;
@@ -1194,7 +1171,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                 ImGui::Text("point %s ( ALPHA ): ", std::to_string(pointIndex).c_str());
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(120);
-                ImGui::Inputstd::float32_t("##Polygon alpha Color Value (001)", &pointColors[pointIndex].A, 0.005, 0.005,
+                ImGui::InputFloat("##Polygon alpha Color Value (001)", &pointColors[pointIndex].A, 0.005, 0.005,
                                   "%.3f");
                 if (pointColors[pointIndex].A > 1) {
                     pointColors[pointIndex].A = 1;
@@ -1235,38 +1212,38 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
         if (ImGui::Button("Create")) {
             if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
                 if (if_withThick == 0) {
-                    core->sceneManager.GetCurrentScene()->CreatePolygonShape(
+                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
                         std::string(window->Buffer), polygonActorPointCount,
                         polygonActorSpeed,
                         pointPositions.data(), {
                             polygonActorRedColor, polygonActorGreenColor,
                             polygonActorBlueColor,
                             polygonActorAlpha
-                        }, -1, -1);
+                        }, -1, -1);*/
                 } else if (if_withThick == 1) {
-                    core->sceneManager.GetCurrentScene()->CreatePolygonShape(
+                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
                         std::string(window->Buffer), polygonActorPointCount,
                         polygonActorSpeed,
                         pointPositions.data(), {
                             polygonActorRedColor, polygonActorGreenColor,
                             polygonActorBlueColor,
                             polygonActorAlpha
-                        }, static_cast<std::float32_t>(thickness), drawThicknessRadioButton);
+                        }, static_cast<float>(thickness), drawThicknessRadioButton);*/
                 }
                 window->Show = false;
                 std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
                 if (if_withThick == 0) {
-                    core->sceneManager.GetCurrentScene()->CreatePolygonShape(
+                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
                         std::string(window->Buffer), polygonActorPointCount,
                         polygonActorSpeed,
-                        pointPositions.data(), pointColors, -1, -1);
+                        pointPositions.data(), pointColors, -1, -1);*/
                 } else if (if_withThick == 1) {
-                    core->sceneManager.GetCurrentScene()->CreatePolygonShape(
+                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
                         std::string(window->Buffer), polygonActorPointCount,
                         polygonActorSpeed,
-                        pointPositions.data(), pointColors, static_cast<std::float32_t>(thickness),
-                        drawThicknessRadioButton);
+                        pointPositions.data(), pointColors, static_cast<float>(thickness),
+                        drawThicknessRadioButton);*/
                 }
                 window->Show = false;
                 std::memset(window->Buffer, '\0', sizeof(window->Buffer));
@@ -1286,7 +1263,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
         if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || ImGui::InputTextWithHint(
             "##Polygon Name", "Enter Polygon Name: ", window->Buffer,
             sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || core->sceneManager.
+            /*if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || CORE_PTR->sceneManager.
                 GetCurrentScene()->
                 FindPolygonWithName(std::string(window->Buffer))) {
                 findShapeWithName.operator=(true);
@@ -1296,7 +1273,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
 
                     pointColors.assign(static_cast<std::size_t>(polygonActorPointCount),
                                        LDDrift::VecCol(0.0f, 0.0f, 0.0f, 1.0f));
-                    polygonActor = core->sceneManager.GetCurrentScene()->GetPolygon(std::string(window->Buffer));
+                    ;polygonActor = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygon(std::string(window->Buffer));
                     polygonActorPointCount = static_cast<int>(polygonActor.value()->GetPointCount());
                     polygonActorRedColor = polygonActor.value()->GetPointColor(0).R;
                     polygonActorGreenColor = polygonActor.value()->GetPointColor(0).G;
@@ -1354,7 +1331,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                     ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(120);
-                    ImGui::Inputstd::float32_t("##polygon Red Color value", &polygonActorRedColor, 0.005, 0.005, "%.3f");
+                    ImGui::InputFloat("##polygon Red Color value", &polygonActorRedColor, 0.005, 0.005, "%.3f");
                     if (polygonActorRedColor > 1) {
                         polygonActorRedColor = 1;
                     }
@@ -1365,7 +1342,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                     ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(120);
-                    ImGui::Inputstd::float32_t("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
+                    ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
                     if (polygonActorGreenColor > 1) {
                         polygonActorGreenColor = 1;
                     }
@@ -1376,7 +1353,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                     ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(120);
-                    ImGui::Inputstd::float32_t("##Polygon Blue Color Value", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
+                    ImGui::InputFloat("##Polygon Blue Color Value", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
                     if (polygonActorBlueColor > 1) {
                         polygonActorBlueColor = 1;
                     }
@@ -1387,7 +1364,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                     ImGui::TextUnformatted("Alpha: ");
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(120);
-                    ImGui::Inputstd::float32_t("##Polygon Alpha Color Value", &polygonActorAlpha, 0.005, 0.005, "%.3f");
+                    ImGui::InputFloat("##Polygon Alpha Color Value", &polygonActorAlpha, 0.005, 0.005, "%.3f");
                     if (polygonActorAlpha > 1) {
                         polygonActorAlpha = 1;
                     }
@@ -1400,22 +1377,22 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                         ImGui::TextUnformatted("RED: ");
                         ImGui::SameLine();
                         ImGui::SetNextItemWidth(120);
-                        ImGui::Inputstd::float32_t("##RED_COLOR_VALUE", &pointColors[pointIndex].R, 0.005, 0.005, "%.3f");
+                        ImGui::InputFloat("##RED_COLOR_VALUE", &pointColors[pointIndex].R, 0.005, 0.005, "%.3f");
                         ImGui::SameLine();
                         ImGui::TextUnformatted("GREEN: ");
                         ImGui::SameLine();
                         ImGui::SetNextItemWidth(120);
-                        ImGui::Inputstd::float32_t("##GREEN_COLOR_VALUE", &pointColors[pointIndex].G, 0.005, 0.005, "%.3f");
+                        ImGui::InputFloat("##GREEN_COLOR_VALUE", &pointColors[pointIndex].G, 0.005, 0.005, "%.3f");
                         ImGui::SameLine();
                         ImGui::TextUnformatted("BLUE: ");
                         ImGui::SameLine();
                         ImGui::SetNextItemWidth(120);
-                        ImGui::Inputstd::float32_t("##BLUE_COLOR_VALUE", &pointColors[pointIndex].B, 0.005, 0.005, "%.3f");
+                        ImGui::InputFloat("##BLUE_COLOR_VALUE", &pointColors[pointIndex].B, 0.005, 0.005, "%.3f");
                         ImGui::SameLine();
                         ImGui::TextUnformatted("ALPHA: ");
                         ImGui::SameLine();
                         ImGui::SetNextItemWidth(120);
-                        ImGui::Inputstd::float32_t("##ALPHA_COLOR_VALUE", &pointColors[pointIndex].A, 0.005, 0.005, "%.3f");
+                        ImGui::InputFloat("##ALPHA_COLOR_VALUE", &pointColors[pointIndex].A, 0.005, 0.005, "%.3f");
                         ImGui::Separator();
                         ImGui::PopID();
                     }
@@ -1453,11 +1430,11 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                         } else if (drawThicknessRadioButton == 2) {
                             polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
                         }
-                        polygonActor.value()->SetThickness(static_cast<std::float32_t>(thickness));
+                        polygonActor.value()->SetThickness(static_cast<float>(thickness));
                     }
                     polygonActor.value()->SetPointCount(polygonActorPointCount);
-                    polygonActor.value()->SetScreenSize(core->window.GetViewportSize());
-                    polygonActor.value()->SetSpeed(static_cast<std::float32_t>(polygonActorSpeed));
+                    polygonActor.value()->SetScreenSize(CORE_PTR->window.GetViewportSize());
+                    polygonActor.value()->SetSpeed(static_cast<float>(polygonActorSpeed));
                     if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
                         polygonActor.value()->SetAllPointsColor({
                             polygonActorRedColor, polygonActorGreenColor, polygonActorBlueColor, polygonActorAlpha
@@ -1470,12 +1447,12 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                     }
                     for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
                         polygonActor.value()->SetPoint(pointIndex, {
-                                                           static_cast<std::float32_t>(pointPositions[pointIndex * 2]),
-                                                           static_cast<std::float32_t>(pointPositions[pointIndex * 2 + 1])
+                                                           static_cast<float>(pointPositions[pointIndex * 2]),
+                                                           static_cast<float>(pointPositions[pointIndex * 2 + 1])
                                                        });
                     }
-                    core->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                    core->sceneManager.GetCurrentScene()->ReSendShapesToRender();
+                    CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
+                    CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
                     window->Show = false;
                 }
                 if (ImGui::Button("Close")) {
@@ -1483,7 +1460,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                 }
             } else {
                 findShapeWithName.operator=(false);
-            }
+            }*/
         }
         if (!findShapeWithName.has_value() || findShapeWithName.value() == false) {
             if (ImGui::Button("Close")) {
@@ -1500,7 +1477,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
                                  sizeof(window->Buffer));
         static std::optional<bool> foundPolygon;
         if (ImGui::Button("Delete")) {
-            foundPolygon = core->sceneManager.GetCurrentScene()->FindPolygonWithName(std::string(window->Buffer));
+            //foundPolygon = CORE_PTR->sceneManager.GetCurrentScene()->FindPolygonWithName(std::string(window->Buffer));
         }
         ImGui::SameLine();
         if (ImGui::Button("Close")) {
@@ -1511,7 +1488,7 @@ void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) con
         if (foundPolygon.has_value() && foundPolygon.value() == false) {
             ImGui::TextUnformatted(("can not find polygon with name -> " + std::string(window->Buffer)).c_str());
         } else if (foundPolygon.has_value() && foundPolygon.value() == true) {
-            core->sceneManager.GetCurrentScene()->DeletePolygonShape(std::string(window->Buffer));
+            //CORE_PTR->sceneManager.GetCurrentScene()->DeletePolygonShape(std::string(window->Buffer));
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             foundPolygon = std::nullopt;
@@ -1599,7 +1576,7 @@ void LDDrift::GUI::PopupCompletionLogic() {
     const std::string text = line.substr(startPos, cursorPos.mColumn - startPos);
 
 
-    if (const std::pmr::vector<std::string> suggestions = core->codePathfinder.GetSuggestions(text);
+    if (const std::pmr::vector<std::string> suggestions = CORE_PTR->codePathfinder.GetSuggestions(text);
         DrawCodeSuggestionPopup(popupCompletionState.ShowPopup, suggestions,
                                 popupCompletionState.selectedSuggestion, {
                                     editor.GetCursorScreenPosition().x + 20,
@@ -1689,12 +1666,10 @@ void LDDrift::GUI::EndRenderGUI() {
         ImGui::Begin(ImGuiEditorWindow.name.c_str());
 
         if (ImGui::Button("Save")) {
-            NPV_assert(ProjectWatchTower_PTR);
-
             const std::string sourceCode =
                 ImGuiEditorWindow.editorWindow.GetText();
 
-            ProjectWatchTower_PTR->WriteCodeToFile(
+            CORE_PTR->projectWatchTower.WriteCodeToFile(
                 ImGuiEditorWindow.name,
                 sourceCode.c_str()
             );
@@ -1760,10 +1735,6 @@ void LDDrift::GUI::UpdateWindow(const std::string& windowName) {
 
 std::string LDDrift::GUI::GetCodeBuffer() const {
     return ImGuiEditorWindow.editorWindow.GetText();
-}
-
-void LDDrift::GUI::SetProjectWatchTower_PTR(LDDrift::ProjectWatchTower* projectWatchTower) {
-    ProjectWatchTower_PTR = projectWatchTower;
 }
 
 void LDDrift::GUI::CreateNewEditor(const std::string& name, const bool canShowWindow) {
@@ -1845,53 +1816,53 @@ void LDDrift::GUI::GameSettingWindowHandler(DefaultWindowsData* window) {
         textureWindow->Show = true;
     }
     ImGui::SameLine();
-    const std::string buttonName = "scene ( current: " + core->sceneManager.GetCurrentSceneName() + ')';
+    const std::string buttonName = "scene ( current: " + CORE_PTR->sceneManager.GetCurrentSceneName() + ')';
     if (ImGui::Button(buttonName.c_str())) {
         GetWindowPTR(SCENE_MANAGEMENT_WINDOW_NAME)->Show = true;
     }
     ImGui::Separator();
     ImGui::TextUnformatted("Camera");
 
-    ImGui::Text("Camera Speed: %s", std::to_string(core->camera.GetSpeed()).c_str());
+    ImGui::Text("Camera Speed: %s", std::to_string(CORE_PTR->camera.GetSpeed()).c_str());
     ImGui::SameLine();
     if (ImGui::Button("-##Sub Speed")) {
-        core->camera.SubSpeedCamera(50);
+        CORE_PTR->camera.SubSpeedCamera(50);
     }
     ImGui::SameLine();
     if (ImGui::Button("+##Add Speed")) {
-        core->camera.AddSpeedCamera(50);
+        CORE_PTR->camera.AddSpeedCamera(50);
     }
     ImGui::SameLine();
     if (ImGui::Button("Reset##Reset Speed Camera Value")) {
-        core->camera.SetSpeedCamera(50);
+        CORE_PTR->camera.SetSpeedCamera(50);
     }
-    ImGui::Text("Camera Zoom: %s", std::to_string(core->camera.GetZoom()).c_str());
+    ImGui::Text("Camera Zoom: %s", std::to_string(CORE_PTR->camera.GetZoom()).c_str());
     ImGui::SameLine();
     if (ImGui::Button("-##Sub Zoom")) {
-        core->camera.SubZoomCamera(1.0f);
-        const auto viewProjection = core->mainRenderer.UpdateViewMatrix();
-        core->shape_render.SetViewMatrix(viewProjection);
+        CORE_PTR->camera.SubZoomCamera(1.0f);
+        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
+        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
     }
     ImGui::SameLine();
     if (ImGui::Button("+##Add Zoom")) {
-        core->camera.AddZoomCamera(1.0f);
-        const auto viewProjection = core->mainRenderer.UpdateViewMatrix();
-        core->shape_render.SetViewMatrix(viewProjection);
+        CORE_PTR->camera.AddZoomCamera(1.0f);
+        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
+        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
     }
     ImGui::SameLine();
     if (ImGui::Button("Reset##Reset Zoom Camera Value")) {
-        core->camera.SetZoomCamera(1);
-        const auto viewProjection = core->mainRenderer.UpdateViewMatrix();
-        core->shape_render.SetViewMatrix(viewProjection);
+        CORE_PTR->camera.SetZoomCamera(1);
+        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
+        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
     }
     ImGui::Separator();
     ImGui::Checkbox("See Objects## se objects window", &checkbox);
-    if (checkbox && (core->sceneManager.GetCurrentScene()->circleShapes.size() != 0 || core->sceneManager.
-        GetCurrentScene()->polygonShapes.size() != 0 || core->sceneManager.GetCurrentScene()->lines.size() != 0)) {
+    /*if (checkbox && (CORE_PTR->sceneManager.GetCurrentScene()->circleShapes.size() != 0 || CORE_PTR->sceneManager.
+        GetCurrentScene()->polygonShapes.size() != 0 || CORE_PTR->sceneManager.GetCurrentScene()->lines.size() != 0)) {
         GetWindowPTR(SEE_OBJECTS_WINDOW_NAME)->Show = true;
     } else {
         GetWindowPTR(SEE_OBJECTS_WINDOW_NAME)->Show = false;
-    }
+    }*/
     if (ImGui::Button("Close")) {
         window->Show = false;
     }
@@ -1906,7 +1877,7 @@ void LDDrift::GUI::OpenWindow(const std::string& name) {
 }
 
 void LDDrift::GUI::SeeObjectsWindowHandler(const DefaultWindowsData* window) const {
-    if (window->name != SEE_OBJECTS_WINDOW_NAME) {
+    /*if (window->name != SEE_OBJECTS_WINDOW_NAME) {
         return;
     }
     const auto init = [](std::pmr::vector<bool>& arr, const std::size_t sz) -> void
@@ -1926,27 +1897,27 @@ void LDDrift::GUI::SeeObjectsWindowHandler(const DefaultWindowsData* window) con
         } else {
             return NULL_STRING;
         }
-    };
+    };*/
     // start - circle
-    const std::pmr::vector<std::string> circles_name = core->sceneManager.GetCurrentScene()->GetCircleNames();
-    const std::pmr::vector<LDDrift::Actors::Circle*> circles = core->sceneManager.GetCurrentScene()->GetCircles_ptr();
+    /*const std::pmr::vector<std::string> circles_name = CORE_PTR->sceneManager.GetCurrentScene()->GetCircleNames();
+    const std::pmr::vector<LDDrift::Actors::Circle*> circles = CORE_PTR->sceneManager.GetCurrentScene()->GetCircles_ptr();
     static std::pmr::vector<bool> checkBoxState_circle;
     // end - circle
     //-------------//
     // start - line
-    const std::pmr::vector<std::string> polygons_name = core->sceneManager.GetCurrentScene()->GetPolygonNames();
-    const std::pmr::vector<LDDrift::Actors::Line*> lines = core->sceneManager.GetCurrentScene()->GetLines_ptr();
+    const std::pmr::vector<std::string> polygons_name = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygonNames();
+    const std::pmr::vector<LDDrift::Actors::Line*> lines = CORE_PTR->sceneManager.GetCurrentScene()->GetLines_ptr();
     static std::pmr::vector<bool> checkBoxState_line;
     // end - line
     //-------------//
     // start - polygon
-    const std::pmr::vector<std::string> lines_name = core->sceneManager.GetCurrentScene()->GetLineNames();
-    const std::pmr::vector<LDDrift::Actors::Polygon*> polygons = core->sceneManager.GetCurrentScene()->GetPolygons_ptr();
-    static std::pmr::vector<bool> checkBoxState_polygon;
+    const std::pmr::vector<std::string> lines_name = CORE_PTR->sceneManager.GetCurrentScene()->GetLineNames();
+    const std::pmr::vector<LDDrift::Actors::Polygon*> polygons = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygons_ptr();
+    static std::pmr::vector<bool> checkBoxState_polygon;*/
     // end - polygon
 
     // circle objects
-    const std::size_t circleCount = circles.size();
+    /*const std::size_t circleCount = circles.size();
     init(checkBoxState_circle, circleCount);
     for (std::size_t circleNumber = 0; circleNumber < circleCount; ++circleNumber) {
         ImGui::PushID(static_cast<int>(circleNumber));
@@ -1971,9 +1942,9 @@ void LDDrift::GUI::SeeObjectsWindowHandler(const DefaultWindowsData* window) con
             ImGui::Separator();
         }
         ImGui::PopID();
-    }
+    }*/
     // line objects
-    const std::size_t lineCount = lines.size();
+    /*const std::size_t lineCount = lines.size();
     init(checkBoxState_line, lineCount);
     for (std::size_t lineNumber = 0; lineNumber < lineCount; ++lineNumber) {
         ImGui::PushID(static_cast<int>(lineNumber));
@@ -2033,7 +2004,7 @@ void LDDrift::GUI::SeeObjectsWindowHandler(const DefaultWindowsData* window) con
             }
         }
         ImGui::PopID();
-    }
+    }*/
 }
 
 void LDDrift::GUI::SeeKeyTargetsOfKeyboardWindowHandler(DefaultWindowsData* window) const {
@@ -2072,7 +2043,7 @@ LDDrift::GUI::~GUI() {
 }
 
 void LDDrift::GUI::TextureManagerWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != TEXTURE_MANAGER_WINDOW_NAME) {
+    /*if (window->name != TEXTURE_MANAGER_WINDOW_NAME) {
         return;
     }
     ImGui::InputTextWithHint("##texture name", "enter texture name: ", window->Buffer,
@@ -2083,8 +2054,8 @@ void LDDrift::GUI::TextureManagerWindowHandler(DefaultWindowsData* window) const
     ImGui::Separator();
 
     constexpr int point_count = 4;
-    static std::pmr::vector<std::float32_t> vert; // vertices
-    Initializestd::float32_tVector(vert, point_count);
+    static std::pmr::vector<float> vert; // vertices
+    InitializeVector(vert, point_count);
     ImGui::Separator();
     ImGui::TextUnformatted("position on display");
     ImGui::Separator();
@@ -2093,28 +2064,29 @@ void LDDrift::GUI::TextureManagerWindowHandler(DefaultWindowsData* window) const
         ImGui::TextUnformatted("X: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##set value (x)", &vert[inputPositionNumber * 4 + 0], 1, 1);
+        ImGui::InputFloat("##set value (x)", &vert[inputPositionNumber * 4 + 0], 1, 1);
         ImGui::SameLine();
         ImGui::TextUnformatted("Y: ");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120);
-        ImGui::Inputstd::float32_t("##set value (y)", &vert[inputPositionNumber * 4 + 1], 1, 1);
+        ImGui::InputFloat("##set value (y)", &vert[inputPositionNumber * 4 + 1], 1, 1);
         ImGui::PopID();
     }
     ImGui::Separator();
     if (ImGui::Button("Create")) {
-        core->sceneManager.GetCurrentScene()->CreateTexture(
-            std::string(window->Buffer) /* texture name save in this buffer */,
-            std::filesystem::path(texture_path), vert);
-        window->Show = false;
+        //CORE_PTR->sceneManager.GetCurrentScene()->CreateTexture(
+            //std::string(window->Buffer)*/ /* texture name save in this buffer
+            //std::filesystem::path(texture_path), vert);
+        //window->Show = false;
     }
     if (ImGui::Button("Close")) {
         window->Show = false;
-    }
+    }*/
 }
 
+
 void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != SCENE_MANAGEMENT_WINDOW_NAME) {
+    /*if (window->name != SCENE_MANAGEMENT_WINDOW_NAME) {
         return;
     }
 
@@ -2132,7 +2104,7 @@ void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) cons
     if (windowState == 0) {
         ImGui::InputTextWithHint("##scene name", "enter name of scene: ", window->Buffer, sizeof(window->Buffer));
         if (ImGui::Button("create")) {
-            core->sceneManager.CreateNewScene(window->Buffer);
+            CORE_PTR->sceneManager.CreateNewScene(window->Buffer);
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
             window->Show = false;
         }
@@ -2143,8 +2115,8 @@ void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) cons
     } else if (windowState == 1) {
         ImGui::InputTextWithHint("##scene name", "enter scene name: ", window->Buffer, sizeof(window->Buffer));
         if (ImGui::Button("delete")) {
-            if (core->sceneManager.FindScene(window->Buffer)) {
-                core->sceneManager.DeleteScene(window->Buffer);
+            if (CORE_PTR->sceneManager.FindScene(window->Buffer)) {
+                CORE_PTR->sceneManager.DeleteScene(window->Buffer);
                 std::memset(window->Buffer, '\0', sizeof(window->Buffer));
                 window->Show = false;
             } else {
@@ -2162,7 +2134,7 @@ void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) cons
         ImGui::InputTextWithHint("##the name of the scene", "enter the name of the scene: ", window->Buffer,
                                  sizeof(window->Buffer));
         if (ImGui::Button("change")) {
-            core->sceneManager.ChangeScene(window->Buffer);
+            CORE_PTR->sceneManager.ChangeScene(window->Buffer);
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
@@ -2171,5 +2143,5 @@ void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) cons
             window->Show = false;
             std::memset(window->Buffer, '\0', sizeof(window->Buffer));
         }
-    }
+    }*/
 }

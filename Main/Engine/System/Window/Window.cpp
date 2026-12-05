@@ -58,7 +58,7 @@ void LDDrift::Window::CreateWindow() {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetViewportSize() const {
-    return {static_cast<std::float32_t>(settings.viewPortWidth), static_cast<std::float32_t>(settings.viewPortHeight)};
+    return {static_cast<float>(settings.viewPortWidth), static_cast<float>(settings.viewPortHeight)};
 }
 
 void LDDrift::Window::CreateFullscreenWindow() {
@@ -201,9 +201,6 @@ void LDDrift::Window::FrameBufferSizeCallback(GLFWwindow* window, const int widt
     LDDrift::Window* currentWindow = static_cast<LDDrift::Window*>(glfwGetWindowUserPointer(window));
     currentWindow->settings.width = width;
     currentWindow->settings.height = height;
-    currentWindow->s_renderer->SetWidthScreen(width - 350);
-    currentWindow->s_renderer->SetHeightScreen(height - 180);
-    currentWindow->s_renderer->RebuildShapes();
     currentWindow->core->gui.mainWindow.Resize();
     currentWindow->core->gui.consoleWindow.Resize();
     currentWindow->core->gui.projectWatchTowerWindow.Resize();
@@ -224,11 +221,11 @@ LDDrift::VecCol LDDrift::Window::GetFillScreenColor() const {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetWindowSize() const {
-    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.width), static_cast<std::float32_t>(settings.height)};
+    return LDDrift::VecPos2D{static_cast<float>(settings.width), static_cast<float>(settings.height)};
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetPosition() const {
-    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.pos_x), static_cast<std::float32_t>(settings.pos_y)};
+    return LDDrift::VecPos2D{static_cast<float>(settings.pos_x), static_cast<float>(settings.pos_y)};
 }
 
 const char* LDDrift::Window::GetTitle() const {
@@ -236,7 +233,7 @@ const char* LDDrift::Window::GetTitle() const {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetCenterPosition() const {
-    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.width) / 2, static_cast<std::float32_t>(settings.height) / 2};
+    return LDDrift::VecPos2D{static_cast<float>(settings.width) / 2, static_cast<float>(settings.height) / 2};
 }
 
 int LDDrift::Window::GetWidth() const {

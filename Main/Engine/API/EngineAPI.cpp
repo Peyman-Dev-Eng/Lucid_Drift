@@ -10,7 +10,7 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "EngineAPI.h"
-
+#include <System/Core/Core.h>
 #include "Compile.h"
 
 namespace {

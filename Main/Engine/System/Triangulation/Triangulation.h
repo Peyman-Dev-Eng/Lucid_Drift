@@ -21,9 +21,6 @@
 #include <cmath>
 #include <typeinfo>
 #include <oneapi/tbb/info.h>
-
-#include "Actors/Shapes/MainShape/Shape.h"
-#include "Actors/Line/Line.h"
 #include <SubSystems/PointHitTesting/PointHitTesting.h>
 #include <Actors/Texture/Texture.h>
 #include "Logger.h"

@@ -35,18 +35,18 @@ namespace LDDrift
         struct Vertex
         {
             float x, y, z;
-            float R, G, B, A;
         };
 
     public:
         std::pmr::vector<Vertex> Vertices;
+        LDDrift::VecCol Color;
         float Thickness = -1; // thickness of holes
         std::optional<LDDrift::JoinLineType> JoinLineAlgorithm = std::nullopt;
         GeomData();
         GeomData(const std::pmr::vector<LDDrift::VecPos2D>& vertices,
-                 const std::pmr::vector<LDDrift::VecCol>& points_colors);
+                 const LDDrift::VecCol& color);
         void Set(const std::pmr::vector<LDDrift::VecPos2D>& vertices,
-                 const std::pmr::vector<LDDrift::VecCol>& points_colors);
+                 const LDDrift::VecCol& color);
         void Reset() noexcept;
         ~GeomData();
     };

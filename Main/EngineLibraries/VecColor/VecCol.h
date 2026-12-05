@@ -40,12 +40,12 @@ namespace LDDrift
     class VecCol final
     {
     public:
-        std::float32_t R{};
-        std::float32_t G{};
-        std::float32_t B{};
-        std::float32_t A{};
+        float R{};
+        float G{};
+        float B{};
+        float A{};
         VecCol();
-        VecCol(std::float32_t red, std::float32_t green, std::float32_t blue, std::float32_t alpha);
+        VecCol(float red, float green, float blue, float alpha);
         void Red();
         void Green();
         void Blue();
@@ -54,7 +54,7 @@ namespace LDDrift
         void Purple();
         void White();
         void Black();
-        void SetColor(const std::float32_t& red, const std::float32_t& green, const std::float32_t& blue, const std::float32_t& alpha);
+        void SetColor(const float& red, const float& green, const float& blue, const float& alpha);
         VecCol& operator+=(const VecCol& vec);
         VecCol& operator-=(const VecCol& vec);
         VecCol& operator*=(const VecCol& vec);
@@ -63,14 +63,14 @@ namespace LDDrift
         VecCol operator+(const VecCol& vec) const;
         VecCol operator*(const VecCol& vec) const;
         VecCol operator/(const VecCol& vec) const;
-        VecCol& operator-=(const std::float32_t& color);
-        VecCol& operator+=(const std::float32_t& color);
-        VecCol& operator*=(const std::float32_t& color);
-        VecCol& operator/=(const std::float32_t& color);
-        VecCol operator-(const std::float32_t& color) const;
-        VecCol operator*(const std::float32_t& color) const;
-        VecCol operator/(const std::float32_t& color) const;
-        VecCol operator+(const std::float32_t& color) const;
+        VecCol& operator-=(const float& color);
+        VecCol& operator+=(const float& color);
+        VecCol& operator*=(const float& color);
+        VecCol& operator/=(const float& color);
+        VecCol operator-(const float& color) const;
+        VecCol operator*(const float& color) const;
+        VecCol operator/(const float& color) const;
+        VecCol operator+(const float& color) const;
         bool operator==(const VecCol& vec) const;
         bool operator!=(const VecCol& vec) const;
         ~VecCol();
