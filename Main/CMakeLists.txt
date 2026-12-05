@@ -374,22 +374,6 @@ add_library(Engine SHARED
         Engine/System/Input/input.cpp
         Engine/System/Input/input.h
 
-        # Actors - Main Shape
-        Engine/Actors/Shapes/MainShape/Shape.cpp
-        Engine/Actors/Shapes/MainShape/Shape.h
-
-        # Actors - Circle
-        Engine/Actors/Shapes/Circle/CircleShape.cpp
-        Engine/Actors/Shapes/Circle/CircleShape.h
-
-        # Actors - Polygon
-        Engine/Actors/Shapes/Polygon/Polygon.cpp
-        Engine/Actors/Shapes/Polygon/Polygon.h
-
-        # Actors - Line
-        Engine/Actors/Line/Line.cpp
-        Engine/Actors/Line/Line.h
-
         # System - Window
         Engine/System/Window/Window.cpp
         Engine/System/Window/Window.h
@@ -458,10 +442,6 @@ add_library(Engine SHARED
         # scene animation - system
         Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.cpp
         Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.h
-
-        # model - actor
-        Engine/Actors/Model/Model.cpp
-        Engine/Actors/Model/Model.h
 
         # vec position 3d
         EngineLibraries/VecPosition3D/VecPos3D.cpp
