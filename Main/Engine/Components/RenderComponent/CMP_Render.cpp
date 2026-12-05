@@ -30,12 +30,13 @@ void LDDrift::CMP_Render::SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& p
     }
 }
 
-void LDDrift::CMP_Render::SetColors(const std::pmr::vector<LDDrift::VecCol>& colors) {
-    for (std::size_t PointColor = 0; PointColor < colors.size(); ++PointColor) {
-        vertices[PointColor * 7 + 3] = colors[PointColor].R * ColorMultiplierOnRenderColorActor;
-        vertices[PointColor * 7 + 4] = colors[PointColor].G * ColorMultiplierOnRenderColorActor;
-        vertices[PointColor * 7 + 5] = colors[PointColor].B * ColorMultiplierOnRenderColorActor;
-        vertices[PointColor * 7 + 6] = colors[PointColor].A * ColorMultiplierOnRenderColorActor;
+void LDDrift::CMP_Render::SetColors(const LDDrift::VecCol& color) {
+    const std::size_t size = vertices.size() / 7;
+    for (std::size_t PointColor = 0; PointColor < size; ++PointColor) {
+        vertices[PointColor * 7 + 3] = color.R * ColorMultiplierOnRenderColorActor;
+        vertices[PointColor * 7 + 4] = color.G * ColorMultiplierOnRenderColorActor;
+        vertices[PointColor * 7 + 5] = color.B * ColorMultiplierOnRenderColorActor;
+        vertices[PointColor * 7 + 6] = color.A * ColorMultiplierOnRenderColorActor;
     }
 }
 
