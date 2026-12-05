@@ -146,7 +146,17 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_Transform* cmpTransform = entity_component_system.GetComponent<CMP_Transform>(id.value());
-        info.transformConfig = cmpTransform;
+        if (cmpTransform != nullptr)
+            info.transformConfig = cmpTransform;
+    } catch (const LDDrift::FoundEntityFailed& e) {
+        LDDrift::Logger::ErrorLog("Engine", "Scene",
+                                  LDDrift::Log("can not find actor with name -> " + nameActor,
+                                               LDDrift::LogType::FindActorFailed));
+    }
+    try {
+        CMP_Render* cmpRender = entity_component_system.GetComponent<CMP_Render>(id.value());
+        if (cmpRender != nullptr)
+            info.renderConfig = cmpRender;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
