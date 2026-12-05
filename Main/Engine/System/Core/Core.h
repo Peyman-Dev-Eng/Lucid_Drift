@@ -38,6 +38,8 @@
 #include <streambuf>
 #include <System/SceneManager/MainSceneManager/SceneManager.h>
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
+
+#include "Compile.h"
 #include "SubSystems/ID_Generator/IDGenerator.h"
 
 namespace LDDrift

@@ -242,20 +242,6 @@ add_library(CODE_PATHFINDER STATIC
 target_include_directories(CODE_PATHFINDER PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/Engine/System/CodePathfinder
 )
-# ============================================================================
-# Graphical user interface window handler
-# ============================================================================
-
-add_library(__GUIWH__ STATIC
-        Engine/SubSystems/GraphicalUserInterfaceWindowHandler/GraphicalUserInterfaceWindowHandler.cpp
-)
-
-target_include_directories(__GUIWH__ PUBLIC
-        Engine/SubSystems/GraphicalUserInterfaceWindowHandler
-        ${CMAKE_CURRENT_SOURCE_DIR}/Engine/SubSystems/WR_SettingSystem
-)
-
-target_link_libraries(__GUIWH__ PUBLIC GUI)
 
 # ============================================================================
 # stb image reader
@@ -492,7 +478,7 @@ target_link_libraries(Engine PUBLIC
         VecColor glfw SHAPE_DATA
         PWT FUNCTIONS GUI
         TRM COMP ENG_API
-        CODE_PATHFINDER __GUIWH__
+        CODE_PATHFINDER
         WRSS IMAGE_READER stb_image
         VEC_POS_3D logger exc
 )

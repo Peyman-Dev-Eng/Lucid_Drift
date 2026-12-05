@@ -144,6 +144,14 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
                                                LDDrift::LogType::FindActorFailed));
     }
+    try {
+        CMP_Render* rndComponent = entity_component_system.GetComponent<CMP_Render>(id.value());
+        info.renderConfig = rndComponent;
+    } catch (const LDDrift::FoundEntityFailed& e) {
+        LDDrift::Logger::ErrorLog("Engine", "Scene",
+                                  LDDrift::Log("can not find actor with name -> " + nameActor,
+                                               LDDrift::LogType::FindActorFailed));
+    }
 
     return info;
 }

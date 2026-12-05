@@ -10,2139 +10,2022 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "GUI.h"
+
 #include "System/Core/Core.h"
+#include "System/Scene/Scene.h"
+#include "System/SceneManager/MainSceneManager/SceneManager.h"
+#include "Components/GeometryComponent/CMP_Geometry.h"
+#include "Components/RenderComponent/CMP_Render.h"
+#include "Components/TransComponent/CMP_Transform.h"
+#include "Components/ColliderComponent/CMP_Collider.h"
+#include "SubSystems/ProjectExplorer/ProjectWatchTower.h"
+#include "System/Compilation/Compile.h"
+#include "API/EngineAPI.h"
+#include "TextEditor.h"
 
-static bool RemoveTextFromCurrentLine(
-    TextEditor& editor,
-    const std::string& target) {
-    if (target.empty() || editor.IsReadOnly())
-        return false;
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 
-    // Get the text of the current line.
-    const std::string line = editor.GetCurrentLineText();
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <memory_resource>
+#include <chrono>
+#include <cctype>
+#include <cmath>
+#include <fstream>
+#include <limits>
+#include <memory>
+#include <numbers>
+#include <string_view>
+#include <system_error>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
-    // Find the first occurrence of the target.
-    const std::size_t pos = line.find(target);
+namespace
+{
+    constexpr std::string_view RootWindowName = "##LucidDriftEditorRoot";
+    constexpr std::string_view ProjectWindowName = "Project";
+    constexpr std::string_view HierarchyWindowName = "Hierarchy";
+    constexpr std::string_view InspectorWindowName = "Inspector";
+    constexpr std::string_view ConsoleWindowName = "Console";
+    constexpr std::string_view BuildWindowName = "Build";
+    constexpr std::string_view SceneWindowName = "Scenes";
+    constexpr std::string_view CodeEditorWindowName = "Code Editor";
+    constexpr std::size_t NoDocument = std::numeric_limits<std::size_t>::max();
 
-    if (pos == std::string::npos)
-        return false;
-
-    const auto cursor = editor.GetCursorPosition();
-
-    // Convert a UTF-8 byte offset to a TextEditor column.
-    const auto ToEditorColumn = [&](const std::size_t bytePos)
+    struct ProjectNode
     {
-        int column = 0;
-        const int tabSize = editor.GetTabSize();
-
-        for (std::size_t i = 0; i < bytePos;) {
-            const auto ch =
-                static_cast<unsigned char>(line[i]);
-
-            if (ch == '\t') {
-                if (tabSize > 0)
-                    column += tabSize - column % tabSize;
-                else
-                    ++column;
-
-                ++i;
-            } else if ((ch & 0xC0) == 0x80) {
-                ++i;
-            } else {
-                ++column;
-                ++i;
-            }
-        }
-
-        return column;
+        std::filesystem::path path;
+        std::string name;
+        bool directory = false;
+        std::vector<ProjectNode> children;
     };
 
-    // Select the target text inside the editor.
-    const TextEditor::Coordinates start(
-        cursor.mLine,
-        ToEditorColumn(pos));
+    struct EditorDocument
+    {
+        std::filesystem::path path;
+        std::unique_ptr<TextEditor> editor;
+        std::string savedText;
+        bool dirty = false;
+    };
 
-    const TextEditor::Coordinates end(
-        cursor.mLine,
-        ToEditorColumn(pos + target.size()));
-
-    editor.SetSelection(start, end);
-
-    // Delete the selected text from the actual editor.
-    editor.Delete();
-
-    return true;
-}
-
-bool LDDrift::GUI::DrawCodeSuggestionPopup(
-    bool& shouldOpen,
-    const std::pmr::vector<std::string>& suggestions,
-    std::string& selectedSuggestion,
-    const ImVec2 position
-) {
-    auto& state = popupCompletionState;
-    auto& editor = ImGuiEditorWindow.editorWindow;
-
-    state.IsOpenInBeforeFrame = shouldOpen || state.WasOpen;
-
-    if (!shouldOpen) {
-        state.WasOpen = false;
-        editor.SetCodeSuggestionPopupOpen(false);
-        return false;
+    [[nodiscard]] std::string ToLower(std::string value)
+    {
+        std::ranges::transform(value, value.begin(), [](const unsigned char character)
+        {
+            return static_cast<char>(std::tolower(character));
+        });
+        return value;
     }
 
-    // Let TextEditor filter only the keys handled by the popup.
-    editor.SetCodeSuggestionPopupOpen(true);
-
-    if (!state.WasOpen) {
-        state.WasOpen = true;
-        state.SelectedIndex = 0;
+    [[nodiscard]] bool IsIgnoredProjectDirectory(const std::filesystem::path& path)
+    {
+        const std::string name = path.filename().string();
+        const std::string lowerName = ToLower(name);
+        return lowerName == ".git" || lowerName == ".idea" || lowerName == "build" ||
+               lowerName == "build-linux" || lowerName == "build-windows" ||
+               lowerName == "build-macos" || lowerName == "out" || lowerName == ".cache" ||
+               lowerName.starts_with("cmake-build-");
     }
-    if (position.x >= 0.0f && position.y >= 0.0f) {
-        state.Position = position;
-    }
 
-    const int suggestionCount =
-        static_cast<int>(suggestions.size());
+    [[nodiscard]] ProjectNode BuildProjectNode(const std::filesystem::path& path)
+    {
+        ProjectNode node;
+        node.path = path;
+        node.name = path.filename().string();
 
-    if (suggestionCount == 0) {
-        state.SelectedIndex = 0;
-    } else {
-        state.SelectedIndex = std::clamp(
-            state.SelectedIndex,
-            0,
-            suggestionCount - 1
+        std::error_code statusError;
+        const std::filesystem::file_status status = std::filesystem::symlink_status(path, statusError);
+        if (statusError)
+            return node;
+
+        // Do not follow directory symlinks: a project may contain a symlink back to its root.
+        node.directory = std::filesystem::is_directory(status) && !std::filesystem::is_symlink(status);
+        if (!node.directory)
+            return node;
+
+        std::error_code iteratorError;
+        std::filesystem::directory_iterator iterator(
+            path,
+            std::filesystem::directory_options::skip_permission_denied,
+            iteratorError
         );
+        const std::filesystem::directory_iterator end;
+
+        while (!iteratorError && iterator != end) {
+            const std::filesystem::directory_entry entry = *iterator;
+            const std::filesystem::path childPath = entry.path();
+            std::error_code childStatusError;
+            const auto childStatus = entry.symlink_status(childStatusError);
+
+            if (!childStatusError) {
+                const bool childDirectory =
+                    std::filesystem::is_directory(childStatus) && !std::filesystem::is_symlink(childStatus);
+                if (!childDirectory || !IsIgnoredProjectDirectory(childPath))
+                    node.children.push_back(BuildProjectNode(childPath));
+            }
+
+            iterator.increment(iteratorError);
+        }
+
+        std::ranges::sort(node.children, [](const ProjectNode& left, const ProjectNode& right)
+        {
+            if (left.directory != right.directory)
+                return left.directory;
+            return ToLower(left.name) < ToLower(right.name);
+        });
+
+        return node;
     }
 
-    // ---------------------------------------------------------
-    // Appearance
-    // ---------------------------------------------------------
+    [[nodiscard]] bool ProjectNodeMatches(const ProjectNode& node, const std::string& filter)
+    {
+        if (filter.empty())
+            return true;
+        if (ToLower(node.name).find(filter) != std::string::npos)
+            return true;
+        return std::ranges::any_of(node.children, [&filter](const ProjectNode& child)
+        {
+            return ProjectNodeMatches(child, filter);
+        });
+    }
 
-    ImGui::PushStyleColor(
-        ImGuiCol_WindowBg,
-        ImVec4(0.075f, 0.085f, 0.115f, 0.98f));
+    [[nodiscard]] bool IsSourceFile(const std::filesystem::path& path)
+    {
+        static constexpr std::array<std::string_view, 11> sourceExtensions = {
+            ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hh", ".hxx", ".glsl", ".vert", ".frag"
+        };
+        const std::string extension = ToLower(path.extension().string());
+        return std::ranges::find(sourceExtensions, extension) != sourceExtensions.end();
+    }
 
-    ImGui::PushStyleColor(
-        ImGuiCol_Border,
-        ImVec4(0.25f, 0.30f, 0.42f, 1.0f));
+    void SetEditorLanguage(TextEditor& editor, const std::filesystem::path& path)
+    {
+        const std::string extension = ToLower(path.extension().string());
+        if (extension == ".glsl" || extension == ".vert" || extension == ".frag")
+            editor.SetLanguageDefinition(TextEditor::LanguageDefinition::GLSL());
+        else if (extension == ".c")
+            editor.SetLanguageDefinition(TextEditor::LanguageDefinition::C());
+        else if (IsSourceFile(path))
+            editor.SetLanguageDefinition(TextEditor::LanguageDefinition::CPlusPlus());
+    }
 
-    ImGui::PushStyleColor(
-        ImGuiCol_Header,
-        ImVec4(0.16f, 0.25f, 0.39f, 1.0f));
+    void ApplyEditorTheme()
+    {
+        ImGui::StyleColorsDark();
+        ImGuiStyle& style = ImGui::GetStyle();
+        style.WindowPadding = ImVec2(10.0f, 9.0f);
+        style.FramePadding = ImVec2(8.0f, 5.0f);
+        style.CellPadding = ImVec2(7.0f, 5.0f);
+        style.ItemSpacing = ImVec2(8.0f, 7.0f);
+        style.ItemInnerSpacing = ImVec2(6.0f, 5.0f);
+        style.IndentSpacing = 18.0f;
+        style.ScrollbarSize = 12.0f;
+        style.GrabMinSize = 10.0f;
 
-    ImGui::PushStyleColor(
-        ImGuiCol_HeaderHovered,
-        ImVec4(0.20f, 0.35f, 0.55f, 1.0f));
+        style.WindowRounding = 7.0f;
+        style.ChildRounding = 5.0f;
+        style.FrameRounding = 4.0f;
+        style.PopupRounding = 6.0f;
+        style.ScrollbarRounding = 8.0f;
+        style.GrabRounding = 4.0f;
+        style.TabRounding = 5.0f;
 
-    ImGui::PushStyleColor(
-        ImGuiCol_HeaderActive,
-        ImVec4(0.24f, 0.42f, 0.67f, 1.0f));
+        style.WindowBorderSize = 1.0f;
+        style.ChildBorderSize = 1.0f;
+        style.FrameBorderSize = 0.0f;
+        style.PopupBorderSize = 1.0f;
+        style.TabBorderSize = 0.0f;
 
-    ImGui::PushStyleVar(
-        ImGuiStyleVar_WindowRounding, 10.0f);
+        ImVec4* colors = style.Colors;
+        colors[ImGuiCol_Text]                  = ImVec4(0.89f, 0.91f, 0.94f, 1.00f);
+        colors[ImGuiCol_TextDisabled]          = ImVec4(0.48f, 0.54f, 0.62f, 1.00f);
+        colors[ImGuiCol_WindowBg]              = ImVec4(0.070f, 0.080f, 0.100f, 1.00f);
+        colors[ImGuiCol_ChildBg]               = ImVec4(0.080f, 0.092f, 0.115f, 1.00f);
+        colors[ImGuiCol_PopupBg]               = ImVec4(0.085f, 0.100f, 0.125f, 0.98f);
+        colors[ImGuiCol_Border]                = ImVec4(0.20f, 0.24f, 0.29f, 0.75f);
+        colors[ImGuiCol_FrameBg]               = ImVec4(0.125f, 0.145f, 0.180f, 1.00f);
+        colors[ImGuiCol_FrameBgHovered]        = ImVec4(0.17f, 0.21f, 0.26f, 1.00f);
+        colors[ImGuiCol_FrameBgActive]         = ImVec4(0.19f, 0.25f, 0.30f, 1.00f);
+        colors[ImGuiCol_TitleBg]               = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
+        colors[ImGuiCol_TitleBgActive]         = ImVec4(0.095f, 0.115f, 0.145f, 1.00f);
+        colors[ImGuiCol_MenuBarBg]             = ImVec4(0.085f, 0.100f, 0.125f, 1.00f);
+        colors[ImGuiCol_ScrollbarBg]           = ImVec4(0.055f, 0.065f, 0.080f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrab]         = ImVec4(0.22f, 0.27f, 0.33f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabHovered]  = ImVec4(0.29f, 0.37f, 0.44f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabActive]   = ImVec4(0.35f, 0.46f, 0.54f, 1.00f);
+        colors[ImGuiCol_CheckMark]             = ImVec4(0.36f, 0.74f, 0.79f, 1.00f);
+        colors[ImGuiCol_SliderGrab]            = ImVec4(0.30f, 0.65f, 0.72f, 1.00f);
+        colors[ImGuiCol_SliderGrabActive]      = ImVec4(0.40f, 0.77f, 0.82f, 1.00f);
+        colors[ImGuiCol_Button]                = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_ButtonHovered]         = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_ButtonActive]          = ImVec4(0.24f, 0.43f, 0.49f, 1.00f);
+        colors[ImGuiCol_Header]                = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_HeaderHovered]         = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_HeaderActive]          = ImVec4(0.23f, 0.41f, 0.47f, 1.00f);
+        colors[ImGuiCol_Separator]             = ImVec4(0.20f, 0.24f, 0.29f, 1.00f);
+        colors[ImGuiCol_SeparatorHovered]      = ImVec4(0.30f, 0.58f, 0.64f, 1.00f);
+        colors[ImGuiCol_SeparatorActive]       = ImVec4(0.36f, 0.70f, 0.76f, 1.00f);
+        colors[ImGuiCol_Tab]                   = ImVec4(0.105f, 0.125f, 0.155f, 1.00f);
+        colors[ImGuiCol_TabHovered]            = ImVec4(0.21f, 0.37f, 0.43f, 1.00f);
+        colors[ImGuiCol_TabSelected]          = ImVec4(0.15f, 0.25f, 0.30f, 1.00f);
+        colors[ImGuiCol_DockingPreview]        = ImVec4(0.30f, 0.66f, 0.72f, 0.55f);
+        colors[ImGuiCol_DockingEmptyBg]        = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
+        colors[ImGuiCol_TextSelectedBg]        = ImVec4(0.22f, 0.43f, 0.49f, 0.45f);
+    }
 
-    ImGui::PushStyleVar(
-        ImGuiStyleVar_WindowBorderSize, 1.0f);
+    template <typename StateT>
+    void SetStatus(StateT& state, std::string message)
+    {
+        state.statusMessage = std::move(message);
+        state.statusTimestamp = std::chrono::steady_clock::now();
+    }
 
-    ImGui::PushStyleVar(
-        ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 12.0f));
+    template <typename StateT>
+    void RefreshProjectTree(StateT& state, LDDrift::ProjectWatchTower* project)
+    {
+        state.projectRoot = {};
+        state.projectTreeReady = true;
+        if (project == nullptr)
+            return;
 
-    ImGui::PushStyleVar(
-        ImGuiStyleVar_FrameRounding, 5.0f);
+        const std::filesystem::path root = project->GetProjectPath();
+        std::error_code error;
+        if (!std::filesystem::is_directory(root, error) || error)
+            return;
 
-    ImGui::PushStyleVar(
-        ImGuiStyleVar_ItemSpacing, ImVec2(6.0f, 7.0f));
+        state.projectRoot = BuildProjectNode(root);
+    }
 
-    ImGui::SetNextWindowPos(
-        state.Position, ImGuiCond_Always);
+    template <typename StateT>
+    void DrawProjectNode(StateT& state, LDDrift::GUI& gui, const ProjectNode& node,
+                         const std::string& filter)
+    {
+        if (!ProjectNodeMatches(node, filter))
+            return;
 
-    ImGui::SetNextWindowSize(
-        ImVec2(440.0f, 300.0f), ImGuiCond_Always);
+        ImGui::PushID(node.path.generic_string().c_str());
+        if (node.directory) {
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth |
+                                       ImGuiTreeNodeFlags_OpenOnArrow |
+                                       ImGuiTreeNodeFlags_OpenOnDoubleClick;
+            if (!filter.empty())
+                flags |= ImGuiTreeNodeFlags_DefaultOpen;
 
-    constexpr ImGuiWindowFlags flags =
-        ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoFocusOnAppearing |
-        ImGuiWindowFlags_NoNavFocus;
-
-    bool accepted = false;
-
-    if (ImGui::Begin(
-        "##LD_CodeSuggestionPopup",
-        nullptr,
-        flags)) {
-        // -----------------------------------------------------
-        // Header
-        // -----------------------------------------------------
-
-        ImGui::TextColored(
-            ImVec4(0.40f, 0.72f, 1.0f, 1.0f),
-            "Code Pathfinder");
-
-        ImGui::SameLine();
-
-        ImGui::TextDisabled(
-            "%zu suggestions",
-            suggestions.size());
-
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        // -----------------------------------------------------
-        // Keyboard navigation
-        // No popup focus is required.
-        // TextEditor filters these keys while the popup is open.
-        // -----------------------------------------------------
-
-        if (suggestionCount > 0) {
-            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
-                state.SelectedIndex =
-                    (state.SelectedIndex + suggestionCount - 1)
-                    % suggestionCount;
+            const bool opened = ImGui::TreeNodeEx(node.name.c_str(), flags);
+            if (opened) {
+                for (const ProjectNode& child : node.children)
+                    DrawProjectNode(state, gui, child, filter);
+                ImGui::TreePop();
             }
-
-            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
-                state.SelectedIndex =
-                    (state.SelectedIndex + 1)
-                    % suggestionCount;
-            }
-        }
-
-        // -----------------------------------------------------
-        // Enter: accept the suggestion
-        // -----------------------------------------------------
-
-        const bool enterPressed =
-            ImGui::IsKeyPressed(ImGuiKey_Enter) ||
-            ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
-
-        if (enterPressed) {
-            if (suggestionCount > 0) {
-                selectedSuggestion =
-                    suggestions[state.SelectedIndex];
-
-                state.selectedSuggestion = selectedSuggestion;
-                accepted = true;
-            }
-
-            shouldOpen = false;
-            state.WasOpen = false;
-        }
-
-        // -----------------------------------------------------
-        // Escape: close without accepting
-        // -----------------------------------------------------
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-            shouldOpen = false;
-            state.WasOpen = false;
-        }
-
-        // -----------------------------------------------------
-        // Suggestion list
-        // -----------------------------------------------------
-
-        ImGui::BeginChild(
-            "##LD_CodeSuggestionList",
-            ImVec2(0.0f, 190.0f),
-            false,
-            ImGuiWindowFlags_None);
-
-        if (suggestions.empty()) {
-            ImGui::TextDisabled(
-                "No suggestions available.");
         } else {
-            for (int i = 0; i < suggestionCount; ++i) {
-                ImGui::PushID(i);
+            const bool selected = state.selectedProjectFile == node.path;
+            const std::string label = std::string(IsSourceFile(node.path) ? "C++  " : "FILE  ") + node.name;
+            if (ImGui::Selectable(label.c_str(), selected, ImGuiSelectableFlags_SpanAvailWidth)) {
+                state.selectedProjectFile = node.path;
+                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                    gui.OpenDocument(node.path);
+            }
+        }
+        ImGui::PopID();
+    }
 
-                const bool isSelected =
-                    state.SelectedIndex == i;
+    template <typename StateT>
+    void DrawProjectPanel(StateT& state, LDDrift::GUI& gui, LDDrift::ProjectWatchTower* project)
+    {
+        if (!state.showProject)
+            return;
 
-                if (ImGui::Selectable(
-                    suggestions[i].c_str(),
-                    isSelected,
-                    ImGuiSelectableFlags_None,
-                    ImVec2(0.0f, 27.0f))) {
-                    state.SelectedIndex = i;
+        if (ImGui::Begin(ProjectWindowName.data(), &state.showProject)) {
+            if (project == nullptr) {
+                ImGui::TextDisabled("Project service is not connected.");
+            } else {
+                ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s",
+                                   project->GetProjectName().empty() ? "UNTITLED PROJECT" : project->GetProjectName().c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("PROJECT FILES");
 
-                    selectedSuggestion = suggestions[i];
-                    state.selectedSuggestion = selectedSuggestion;
+                ImGui::SetNextItemWidth(-1.0f);
+                ImGui::InputTextWithHint("##ProjectSearch", "Filter files...", state.projectSearch,
+                                         sizeof(state.projectSearch));
 
-                    accepted = true;
-                    shouldOpen = false;
-                    state.WasOpen = false;
+                ImGui::SetNextItemWidth(-ImGui::GetFrameHeightWithSpacing() - 6.0f);
+                ImGui::InputTextWithHint("##NewProjectFile", "Create file (e.g. src/player.cpp)",
+                                         state.newFileName, sizeof(state.newFileName));
+                ImGui::SameLine();
+                if (ImGui::Button("Create", ImVec2(64.0f, 0.0f))) {
+                    const std::filesystem::path relative(state.newFileName);
+                    const std::filesystem::path normalized = relative.lexically_normal();
+                    const bool invalid = relative.empty() || relative.is_absolute() ||
+                        normalized.empty() || *normalized.begin() == "..";
+
+                    if (invalid) {
+                        SetStatus(state, "Enter a project-relative path without '..'.");
+                    } else {
+                        const std::filesystem::path destination = project->GetProjectPath() / normalized;
+                        std::error_code error;
+                        std::filesystem::create_directories(destination.parent_path(), error);
+                        if (!error && !std::filesystem::exists(destination, error)) {
+                            std::ofstream output(destination, std::ios::binary | std::ios::trunc);
+                            if (output) {
+                                output.close();
+                                project->SetPaths();
+                                RefreshProjectTree(state, project);
+                                state.selectedProjectFile = destination;
+                                state.newFileName[0] = '\0';
+                                SetStatus(state, "Created " + normalized.generic_string());
+                            } else {
+                                SetStatus(state, "Could not create the requested file.");
+                            }
+                        } else {
+                            SetStatus(state, error ? "Could not create the parent directory." : "The file already exists.");
+                        }
+                    }
                 }
 
-                if (ImGui::IsItemHovered())
-                    state.SelectedIndex = i;
+                if (ImGui::Button("Refresh", ImVec2(-1.0f, 0.0f))) {
+                    project->SetPaths();
+                    RefreshProjectTree(state, project);
+                    SetStatus(state, "Project tree refreshed.");
+                }
+                ImGui::Separator();
 
-                if (isSelected)
-                    ImGui::SetScrollHereY(0.5f);
+                if (!state.projectTreeReady)
+                    RefreshProjectTree(state, project);
 
-                ImGui::PopID();
+                ImGui::BeginChild("##ProjectTree", ImVec2(0.0f, -88.0f), false);
+                if (!state.projectRoot.path.empty()) {
+                    for (const ProjectNode& child : state.projectRoot.children)
+                        DrawProjectNode(state, gui, child, ToLower(state.projectSearch));
+                } else {
+                    ImGui::TextDisabled("The project directory is unavailable.");
+                }
+                ImGui::EndChild();
+
+                ImGui::Separator();
+                if (state.selectedProjectFile.empty()) {
+                    ImGui::TextDisabled("No file selected");
+                } else {
+                    ImGui::TextWrapped("%s", state.selectedProjectFile.filename().string().c_str());
+                    if (ImGui::Button("Open", ImVec2(68.0f, 0.0f)))
+                        gui.OpenDocument(state.selectedProjectFile);
+                    ImGui::SameLine();
+                    if (ImGui::Button("Delete", ImVec2(68.0f, 0.0f)))
+                        ImGui::OpenPopup("Confirm project file deletion");
+                }
+
+                if (ImGui::BeginPopupModal("Confirm project file deletion", nullptr,
+                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                    const bool openDocumentHasUnsavedChanges = std::ranges::any_of(state.documents,
+                        [&state](const auto& document)
+                        {
+                            return document->path == state.selectedProjectFile &&
+                                   document->editor->GetText() != document->savedText;
+                        });
+                    ImGui::TextWrapped("Delete '%s' from disk? Any open tab for this file will be closed.",
+                                       state.selectedProjectFile.filename().string().c_str());
+                    if (openDocumentHasUnsavedChanges)
+                        ImGui::TextColored(ImVec4(0.94f, 0.70f, 0.36f, 1.0f),
+                                           "Warning: unsaved changes in this tab will be discarded.");
+                    ImGui::Separator();
+                    if (ImGui::Button("Delete", ImVec2(90.0f, 0.0f))) {
+                        std::error_code error;
+                        const bool removed = std::filesystem::remove(state.selectedProjectFile, error);
+                        if (removed && !error) {
+                            std::size_t removedDocumentIndex = NoDocument;
+                            for (std::size_t index = 0; index < state.documents.size(); ++index) {
+                                if (state.documents[index]->path == state.selectedProjectFile) {
+                                    removedDocumentIndex = index;
+                                    break;
+                                }
+                            }
+                            if (removedDocumentIndex != NoDocument) {
+                                state.documents.erase(state.documents.begin() +
+                                    static_cast<std::ptrdiff_t>(removedDocumentIndex));
+                                if (state.activeDocument == removedDocumentIndex) {
+                                    state.activeDocument = state.documents.empty() ? NoDocument :
+                                        std::min(removedDocumentIndex, state.documents.size() - 1);
+                                } else if (state.activeDocument > removedDocumentIndex &&
+                                           state.activeDocument != NoDocument) {
+                                    --state.activeDocument;
+                                }
+                                if (state.pendingCloseDocument == removedDocumentIndex) {
+                                    state.pendingCloseDocument = NoDocument;
+                                } else if (state.pendingCloseDocument > removedDocumentIndex &&
+                                           state.pendingCloseDocument != NoDocument) {
+                                    --state.pendingCloseDocument;
+                                }
+                            }
+                            project->SetPaths();
+                            RefreshProjectTree(state, project);
+                            SetStatus(state, "Project file deleted.");
+                            state.selectedProjectFile.clear();
+                        } else {
+                            SetStatus(state, "The selected file could not be deleted.");
+                        }
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f)))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
+            }
+        }
+        ImGui::End();
+    }
+
+    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const float width, const float height)
+    {
+        const float halfWidth = width * 0.5f;
+        const float halfHeight = height * 0.5f;
+        return {
+            {-halfWidth, -halfHeight}, {halfWidth, -halfHeight},
+            {halfWidth, halfHeight}, {-halfWidth, halfHeight}
+        };
+    }
+
+    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRegularPolygon(const float radius,
+                                                                          const int pointCount)
+    {
+        std::pmr::vector<LDDrift::VecPos2D> points;
+        points.reserve(static_cast<std::size_t>(pointCount));
+        const float step = 2.0f * std::numbers::pi_v<float> / static_cast<float>(pointCount);
+        for (int index = 0; index < pointCount; ++index) {
+            const float angle = step * static_cast<float>(index);
+            points.emplace_back(radius * std::cos(angle), radius * std::sin(angle));
+        }
+        return points;
+    }
+
+    [[nodiscard]] bool BuildLineQuad(const LDDrift::VecPos2D& start, const LDDrift::VecPos2D& end,
+                                     const float width, std::pmr::vector<LDDrift::VecPos2D>& points)
+    {
+        const LDDrift::VecPos2D direction = end - start;
+        const float length = direction.Length();
+        if (length <= std::numeric_limits<float>::epsilon() || width <= 0.0f)
+            return false;
+
+        const LDDrift::VecPos2D normal{-direction.Y / length, direction.X / length};
+        const LDDrift::VecPos2D offset = normal * (width * 0.5f);
+        points = {start + offset, end + offset, end - offset, start - offset};
+        return true;
+    }
+
+    template <typename StateT>
+    void CreateEntity(StateT& state, LDDrift::Core& core)
+    {
+        if (core.gui.runGame || LDDrift::SceneManager::HasPlayingAnimation()) {
+            SetStatus(state, "Entity creation is disabled while the game or a scene animation is running.");
+            return;
+        }
+
+        LDDrift::Scene* const scene = core.sceneManager.GetCurrentScene();
+        if (scene == nullptr) {
+            SetStatus(state, "There is no active scene.");
+            return;
+        }
+
+        const std::string entityName = state.createEntityName;
+        if (entityName.empty() || scene->FoundedActor(entityName)) {
+            SetStatus(state, "Enter a unique entity name.");
+            return;
+        }
+
+        std::pmr::vector<LDDrift::VecPos2D> points;
+        switch (state.createPrimitive) {
+        case 0:
+            points = BuildRectangle(state.rectangleWidth, state.rectangleHeight);
+            break;
+        case 1:
+            points = BuildRegularPolygon(state.primitiveRadius, 32);
+            break;
+        case 2: {
+            const LDDrift::VecPos2D start{-state.lineLength * 0.5f, 0.0f};
+            const LDDrift::VecPos2D end{state.lineLength * 0.5f, 0.0f};
+            if (!BuildLineQuad(start, end, state.lineWidth, points)) {
+                SetStatus(state, "Line length and width must be positive.");
+                return;
+            }
+            break;
+        }
+        case 3:
+            points = BuildRegularPolygon(state.primitiveRadius, state.polygonSides);
+            break;
+        default:
+            SetStatus(state, "Unknown primitive type.");
+            return;
+        }
+
+        const LDDrift::VecCol color{
+            state.createColor[0], state.createColor[1], state.createColor[2], state.createColor[3]
+        };
+
+        LDDrift::Scene::AddActorInfo actorInfo{};
+        actorInfo.EntityName = entityName;
+        actorInfo.transformConfig = LDDrift::Scene::TransformConfig{
+            .rot = LDDrift::Angle{0.0f},
+            .scl = LDDrift::CMP_Transform::Scale{1.0f, 1.0f},
+            .trs = LDDrift::VecPos2D{0.0f, 0.0f}
+        };
+
+        LDDrift::Scene::GeometryConfig geometry{};
+        geometry.colors = color;
+        geometry.positions = points;
+        geometry.thickness = -1.0f;
+        geometry.joinLineType = LDDrift::JoinLineType::Null;
+        actorInfo.geometryConfig = std::move(geometry);
+
+        LDDrift::Scene::RenderConfig render{};
+        render.colors = color;
+        render.positions = points;
+        render.ColorMultiplierOnRenderColorActor_ = 1.0f;
+        actorInfo.renderConfig = std::move(render);
+        if (state.createCollider) {
+            LDDrift::Scene::ColliderConfig collider{};
+            collider.points = points;
+            actorInfo.colliderConfig = std::move(collider);
+        }
+
+        try {
+            scene->CreateActor(actorInfo);
+            const auto entityID = scene->FindActorID(entityName);
+            if (!entityID.has_value()) {
+                SetStatus(state, "The scene did not register the created entity.");
+                return;
+            }
+
+            const LDDrift::Scene::ActorInfo created = scene->GetActor(entityName);
+            if (!created.renderConfig.has_value() || created.renderConfig.value() == nullptr) {
+                scene->RemoveActor(entityName);
+                SetStatus(state, "The entity was created without a Render component and was rolled back.");
+                return;
+            }
+
+            core.shape_render.AddActor(created.renderConfig.value());
+        } catch (const std::exception& exception) {
+            if (scene->FoundedActor(entityName))
+                scene->RemoveActor(entityName);
+            SetStatus(state, std::string("Entity creation failed: ") + exception.what());
+            return;
+        }
+        state.selectedEntityName = entityName;
+        state.createEntityName[0] = '\0';
+        SetStatus(state, "Created entity '" + entityName + "'.");
+        state.showCreateEntityPopup = false;
+        ImGui::CloseCurrentPopup();
+    }
+
+    template <typename StateT>
+    void DrawCreateEntityPopup(StateT& state, LDDrift::Core& core)
+    {
+        if (state.showCreateEntityPopup)
+            ImGui::OpenPopup("Create Entity");
+
+        if (!ImGui::BeginPopupModal("Create Entity", &state.showCreateEntityPopup,
+                                    ImGuiWindowFlags_AlwaysAutoResize))
+            return;
+
+        ImGui::TextDisabled("The entity is built from Transform, Geometry and Render components.");
+        ImGui::SetNextItemWidth(310.0f);
+        ImGui::InputTextWithHint("##EntityName", "Entity name", state.createEntityName, sizeof(state.createEntityName));
+
+        const char* primitiveNames[] = {"Rectangle", "Circle (polygon mesh)", "Line (filled quad)", "Regular polygon"};
+        ImGui::SetNextItemWidth(220.0f);
+        ImGui::Combo("Primitive", &state.createPrimitive, primitiveNames, IM_ARRAYSIZE(primitiveNames));
+
+        if (state.createPrimitive == 0) {
+            ImGui::DragFloat("Width", &state.rectangleWidth, 1.0f, 1.0f, 10000.0f, "%.1f");
+            ImGui::DragFloat("Height", &state.rectangleHeight, 1.0f, 1.0f, 10000.0f, "%.1f");
+        } else if (state.createPrimitive == 1) {
+            ImGui::DragFloat("Radius", &state.primitiveRadius, 1.0f, 1.0f, 10000.0f, "%.1f");
+            ImGui::TextDisabled("A circle is represented by a 32-vertex convex polygon.");
+        } else if (state.createPrimitive == 2) {
+            ImGui::DragFloat("Length", &state.lineLength, 1.0f, 1.0f, 10000.0f, "%.1f");
+            ImGui::DragFloat("Width", &state.lineWidth, 0.5f, 0.1f, 1000.0f, "%.1f");
+            ImGui::TextDisabled("The current Geometry component requires at least three vertices.");
+        } else {
+            ImGui::DragInt("Sides", &state.polygonSides, 1.0f, 3, 128);
+            ImGui::DragFloat("Radius", &state.primitiveRadius, 1.0f, 1.0f, 10000.0f, "%.1f");
+        }
+
+        ImGui::ColorEdit4("Fill color", state.createColor, ImGuiColorEditFlags_AlphaBar);
+        ImGui::Checkbox("Add collider", &state.createCollider);
+        ImGui::Separator();
+
+        if (ImGui::Button("Create", ImVec2(120.0f, 0.0f)))
+            CreateEntity(state, core);
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(120.0f, 0.0f))) {
+            state.showCreateEntityPopup = false;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
+
+    template <typename StateT>
+    void DrawHierarchyPanel(StateT& state, LDDrift::Core& core)
+    {
+        if (!state.showHierarchy)
+            return;
+
+        if (ImGui::Begin(HierarchyWindowName.data(), &state.showHierarchy)) {
+            LDDrift::Scene* const scene = core.sceneManager.GetCurrentScene();
+            if (scene == nullptr) {
+                ImGui::TextDisabled("No active scene.");
+            } else {
+                ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s",
+                                   core.sceneManager.GetCurrentSceneName().c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("ENTITIES");
+
+                ImGui::BeginDisabled(core.gui.runGame || LDDrift::SceneManager::HasPlayingAnimation());
+                if (ImGui::Button("+ Create Entity", ImVec2(-1.0f, 0.0f))) {
+                    state.createEntityName[0] = '\0';
+                    state.showCreateEntityPopup = true;
+                }
+                ImGui::EndDisabled();
+
+                ImGui::SetNextItemWidth(-1.0f);
+                ImGui::InputTextWithHint("##HierarchySearch", "Search entities...", state.hierarchySearch, sizeof(state.hierarchySearch));
+                ImGui::Separator();
+
+                const std::pmr::vector<std::string> entityNames = scene->GetActorNames();
+                ImGui::BeginChild("##EntityList", ImVec2(0.0f, -28.0f), false);
+                for (const std::string& entityName : entityNames) {
+                    if (state.hierarchySearch[0] != '\0' &&
+                        ToLower(entityName).find(ToLower(state.hierarchySearch)) == std::string::npos)
+                        continue;
+
+                    ImGui::PushID(entityName.c_str());
+                    const bool selected = state.selectedEntityName == entityName;
+                    if (ImGui::Selectable(("ENTITY  " + entityName).c_str(), selected,
+                                          ImGuiSelectableFlags_SpanAvailWidth)) {
+                        state.selectedEntityName = entityName;
+                        state.selectedSceneName = core.sceneManager.GetCurrentSceneName();
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndChild();
+                ImGui::Separator();
+                ImGui::TextDisabled("%zu entities", entityNames.size());
+            }
+
+            if (state.selectedSceneName != core.sceneManager.GetCurrentSceneName())
+                state.selectedEntityName.clear();
+
+        }
+        ImGui::End();
+    }
+
+    [[nodiscard]] double PolygonCross(const LDDrift::VecPos2D& a,
+                                      const LDDrift::VecPos2D& b,
+                                      const LDDrift::VecPos2D& c) noexcept
+    {
+        return (static_cast<double>(b.X) - a.X) * (static_cast<double>(c.Y) - a.Y) -
+               (static_cast<double>(b.Y) - a.Y) * (static_cast<double>(c.X) - a.X);
+    }
+
+    [[nodiscard]] bool PointOnSegment(const LDDrift::VecPos2D& point,
+                                      const LDDrift::VecPos2D& a,
+                                      const LDDrift::VecPos2D& b,
+                                      const double crossTolerance,
+                                      const double coordinateTolerance) noexcept
+    {
+        if (std::abs(PolygonCross(a, b, point)) > crossTolerance)
+            return false;
+
+        return point.X >= std::min(a.X, b.X) - coordinateTolerance &&
+               point.X <= std::max(a.X, b.X) + coordinateTolerance &&
+               point.Y >= std::min(a.Y, b.Y) - coordinateTolerance &&
+               point.Y <= std::max(a.Y, b.Y) + coordinateTolerance;
+    }
+
+    [[nodiscard]] bool SegmentsIntersect(const LDDrift::VecPos2D& a,
+                                         const LDDrift::VecPos2D& b,
+                                         const LDDrift::VecPos2D& c,
+                                         const LDDrift::VecPos2D& d,
+                                         const double crossTolerance,
+                                         const double coordinateTolerance) noexcept
+    {
+        const double abC = PolygonCross(a, b, c);
+        const double abD = PolygonCross(a, b, d);
+        const double cdA = PolygonCross(c, d, a);
+        const double cdB = PolygonCross(c, d, b);
+
+        const auto sign = [crossTolerance](const double value) noexcept
+        {
+            if (value > crossTolerance) return 1;
+            if (value < -crossTolerance) return -1;
+            return 0;
+        };
+
+        const int first = sign(abC);
+        const int second = sign(abD);
+        const int third = sign(cdA);
+        const int fourth = sign(cdB);
+
+        if (first * second < 0 && third * fourth < 0)
+            return true;
+
+        return (first == 0 && PointOnSegment(c, a, b, crossTolerance, coordinateTolerance)) ||
+               (second == 0 && PointOnSegment(d, a, b, crossTolerance, coordinateTolerance)) ||
+               (third == 0 && PointOnSegment(a, c, d, crossTolerance, coordinateTolerance)) ||
+               (fourth == 0 && PointOnSegment(b, c, d, crossTolerance, coordinateTolerance));
+    }
+
+    [[nodiscard]] bool IsValidSimplePolygon(
+        const std::pmr::vector<LDDrift::VecPos2D>& points) noexcept
+    {
+        const std::size_t count = points.size();
+        if (count < 3)
+            return false;
+
+        double minimumX = std::numeric_limits<double>::max();
+        double minimumY = std::numeric_limits<double>::max();
+        double maximumX = std::numeric_limits<double>::lowest();
+        double maximumY = std::numeric_limits<double>::lowest();
+        double maximumMagnitude = 1.0;
+        for (const LDDrift::VecPos2D& point : points) {
+            if (!std::isfinite(point.X) || !std::isfinite(point.Y))
+                return false;
+            minimumX = std::min(minimumX, static_cast<double>(point.X));
+            minimumY = std::min(minimumY, static_cast<double>(point.Y));
+            maximumX = std::max(maximumX, static_cast<double>(point.X));
+            maximumY = std::max(maximumY, static_cast<double>(point.Y));
+            maximumMagnitude = std::max(maximumMagnitude,
+                std::max(std::abs(static_cast<double>(point.X)),
+                         std::abs(static_cast<double>(point.Y))));
+        }
+
+        const double extent = std::max({1.0e-6, maximumX - minimumX, maximumY - minimumY});
+        const double coordinateTolerance = std::max(
+            extent * 1.0e-6, maximumMagnitude * std::numeric_limits<float>::epsilon() * 2.0);
+        const double crossTolerance = std::max(extent * extent * 1.0e-7,
+                                               coordinateTolerance * extent * 2.0);
+        const double duplicateDistanceSquared = coordinateTolerance * coordinateTolerance;
+        double twiceSignedArea = 0.0;
+
+        for (std::size_t index = 0; index < count; ++index) {
+            const LDDrift::VecPos2D& current = points[index];
+            const LDDrift::VecPos2D& next = points[(index + 1) % count];
+            const double dx = static_cast<double>(next.X) - current.X;
+            const double dy = static_cast<double>(next.Y) - current.Y;
+            if (dx * dx + dy * dy <= duplicateDistanceSquared)
+                return false;
+
+            twiceSignedArea += static_cast<double>(current.X) * next.Y -
+                               static_cast<double>(next.X) * current.Y;
+
+            const LDDrift::VecPos2D& previous = points[(index + count - 1) % count];
+            if (std::abs(PolygonCross(previous, current, next)) <= crossTolerance)
+                return false;
+
+            for (std::size_t other = index + 1; other < count; ++other) {
+                const double otherDx = static_cast<double>(points[other].X) - current.X;
+                const double otherDy = static_cast<double>(points[other].Y) - current.Y;
+                if (otherDx * otherDx + otherDy * otherDy <= duplicateDistanceSquared)
+                    return false;
             }
         }
 
-        ImGui::EndChild();
+        if (std::abs(twiceSignedArea) <= crossTolerance)
+            return false;
 
-        // -----------------------------------------------------
-        // Footer
-        // -----------------------------------------------------
+        for (std::size_t first = 0; first < count; ++first) {
+            const std::size_t firstNext = (first + 1) % count;
+            for (std::size_t second = first + 1; second < count; ++second) {
+                const std::size_t secondNext = (second + 1) % count;
+                const bool adjacent = first == second || firstNext == second || secondNext == first;
+                if (adjacent)
+                    continue;
+                if (SegmentsIntersect(points[first], points[firstNext],
+                                      points[second], points[secondNext],
+                                      crossTolerance, coordinateTolerance))
+                    return false;
+            }
+        }
 
-        ImGui::Separator();
-
-        ImGui::TextDisabled(
-            "UP / DOWN  Navigate    ENTER  Select    ESC  Close");
+        return true;
     }
 
-    ImGui::End();
+    [[nodiscard]] LDDrift::JoinLineType JoinTypeFromIndex(const int index)
+    {
+        switch (index) {
+        case 0: return LDDrift::JoinLineType::Miter;
+        case 1: return LDDrift::JoinLineType::Round;
+        case 2: return LDDrift::JoinLineType::Bevel;
+        default: return LDDrift::JoinLineType::Miter;
+        }
+    }
 
-    // Synchronize TextEditor with the final popup state.
-    editor.SetCodeSuggestionPopupOpen(shouldOpen || state.IsOpenInBeforeFrame);
+    [[nodiscard]] int JoinTypeToIndex(const LDDrift::JoinLineType joinType)
+    {
+        switch (joinType) {
+        case LDDrift::JoinLineType::Miter: return 0;
+        case LDDrift::JoinLineType::Round: return 1;
+        case LDDrift::JoinLineType::Bevel: return 2;
+        case LDDrift::JoinLineType::Null: return 0;
+        }
+        return 0;
+    }
 
-    ImGui::PopStyleVar(5);
-    ImGui::PopStyleColor(5);
+    void RefreshEntityRender(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName)
+    {
+        const auto entityID = scene.FindActorID(entityName);
+        if (!entityID.has_value())
+            return;
 
-    return accepted;
+        const LDDrift::Scene::ActorInfo before = scene.GetActor(entityName);
+        if (!before.geometryConfig.has_value() || !before.transformConfig.has_value() ||
+            !before.renderConfig.has_value() || before.geometryConfig.value() == nullptr ||
+            before.transformConfig.value() == nullptr || before.renderConfig.value() == nullptr)
+            return;
+
+        const bool shouldRender = before.renderConfig.value()->GetActive();
+        core.shape_render.RemoveActor(entityID.value());
+        scene.UpdateEntityOfScene(entityName);
+
+        const LDDrift::Scene::ActorInfo after = scene.GetActor(entityName);
+        if (after.colliderConfig.has_value() && after.colliderConfig.value() != nullptr) {
+            const std::pmr::vector<LDDrift::VecPos2D> transformedPoints =
+                after.transformConfig.value()->Calculate(after.geometryConfig.value()->GetPoints());
+            after.colliderConfig.value()->Load(transformedPoints);
+        }
+
+        if (shouldRender && after.renderConfig.has_value() && after.renderConfig.value() != nullptr)
+            core.shape_render.AddActor(after.renderConfig.value());
+    }
+
+    void RemoveEntity(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName)
+    {
+        const auto entityID = scene.FindActorID(entityName);
+        if (!entityID.has_value())
+            return;
+        core.shape_render.RemoveActor(entityID.value());
+        scene.RemoveActor(entityName);
+    }
+
+    template <typename StateT>
+    void DrawInspectorPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
+    {
+        if (!state.showInspector)
+            return;
+
+        if (ImGui::Begin(InspectorWindowName.data(), &state.showInspector)) {
+            LDDrift::Scene* const scene = core.sceneManager.GetCurrentScene();
+            if (scene == nullptr || state.selectedEntityName.empty() ||
+                !scene->FindActorID(state.selectedEntityName).has_value()) {
+                ImGui::TextDisabled("No entity selected.");
+                ImGui::TextWrapped("Select an entity in the Hierarchy panel to inspect its components.");
+            } else {
+                const std::string entityName = state.selectedEntityName;
+                LDDrift::Scene::ActorInfo actor = scene->GetActor(entityName);
+                ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s", entityName.c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("ENTITY");
+                ImGui::Separator();
+
+                const bool editingDisabled = gui.runGame || LDDrift::SceneManager::HasPlayingAnimation();
+                if (editingDisabled)
+                    ImGui::BeginDisabled();
+
+                bool componentChanged = false;
+
+                if (actor.transformConfig.has_value() && actor.transformConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    LDDrift::CMP_Transform* const transform = actor.transformConfig.value();
+                    float translation[2] = {
+                        transform->GetTranslation().X,
+                        transform->GetTranslation().Y
+                    };
+                    float rotation = transform->GetRotation().angle;
+                    LDDrift::CMP_Transform::Scale scale = transform->GetScale();
+
+                    ImGui::TextDisabled("Translation");
+                    if (ImGui::DragFloat2("Position", translation, 0.25f, -100000.0f, 100000.0f, "%.2f")) {
+                        transform->SetTranslation({translation[0], translation[1]});
+                        componentChanged = true;
+                    }
+
+                    if (ImGui::DragFloat("Rotation", &rotation, 0.1f, -3600.0f, 3600.0f, "%.2f deg")) {
+                        transform->SetRotation(LDDrift::Angle{rotation});
+                        componentChanged = true;
+                    }
+
+                    float scaleValues[2] = {scale.x, scale.y};
+                    if (ImGui::DragFloat2("Scale", scaleValues, 0.01f, -1000.0f, 1000.0f, "%.3f")) {
+                        transform->SetScale({scaleValues[0], scaleValues[1]});
+                        componentChanged = true;
+                    }
+                }
+
+                if (actor.geometryConfig.has_value() && actor.geometryConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Geometry", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    LDDrift::CMP_Geometry* const geometry = actor.geometryConfig.value();
+                    const LDDrift::VecCol currentColor = geometry->GetColors();
+                    float color[4] = {currentColor.R, currentColor.G, currentColor.B, currentColor.A};
+                    if (ImGui::ColorEdit4("Fill color", color, ImGuiColorEditFlags_AlphaBar)) {
+                        geometry->SetFillColor({color[0], color[1], color[2], color[3]});
+                        componentChanged = true;
+                    }
+
+                    std::pmr::vector<LDDrift::VecPos2D> points = geometry->GetPoints();
+                    ImGui::TextDisabled("Vertices: %zu", points.size());
+                    if (ImGui::TreeNode("Vertex positions")) {
+                        for (std::size_t index = 0; index < points.size(); ++index) {
+                            ImGui::PushID(static_cast<int>(index));
+                            float position[2] = {points[index].X, points[index].Y};
+                            if (ImGui::DragFloat2("Point", position, 0.25f, -100000.0f, 100000.0f, "%.2f")) {
+                                std::pmr::vector<LDDrift::VecPos2D> candidatePoints = points;
+                                candidatePoints[index] = {position[0], position[1]};
+                                if (IsValidSimplePolygon(candidatePoints)) {
+                                    geometry->SetPoint(static_cast<std::uint32_t>(index),
+                                                       {position[0], position[1]});
+                                    componentChanged = true;
+                                } else {
+                                    SetStatus(state, "The edit was rejected: the polygon must remain simple and non-degenerate.");
+                                }
+                            }
+                            ImGui::PopID();
+                        }
+                        ImGui::TreePop();
+                    }
+
+                    bool strokeEnabled = geometry->IsEnableThickness() && geometry->IsEnableJoinLineAlgorithm();
+                    float strokeThickness = geometry->IsEnableThickness() ? geometry->GetThickness() : 2.0f;
+                    int joinType = geometry->IsEnableJoinLineAlgorithm()
+                        ? JoinTypeToIndex(geometry->GetJoinLineAlgorithm()) : 0;
+
+                    if (ImGui::Checkbox("Edge extrusion", &strokeEnabled)) {
+                        if (strokeEnabled) {
+                            geometry->EnableThickness(std::max(strokeThickness, 0.1f));
+                            geometry->EnableJoinLineAlgorithm(JoinTypeFromIndex(joinType));
+                        } else {
+                            geometry->DisableThickness();
+                            geometry->DisableJoinLineAlgorithm();
+                        }
+                        componentChanged = true;
+                    }
+                    if (strokeEnabled) {
+                        if (ImGui::DragFloat("Thickness", &strokeThickness, 0.1f, 0.1f, 500.0f, "%.2f")) {
+                            geometry->EnableThickness(std::max(strokeThickness, 0.1f));
+                            componentChanged = true;
+                        }
+                        const char* joins[] = {"Miter", "Round", "Bevel"};
+                        if (ImGui::Combo("Join algorithm", &joinType, joins, IM_ARRAYSIZE(joins))) {
+                            geometry->EnableJoinLineAlgorithm(JoinTypeFromIndex(joinType));
+                            componentChanged = true;
+                        }
+                    }
+
+                    ImGui::TextDisabled("Topology: %s",
+                        geometry->IsConvexGeometry() ? "Convex" :
+                        geometry->IsConcaveGeometry() ? "Concave" : "Degenerate / unknown");
+                }
+
+                if (actor.colliderConfig.has_value() && actor.colliderConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Collider")) {
+                    const LDDrift::CMP_Collider* const collider = actor.colliderConfig.value();
+                    ImGui::Text("Bounding vertices: %zu", collider->GetBounds().size());
+                    ImGui::Text("Normals: %zu", collider->GetNormals().size());
+                    ImGui::TextDisabled("Collider editing is not exposed by the current component API.");
+                }
+
+                if (actor.renderConfig.has_value() && actor.renderConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Render", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    LDDrift::CMP_Render* const render = actor.renderConfig.value();
+                    bool visible = render->GetActive();
+                    if (ImGui::Checkbox("Visible", &visible)) {
+                        const auto entityID = scene->FindActorID(entityName);
+                        if (entityID.has_value()) {
+                            if (visible) {
+                                render->Activate();
+                                core.shape_render.AddActor(render);
+                            } else {
+                                core.shape_render.RemoveActor(entityID.value());
+                                render->Deactivate();
+                            }
+                        }
+                    }
+                    ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
+                }
+
+                if (componentChanged)
+                    RefreshEntityRender(core, *scene, entityName);
+
+                if (editingDisabled)
+                    ImGui::EndDisabled();
+
+                ImGui::Separator();
+                ImGui::BeginDisabled(editingDisabled);
+                if (ImGui::Button("Delete Entity", ImVec2(-1.0f, 0.0f)))
+                    ImGui::OpenPopup("Confirm entity deletion");
+                ImGui::EndDisabled();
+
+                if (!editingDisabled && ImGui::BeginPopupModal("Confirm entity deletion", nullptr,
+                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::TextWrapped("Remove '%s' and all of its components from the active scene?",
+                                       entityName.c_str());
+                    ImGui::Separator();
+                    if (ImGui::Button("Delete", ImVec2(90.0f, 0.0f))) {
+                        RemoveEntity(core, *scene, entityName);
+                        state.selectedEntityName.clear();
+                        SetStatus(state, "Entity removed from the active scene.");
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f)))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
+            }
+        }
+        ImGui::End();
+    }
+
+    template <typename StateT>
+    void ChangeActiveScene(StateT& state, LDDrift::Core& core, const std::string& sceneName)
+    {
+        if (core.gui.runGame || core.sceneManager.FindScene(sceneName) == false ||
+            LDDrift::SceneManager::HasPlayingAnimation()) {
+            SetStatus(state, "Scene switch is unavailable while a scene animation is playing.");
+            return;
+        }
+
+        if (sceneName == core.sceneManager.GetCurrentSceneName())
+            return;
+
+        core.shape_render.DeleteBuffer();
+        core.sceneManager.ChangeScene(sceneName);
+        core.sceneManager.SendCurrentSceneDataToRendererSystem();
+        state.selectedEntityName.clear();
+        state.selectedSceneName = sceneName;
+        SetStatus(state, "Active scene: " + sceneName);
+    }
+
+    template <typename StateT>
+    void DrawSceneManagerPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
+    {
+        if (!state.showScenes)
+            return;
+
+        if (ImGui::Begin(SceneWindowName.data(), &state.showScenes)) {
+            ImGui::TextDisabled("SCENE COLLECTION");
+            ImGui::Separator();
+
+            const std::pmr::vector<std::string> sceneNames = core.sceneManager.GetSceneNames();
+            const std::string currentScene = core.sceneManager.GetCurrentSceneName();
+            ImGui::BeginDisabled(gui.runGame || LDDrift::SceneManager::HasPlayingAnimation());
+            for (const std::string& sceneName : sceneNames) {
+                ImGui::PushID(sceneName.c_str());
+                const bool active = sceneName == currentScene;
+                if (active)
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.42f, 0.78f, 0.68f, 1.0f));
+                if (ImGui::Selectable(sceneName.c_str(), active, ImGuiSelectableFlags_SpanAvailWidth))
+                    ChangeActiveScene(state, core, sceneName);
+                if (active)
+                    ImGui::PopStyleColor();
+                ImGui::PopID();
+            }
+
+            ImGui::Separator();
+            ImGui::InputTextWithHint("##NewSceneName", "New scene name", state.newSceneName, sizeof(state.newSceneName));
+            if (ImGui::Button("Create Scene", ImVec2(-1.0f, 0.0f))) {
+                const std::string name = state.newSceneName;
+                if (name.empty() || name == "default" || core.sceneManager.FindScene(name)) {
+                    SetStatus(state, "Enter a new scene name. The name 'default' is reserved.");
+                } else {
+                    core.sceneManager.CreateNewScene(name);
+                    state.newSceneName[0] = '\0';
+                    ChangeActiveScene(state, core, name);
+                }
+            }
+            ImGui::EndDisabled();
+
+            ImGui::Separator();
+            ImGui::TextDisabled("Active: %s", currentScene.c_str());
+            if (currentScene != "default") {
+                ImGui::BeginDisabled(gui.runGame || LDDrift::SceneManager::HasPlayingAnimation());
+                if (ImGui::Button("Delete Active Scene", ImVec2(-1.0f, 0.0f)))
+                    ImGui::OpenPopup("Delete active scene");
+
+                if (ImGui::BeginPopupModal("Delete active scene", nullptr,
+                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::TextWrapped("Delete scene '%s'? The editor will return to the default scene.",
+                                       currentScene.c_str());
+                    ImGui::Separator();
+                    if (ImGui::Button("Delete", ImVec2(90.0f, 0.0f))) {
+                        core.shape_render.DeleteBuffer();
+                        core.sceneManager.DeleteScene(currentScene);
+                        core.sceneManager.SendCurrentSceneDataToRendererSystem();
+                        state.selectedEntityName.clear();
+                        state.selectedSceneName = "default";
+                        SetStatus(state, "Scene deleted. Active scene is now default.");
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f)))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::EndPopup();
+                }
+                ImGui::EndDisabled();
+            } else {
+                ImGui::TextDisabled("The default scene cannot be deleted.");
+            }
+        }
+        ImGui::End();
+    }
+
+    template <typename StateT>
+    void AppendConsoleOutput(StateT& state, LDDrift::Core& core)
+    {
+        core.consoleBuffer.clear();
+        const std::streampos writePosition = core.consoleBuffer.tellp();
+        if (writePosition == std::streampos(-1))
+            return;
+
+        const std::streamoff endOffset = static_cast<std::streamoff>(writePosition);
+        if (endOffset < state.consoleReadOffset) {
+            state.consoleLines.clear();
+            state.consolePendingLine.clear();
+            state.consoleReadOffset = 0;
+        }
+
+        if (endOffset > state.consoleReadOffset) {
+            const std::streamsize available = static_cast<std::streamsize>(endOffset - state.consoleReadOffset);
+            std::string chunk(static_cast<std::size_t>(available), '\0');
+            core.consoleBuffer.seekg(state.consoleReadOffset, std::ios::beg);
+            core.consoleBuffer.read(chunk.data(), available);
+            chunk.resize(static_cast<std::size_t>(core.consoleBuffer.gcount()));
+            core.consoleBuffer.clear();
+            state.consoleReadOffset = endOffset;
+
+            std::size_t lineStart = 0;
+            for (std::size_t index = 0; index < chunk.size(); ++index) {
+                if (chunk[index] != '\n')
+                    continue;
+                state.consolePendingLine.append(chunk, lineStart, index - lineStart);
+                state.consoleLines.push_back(std::move(state.consolePendingLine));
+                state.consolePendingLine.clear();
+                lineStart = index + 1;
+            }
+            state.consolePendingLine.append(chunk, lineStart, chunk.size() - lineStart);
+
+            constexpr std::size_t MaximumConsoleLines = 10000;
+            if (state.consoleLines.size() > MaximumConsoleLines) {
+                const std::size_t excess = state.consoleLines.size() - MaximumConsoleLines;
+                state.consoleLines.erase(state.consoleLines.begin(),
+                    state.consoleLines.begin() + static_cast<std::ptrdiff_t>(excess));
+            }
+        }
+    }
+
+    [[nodiscard]] ImVec4 ConsoleLineColor(const std::string& line)
+    {
+        if (line.find("ERROR") != std::string::npos)
+            return {0.94f, 0.40f, 0.43f, 1.0f};
+        if (line.find("WARNING") != std::string::npos)
+            return {0.94f, 0.73f, 0.38f, 1.0f};
+        if (line.find("DEBUG") != std::string::npos)
+            return {0.48f, 0.78f, 0.60f, 1.0f};
+        if (line.find("INFO") != std::string::npos)
+            return {0.78f, 0.84f, 0.89f, 1.0f};
+        return {0.70f, 0.75f, 0.81f, 1.0f};
+    }
+
+    template <typename StateT>
+    void DrawConsolePanel(StateT& state, LDDrift::Core& core)
+    {
+        if (!state.showConsole)
+            return;
+
+        AppendConsoleOutput(state, core);
+        if (ImGui::Begin(ConsoleWindowName.data(), &state.showConsole)) {
+            static bool autoScroll = true;
+            if (ImGui::Button("Clear")) {
+                core.consoleBuffer.str(std::string{});
+                core.consoleBuffer.clear();
+                core.consoleBuffer.seekg(0, std::ios::beg);
+                core.consoleBuffer.seekp(0, std::ios::beg);
+                state.consoleLines.clear();
+                state.consolePendingLine.clear();
+                state.consoleReadOffset = 0;
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox("Auto-scroll", &autoScroll);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu lines", state.consoleLines.size() +
+                (state.consolePendingLine.empty() ? 0u : 1u));
+            ImGui::Separator();
+
+            ImGui::BeginChild("##ConsoleOutput", ImVec2(0.0f, 0.0f), false,
+                              ImGuiWindowFlags_HorizontalScrollbar);
+            const bool wasAtBottom = ImGui::GetScrollY() >=
+                ImGui::GetScrollMaxY() - ImGui::GetTextLineHeightWithSpacing();
+
+            ImGuiListClipper clipper;
+            const int lineCount = static_cast<int>(state.consoleLines.size() +
+                (state.consolePendingLine.empty() ? 0u : 1u));
+            clipper.Begin(lineCount);
+            while (clipper.Step()) {
+                for (int lineIndex = clipper.DisplayStart; lineIndex < clipper.DisplayEnd; ++lineIndex) {
+                    const std::string& line = static_cast<std::size_t>(lineIndex) < state.consoleLines.size()
+                        ? state.consoleLines[static_cast<std::size_t>(lineIndex)]
+                        : state.consolePendingLine;
+                    ImGui::PushStyleColor(ImGuiCol_Text, ConsoleLineColor(line));
+                    ImGui::TextUnformatted(line.c_str());
+                    ImGui::PopStyleColor();
+                }
+            }
+
+            if (autoScroll && wasAtBottom)
+                ImGui::SetScrollHereY(1.0f);
+            ImGui::EndChild();
+        }
+        ImGui::End();
+    }
+
+    template <typename StateT>
+    void OpenBuildDiagnostic(StateT& state, LDDrift::GUI& gui, LDDrift::Compile::CompileError const& error)
+    {
+        std::filesystem::path path(error.file);
+        if (path.is_relative() && state.projectRoot.path.empty() == false)
+            path = state.projectRoot.path / path;
+
+        if (gui.OpenDocument(path)) {
+            for (std::size_t index = 0; index < state.documents.size(); ++index) {
+                std::error_code absoluteError;
+                const std::filesystem::path absolutePath =
+                    std::filesystem::absolute(path, absoluteError).lexically_normal();
+                if (!absoluteError && state.documents[index]->path == absolutePath) {
+                    state.activeDocument = index;
+                    state.showEditor = true;
+                    const int maximumLine = std::max(state.documents[index]->editor->GetTotalLines() - 1, 0);
+                    const int line = std::clamp(error.line - 1, 0, maximumLine);
+                    const int column = std::max(error.column - 1, 0);
+                    state.documents[index]->editor->SetCursorPosition({line, column});
+                    break;
+                }
+            }
+        }
+    }
+
+    template <typename StateT>
+    void DrawBuildPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Compile* compile)
+    {
+        if (!state.showBuild)
+            return;
+
+        if (ImGui::Begin(BuildWindowName.data(), &state.showBuild)) {
+            if (compile == nullptr) {
+                ImGui::TextDisabled("Build service is not connected.");
+            } else {
+                const LDDrift::CompileBuildStatus status = compile->GetStatus();
+                const char* statusText = "Idle";
+                ImVec4 statusColor(0.60f, 0.65f, 0.72f, 1.0f);
+                switch (status) {
+                case LDDrift::CompileBuildStatus::Building:
+                    statusText = "Building";
+                    statusColor = ImVec4(0.94f, 0.74f, 0.39f, 1.0f);
+                    break;
+                case LDDrift::CompileBuildStatus::Succeeded:
+                    statusText = "Succeeded";
+                    statusColor = ImVec4(0.43f, 0.80f, 0.62f, 1.0f);
+                    break;
+                case LDDrift::CompileBuildStatus::Failed:
+                    statusText = "Failed";
+                    statusColor = ImVec4(0.92f, 0.43f, 0.43f, 1.0f);
+                    break;
+                case LDDrift::CompileBuildStatus::Idle:
+                    break;
+                }
+                ImGui::TextUnformatted("Latest build:");
+                ImGui::SameLine();
+                ImGui::TextColored(statusColor, "%s", statusText);
+                ImGui::Separator();
+
+                const std::pmr::vector<LDDrift::Compile::CompileError> errors = compile->GetErrorLog();
+                if (errors.empty()) {
+                    ImGui::TextDisabled(status == LDDrift::CompileBuildStatus::Succeeded
+                        ? "No compiler diagnostics." : "No diagnostics are available.");
+                } else {
+                    ImGui::Text("%zu diagnostics", errors.size());
+                    ImGui::BeginChild("##BuildDiagnostics", ImVec2(0.0f, 0.0f), false,
+                                      ImGuiWindowFlags_HorizontalScrollbar);
+                    for (std::size_t index = 0; index < errors.size(); ++index) {
+                        const auto& error = errors[index];
+                        ImGui::PushID(static_cast<int>(index));
+                        const bool isError = error.severity == "error";
+                        const ImVec4 color = isError
+                            ? ImVec4(0.93f, 0.43f, 0.43f, 1.0f)
+                            : ImVec4(0.94f, 0.74f, 0.39f, 1.0f);
+                        ImGui::TextColored(color, "%s", error.severity.c_str());
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("%s:%d:%d", error.file.c_str(), error.line, error.column);
+                        ImGui::TextWrapped("%s", error.message.c_str());
+                        if (ImGui::SmallButton("Open source location"))
+                            OpenBuildDiagnostic(state, gui, error);
+                        ImGui::Separator();
+                        ImGui::PopID();
+                    }
+                    ImGui::EndChild();
+                }
+            }
+        }
+        ImGui::End();
+    }
+
+    template <typename StateT>
+    [[nodiscard]] bool HasUnsavedDocuments(const StateT& state)
+    {
+        return std::ranges::any_of(state.documents, [](const auto& document)
+        {
+            return document->editor->GetText() != document->savedText;
+        });
+    }
+
+    template <typename StateT>
+    void SaveDocument(StateT& state, EditorDocument& document)
+    {
+        const std::string content = document.editor->GetText();
+        const bool contentChanged = content != document.savedText;
+        std::ofstream output(document.path, std::ios::binary | std::ios::trunc);
+        if (!output) {
+            SetStatus(state, "Could not write " + document.path.filename().string());
+            return;
+        }
+
+        output.write(content.data(), static_cast<std::streamsize>(content.size()));
+        output.flush();
+        if (!output) {
+            SetStatus(state, "Write failed for " + document.path.filename().string());
+            return;
+        }
+
+        document.savedText = content;
+        document.dirty = false;
+        if (contentChanged) {
+            if (state.buildInProgress)
+                state.sourceChangedDuringBuild = true;
+            else
+                state.sourceChangedSinceBuild = true;
+        }
+        SetStatus(state, "Saved " + document.path.filename().string());
+    }
+
+    template <typename StateT>
+    void SaveActiveDocument(StateT& state)
+    {
+        if (state.activeDocument >= state.documents.size()) {
+            SetStatus(state, "No source document is open.");
+            return;
+        }
+        SaveDocument(state, *state.documents[state.activeDocument]);
+    }
+
+    template <typename StateT>
+    void SaveAllDocuments(StateT& state)
+    {
+        bool allSaved = true;
+        for (const auto& document : state.documents) {
+            document->dirty = document->editor->GetText() != document->savedText;
+            if (!document->dirty)
+                continue;
+            SaveDocument(state, *document);
+            allSaved = allSaved && document->editor->GetText() == document->savedText;
+        }
+        SetStatus(state, allSaved ? "All open documents were saved." : "One or more documents could not be saved.");
+    }
+
+    template <typename StateT>
+    void DrawCodeEditor(StateT& state)
+    {
+        if (!state.showEditor)
+            return;
+
+        if (state.centralDockNode != 0)
+            ImGui::SetNextWindowDockID(state.centralDockNode, ImGuiCond_FirstUseEver);
+
+        if (ImGui::Begin(CodeEditorWindowName.data(), &state.showEditor)) {
+            if (state.documents.empty()) {
+                ImGui::TextDisabled("No source file is open.");
+                ImGui::TextWrapped("Open a source file from the Project panel. The editor supports multiple tabs.");
+            } else {
+                if (ImGui::Button("Save"))
+                    SaveActiveDocument(state);
+                ImGui::SameLine();
+                if (ImGui::Button("Save All"))
+                    SaveAllDocuments(state);
+                ImGui::SameLine();
+                if (ImGui::Button("Close Tab")) {
+                    if (state.activeDocument < state.documents.size()) {
+                        EditorDocument& document = *state.documents[state.activeDocument];
+                        document.dirty = document.editor->GetText() != document.savedText;
+                        if (document.dirty) {
+                            state.pendingCloseDocument = state.activeDocument;
+                            ImGui::OpenPopup("Unsaved document");
+                        } else {
+                            state.documents.erase(state.documents.begin() +
+                                static_cast<std::ptrdiff_t>(state.activeDocument));
+                            state.activeDocument = state.documents.empty() ? NoDocument :
+                                std::min(state.activeDocument, state.documents.size() - 1);
+                        }
+                    }
+                }
+
+                ImGui::Separator();
+                if (ImGui::BeginTabBar("##OpenDocuments", ImGuiTabBarFlags_Reorderable |
+                                                             ImGuiTabBarFlags_FittingPolicyScroll)) {
+                    for (std::size_t index = 0; index < state.documents.size(); ++index) {
+                        EditorDocument& document = *state.documents[index];
+                        document.dirty = document.editor->GetText() != document.savedText;
+                        std::string label = document.path.filename().string();
+                        if (document.dirty)
+                            label += " *";
+                        label += "###" + document.path.generic_string();
+
+                        const ImGuiTabItemFlags tabFlags = index == state.activeDocument
+                            ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+                        if (ImGui::BeginTabItem(label.c_str(), nullptr, tabFlags)) {
+                            state.activeDocument = index;
+                            ImGui::TextDisabled("%s", document.path.string().c_str());
+                            ImGui::Separator();
+                            document.editor->Render("##SourceEditor", ImVec2(0.0f, 0.0f), false);
+                            ImGui::EndTabItem();
+                        }
+                    }
+                    ImGui::EndTabBar();
+                }
+
+                if (state.pendingCloseDocument < state.documents.size()) {
+                    ImGui::OpenPopup("Unsaved document");
+                    if (ImGui::BeginPopupModal("Unsaved document", nullptr,
+                                                ImGuiWindowFlags_AlwaysAutoResize)) {
+                        const EditorDocument& document = *state.documents[state.pendingCloseDocument];
+                        ImGui::TextWrapped("'%s' has unsaved changes. Discard them and close the tab?",
+                                           document.path.filename().string().c_str());
+                        ImGui::Separator();
+                        if (ImGui::Button("Discard", ImVec2(90.0f, 0.0f))) {
+                            state.documents.erase(state.documents.begin() +
+                                static_cast<std::ptrdiff_t>(state.pendingCloseDocument));
+                            state.activeDocument = state.documents.empty() ? NoDocument :
+                                std::min(state.pendingCloseDocument, state.documents.size() - 1);
+                            state.pendingCloseDocument = NoDocument;
+                            ImGui::CloseCurrentPopup();
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f))) {
+                            state.pendingCloseDocument = NoDocument;
+                            ImGui::CloseCurrentPopup();
+                        }
+                        ImGui::EndPopup();
+                    }
+                }
+            }
+        }
+        ImGui::End();
+    }
+
+    template <typename StateT>
+    void DrawToolbar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core,
+                     LDDrift::Compile* compile, LDDrift::ProjectWatchTower* project)
+    {
+        ImGui::BeginChild("##EditorToolbar", ImVec2(0.0f, 43.0f), false,
+                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 6.0f);
+        ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "LUCID DRIFT");
+        ImGui::SameLine();
+        ImGui::TextDisabled("ENGINE EDITOR");
+        ImGui::SameLine(0.0f, 18.0f);
+
+        const LDDrift::CompileBuildStatus buildStatus = compile != nullptr
+            ? compile->GetStatus() : LDDrift::CompileBuildStatus::Idle;
+        const bool building = buildStatus == LDDrift::CompileBuildStatus::Building;
+        if (state.refreshProjectAfterBuild && !building) {
+            if (project != nullptr) {
+                project->SetPaths();
+                RefreshProjectTree(state, project);
+            }
+            state.buildInProgress = false;
+            state.sourceChangedSinceBuild =
+                buildStatus != LDDrift::CompileBuildStatus::Succeeded || state.sourceChangedDuringBuild;
+            state.sourceChangedDuringBuild = false;
+            state.refreshProjectAfterBuild = false;
+        }
+        if (building || gui.runGame)
+            ImGui::BeginDisabled();
+
+        if (ImGui::Button("Build", ImVec2(72.0f, 28.0f))) {
+            if (project != nullptr && compile != nullptr) {
+                SaveAllDocuments(state);
+                if (HasUnsavedDocuments(state)) {
+                    SetStatus(state, "Build cancelled: save every modified source file successfully first.");
+                } else {
+                    project->RemoveBuildFile();
+                    if (compile->BuildProject()) {
+                        state.refreshProjectAfterBuild = true;
+                        state.buildInProgress = true;
+                        state.sourceChangedDuringBuild = false;
+                        state.sourceChangedSinceBuild = true;
+                        SetStatus(state, "Build started.");
+                    }
+                }
+            }
+        }
+        if (building || gui.runGame)
+            ImGui::EndDisabled();
+
+        ImGui::SameLine(0.0f, 6.0f);
+        const bool canRun = buildStatus == LDDrift::CompileBuildStatus::Succeeded &&
+                            !state.sourceChangedSinceBuild && !HasUnsavedDocuments(state);
+        if (!gui.runGame && !canRun)
+            ImGui::BeginDisabled();
+        if (ImGui::Button(gui.runGame ? "Stop" : "Play", ImVec2(72.0f, 28.0f))) {
+            if (gui.runGame) {
+                gui.runGame = false;
+                SetStatus(state, "Play mode stopped.");
+            } else if (canRun) {
+                LDDrift::EngineAPI::AfterCompileProject();
+                gui.runGame = true;
+                SetStatus(state, "Play mode started.");
+            }
+        }
+        if (!gui.runGame && !canRun)
+            ImGui::EndDisabled();
+
+        ImGui::SameLine(0.0f, 6.0f);
+        if (ImGui::Button("Save", ImVec2(68.0f, 28.0f)))
+            SaveActiveDocument(state);
+
+        ImGui::SameLine(0.0f, 14.0f);
+        ImGui::TextDisabled("|");
+        ImGui::SameLine(0.0f, 14.0f);
+        ImGui::TextDisabled("Scene: %s", core.sceneManager.GetCurrentSceneName().c_str());
+
+        ImGui::SameLine(0.0f, 18.0f);
+        ImVec4 statusColor(0.58f, 0.63f, 0.70f, 1.0f);
+        const char* statusText = "Idle";
+        switch (buildStatus) {
+        case LDDrift::CompileBuildStatus::Building:
+            statusColor = ImVec4(0.94f, 0.74f, 0.39f, 1.0f);
+            statusText = "Building";
+            break;
+        case LDDrift::CompileBuildStatus::Succeeded:
+            statusColor = ImVec4(0.43f, 0.80f, 0.62f, 1.0f);
+            statusText = "Build succeeded";
+            break;
+        case LDDrift::CompileBuildStatus::Failed:
+            statusColor = ImVec4(0.92f, 0.43f, 0.43f, 1.0f);
+            statusText = "Build failed";
+            break;
+        case LDDrift::CompileBuildStatus::Idle:
+            break;
+        }
+        ImGui::TextColored(statusColor, "%s", statusText);
+        ImGui::EndChild();
+    }
+
+    template <typename StateT>
+    void DrawMenuBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
+    {
+        if (!ImGui::BeginMenuBar())
+            return;
+
+        if (ImGui::BeginMenu("File")) {
+            if (ImGui::MenuItem("Save", "Ctrl+S", false, state.activeDocument < state.documents.size()))
+                SaveActiveDocument(state);
+            if (ImGui::MenuItem("Save All", "Ctrl+Shift+S", false, !state.documents.empty()))
+                SaveAllDocuments(state);
+            ImGui::Separator();
+            if (ImGui::MenuItem("Exit")) {
+                const bool hasUnsavedDocuments = HasUnsavedDocuments(state);
+                if (gui.runGame || hasUnsavedDocuments)
+                    state.showExitPopup = true;
+                else
+                    core.engineRun = false;
+            }
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Edit")) {
+            ImGui::BeginDisabled(gui.runGame || LDDrift::SceneManager::HasPlayingAnimation());
+            if (ImGui::MenuItem("Create Entity"))
+                state.showCreateEntityPopup = true;
+            ImGui::EndDisabled();
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("View")) {
+            ImGui::MenuItem("Project", nullptr, &state.showProject);
+            ImGui::MenuItem("Hierarchy", nullptr, &state.showHierarchy);
+            ImGui::MenuItem("Inspector", nullptr, &state.showInspector);
+            ImGui::MenuItem("Console", nullptr, &state.showConsole);
+            ImGui::MenuItem("Build", nullptr, &state.showBuild);
+            ImGui::MenuItem("Scenes", nullptr, &state.showScenes);
+            ImGui::MenuItem("Code Editor", nullptr, &state.showEditor);
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Scene")) {
+            if (ImGui::MenuItem("Scene Manager"))
+                state.showScenes = true;
+            ImGui::BeginDisabled(gui.runGame || LDDrift::SceneManager::HasPlayingAnimation());
+            if (ImGui::MenuItem("Create Entity"))
+                state.showCreateEntityPopup = true;
+            ImGui::EndDisabled();
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Window")) {
+            if (ImGui::MenuItem("Reset Workspace Layout"))
+                state.resetLayout = true;
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Help")) {
+            ImGui::TextDisabled("Lucid Drift Editor");
+            ImGui::Text("C++ / OpenGL / Dear ImGui");
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMenuBar();
+    }
+
+    template <typename StateT>
+    void DrawStatusBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
+    {
+        ImGui::BeginChild("##EditorStatusBar", ImVec2(0.0f, 23.0f), false,
+                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        const ImVec4 modeColor = gui.runGame
+            ? ImVec4(0.43f, 0.80f, 0.62f, 1.0f)
+            : ImVec4(0.37f, 0.73f, 0.79f, 1.0f);
+        ImGui::TextColored(modeColor, "%s", gui.runGame ? "PLAY MODE" : "EDIT MODE");
+
+        const std::string projectName = core.projectWatchTower.GetProjectName();
+        if (!projectName.empty()) {
+            ImGui::SameLine(0.0f, 15.0f);
+            ImGui::TextDisabled("Project: %s", projectName.c_str());
+        }
+
+        if (!state.statusMessage.empty() &&
+            std::chrono::steady_clock::now() - state.statusTimestamp < std::chrono::seconds(7)) {
+            ImGui::SameLine(0.0f, 15.0f);
+            ImGui::TextDisabled("%s", state.statusMessage.c_str());
+        }
+
+        const ImGuiIO& io = ImGui::GetIO();
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(std::max(0.0f, ImGui::GetWindowWidth() - 145.0f));
+        ImGui::TextDisabled("%.0f FPS  |  %.2f ms", io.Framerate,
+                            io.Framerate > 0.0f ? 1000.0f / io.Framerate : 0.0f);
+        ImGui::EndChild();
+    }
+
+    template <typename StateT>
+    void BuildDefaultLayout(StateT& state, const ImGuiID dockspaceID, const ImVec2& size)
+    {
+        ImGui::DockBuilderRemoveNode(dockspaceID);
+        ImGui::DockBuilderAddNode(dockspaceID, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockspaceID, size);
+
+        ImGuiID left = 0;
+        ImGuiID remaining = 0;
+        ImGui::DockBuilderSplitNode(dockspaceID, ImGuiDir_Left, 0.22f, &left, &remaining);
+
+        ImGuiID right = 0;
+        ImGuiID centerAndBottom = 0;
+        ImGui::DockBuilderSplitNode(remaining, ImGuiDir_Right, 0.25f, &right, &centerAndBottom);
+
+        ImGuiID bottom = 0;
+        ImGuiID center = 0;
+        ImGui::DockBuilderSplitNode(centerAndBottom, ImGuiDir_Down, 0.27f, &bottom, &center);
+
+        ImGuiID hierarchy = 0;
+        ImGuiID project = 0;
+        ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.48f, &hierarchy, &project);
+
+        ImGui::DockBuilderDockWindow(ProjectWindowName.data(), project);
+        ImGui::DockBuilderDockWindow(HierarchyWindowName.data(), hierarchy);
+        ImGui::DockBuilderDockWindow(InspectorWindowName.data(), right);
+        ImGui::DockBuilderDockWindow(ConsoleWindowName.data(), bottom);
+        ImGui::DockBuilderDockWindow(BuildWindowName.data(), bottom);
+        ImGui::DockBuilderDockWindow(SceneWindowName.data(), right);
+        ImGui::DockBuilderDockWindow(CodeEditorWindowName.data(), center);
+
+        state.centralDockNode = center;
+        ImGui::DockBuilderFinish(dockspaceID);
+    }
+
+    template <typename StateT>
+    void DrawExitPopup(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
+    {
+        if (state.showExitPopup)
+            ImGui::OpenPopup("Exit Lucid Drift");
+
+        if (ImGui::BeginPopupModal("Exit Lucid Drift", &state.showExitPopup,
+                                   ImGuiWindowFlags_AlwaysAutoResize)) {
+            const bool hasUnsavedDocuments = HasUnsavedDocuments(state);
+
+            if (gui.runGame)
+                ImGui::TextUnformatted("Play mode is active.");
+            if (hasUnsavedDocuments)
+                ImGui::TextUnformatted("There are source documents with unsaved changes.");
+            ImGui::TextUnformatted("Save your work before closing the editor?");
+            ImGui::Separator();
+
+            if (ImGui::Button("Save & Exit", ImVec2(110.0f, 0.0f))) {
+                SaveAllDocuments(state);
+                const bool saveFailed = HasUnsavedDocuments(state);
+                if (!saveFailed) {
+                    gui.runGame = false;
+                    core.engineRun = false;
+                    state.showExitPopup = false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Discard & Exit", ImVec2(120.0f, 0.0f))) {
+                gui.runGame = false;
+                core.engineRun = false;
+                state.showExitPopup = false;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f))) {
+                state.showExitPopup = false;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+    }
+
 }
 
+struct LDDrift::GUI::State
+{
+    bool showProject = true;
+    bool showHierarchy = true;
+    bool showInspector = true;
+    bool showConsole = true;
+    bool showBuild = true;
+    bool showScenes = false;
+    bool showEditor = false;
+    bool resetLayout = false;
+    bool showCreateEntityPopup = false;
+    bool showExitPopup = false;
+    bool projectTreeReady = false;
+    bool refreshProjectAfterBuild = false;
+    bool buildInProgress = false;
+    bool sourceChangedDuringBuild = false;
+    bool sourceChangedSinceBuild = true;
 
-LDDrift::GUI::GUI() = default;
+    ImGuiID centralDockNode = 0;
+    ProjectNode projectRoot;
+    std::filesystem::path selectedProjectFile;
+    std::string selectedEntityName;
+    std::string selectedSceneName = "default";
+    std::vector<std::unique_ptr<EditorDocument>> documents;
+    std::vector<std::string> consoleLines;
+    std::string consolePendingLine;
+    std::streamoff consoleReadOffset = 0;
+    std::size_t activeDocument = NoDocument;
+    std::size_t pendingCloseDocument = NoDocument;
 
-void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
-    GLB_assert(glfwWindow != nullptr)
+    char projectSearch[160]{};
+    char newFileName[256]{};
+    char hierarchySearch[128]{};
+    char newSceneName[128]{};
+    char createEntityName[128]{};
+    int createPrimitive = 0;
+    int polygonSides = 5;
+    bool createCollider = false;
+    float rectangleWidth = 120.0f;
+    float rectangleHeight = 80.0f;
+    float primitiveRadius = 60.0f;
+    float lineLength = 150.0f;
+    float lineWidth = 8.0f;
+    float createColor[4] = {0.25f, 0.65f, 0.80f, 1.0f};
+
+    std::string statusMessage;
+    std::chrono::steady_clock::time_point statusTimestamp{};
+};
+
+LDDrift::GUI::GUI() : state(std::make_unique<State>())
+{
+}
+
+void LDDrift::GUI::SetCorePTR(Core* corePTR) noexcept
+{
+    core = corePTR;
+}
+
+void LDDrift::GUI::SetCompilePTR(Compile* compilePTR) noexcept
+{
+    compile = compilePTR;
+}
+
+void LDDrift::GUI::SetProjectWatchTower_PTR(ProjectWatchTower* projectWatchTowerPTR) noexcept
+{
+    projectWatchTower = projectWatchTowerPTR;
+    if (state)
+        state->projectTreeReady = false;
+}
+
+void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow)
+{
+    if (initialized)
+        return;
+    if (glfwWindow == nullptr)
+        throw std::invalid_argument("GUI::Initialize received a null GLFW window.");
+
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
-    ImGui_ImplOpenGL3_Init();
-    this->CreateNewWindow(CIRCLE_CONFIGURE_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(POLYGON_CONFIGURE_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(LINE_CONFIGURE_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(SET_KEY_TARGET_WINDOW_NAME, true, false,
-                          "", {10, 10}, {100, 40}, false);
-    this->CreateNewWindow(EXIT_WARNING_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(GAME_SETTING_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(SEE_OBJECTS_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(SEE_KEY_TARGETS_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(TEXTURE_MANAGER_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    this->CreateNewWindow(SCENE_MANAGEMENT_WINDOW_NAME, true, true,
-                          "", {10, 10}, {100, 100}, false);
-    ImGui::StyleColorsDark();
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_ChildBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_PopupBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
-    style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+    io.ConfigWindowsMoveFromTitleBarOnly = true;
 
-    projectWatchTowerWindow.Initialize();
-    mainWindow.Initialize();
-    consoleWindow.Initialize();
-}
-
-std::pmr::vector<std::string> LDDrift::GUI::ExtractTextFromString(const std::string& text) {
-    std::pmr::vector<std::string> result;
-    const std::size_t textSize = text.size();
-    std::size_t startTextLine = 0;
-    std::size_t endTextLine = 0;
-    while (endTextLine < textSize) {
-        while (endTextLine < textSize && text[endTextLine] != '\n') {
-            ++endTextLine;
-        }
-        result.push_back(text.substr(startTextLine, (endTextLine - startTextLine)));
-        if (endTextLine < textSize) {
-            ++endTextLine;
-        }
-        startTextLine = endTextLine;
+    if (!ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true)) {
+        ImGui::DestroyContext();
+        throw std::runtime_error("Failed to initialize the GLFW ImGui backend.");
     }
-    return result;
+    if (!ImGui_ImplOpenGL3_Init("#version 460 core")) {
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        throw std::runtime_error("Failed to initialize the OpenGL ImGui backend.");
+    }
+
+    ApplyEditorTheme();
+    initialized = true;
 }
 
-void LDDrift::GUI::CreateNewWindow(const std::string& name,
-                                   const bool canMoveWindow,
-                                   const bool canResizeWindow,
-                                   const std::string& textPrintInWindow,
-                                   const VecPos2D& position,
-                                   const VecPos2D& size,
-                                   const bool SHOW) {
-    defaultWindows.push_back({
-        .name = name, .canMoveWindow = canMoveWindow, .canResizeWindow = canResizeWindow,
-        .textPrintInWindow = LDDrift::GUI::ExtractTextFromString(textPrintInWindow),
-        .position = position, .size = size, .Show = SHOW,
-    });
-}
+void LDDrift::GUI::BeginRenderGUI()
+{
+    if (ImGui::GetCurrentContext() == nullptr)
+        return;
 
-void LDDrift::GUI::BeginRenderGUI() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 }
 
-LDDrift::DefaultWindowsData LDDrift::GUI::GetWindow(const std::string& nameWindow) const {
-    for (const auto& window : defaultWindows) {
-        if (window.name == nameWindow) {
-            return window;
+bool LDDrift::GUI::OpenDocument(const std::filesystem::path& requestedPath)
+{
+    if (!state || requestedPath.empty())
+        return false;
+
+    std::error_code pathError;
+    const std::filesystem::path path = std::filesystem::absolute(requestedPath, pathError).lexically_normal();
+    if (pathError || !std::filesystem::is_regular_file(path, pathError) || pathError) {
+        SetStatus(*state, "Unable to open the selected file.");
+        return false;
+    }
+
+    for (std::size_t index = 0; index < state->documents.size(); ++index) {
+        if (state->documents[index]->path == path) {
+            state->activeDocument = index;
+            state->showEditor = true;
+            return true;
         }
     }
-    return {
-        .name = NULL_STRING, .canMoveWindow = false, .canResizeWindow = false, .textPrintInWindow = {},
-        .position = {0, 0}, .size = {0, 0}
-    };
-}
 
-LDDrift::DefaultWindowsData* LDDrift::GUI::GetWindowPTR(const std::string& nameWindow) {
-    const std::size_t windowNumber = defaultWindows.size();
-    for (std::size_t windowIndex = 0; windowIndex < windowNumber; ++windowIndex) {
-        if (defaultWindows[windowIndex].name == nameWindow) {
-            return &defaultWindows[windowIndex];
-        }
+    constexpr std::uintmax_t MaximumEditableFileSize = 16u * 1024u * 1024u;
+    pathError.clear();
+    const std::uintmax_t fileSize = std::filesystem::file_size(path, pathError);
+    if (pathError || fileSize > MaximumEditableFileSize) {
+        SetStatus(*state, "The selected file is too large or its size could not be determined.");
+        return false;
     }
-    return nullptr;
+
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        SetStatus(*state, "Unable to read " + path.filename().string());
+        return false;
+    }
+
+    const std::string source(
+        std::istreambuf_iterator<char>{input},
+        std::istreambuf_iterator<char>{}
+    );
+
+    if (source.find('\0') != std::string::npos) {
+        SetStatus(*state, "The selected file appears to be binary and cannot be opened as source text.");
+        return false;
+    }
+
+    auto document = std::make_unique<EditorDocument>();
+    document->path = path;
+    document->editor = std::make_unique<TextEditor>();
+    SetEditorLanguage(*document->editor, path);
+    document->editor->SetText(source);
+    document->savedText = source;
+    state->documents.push_back(std::move(document));
+    state->activeDocument = state->documents.size() - 1;
+    state->showEditor = true;
+    SetStatus(*state, "Opened " + path.filename().string());
+    return true;
 }
 
-void LDDrift::GUI::CircleConfigureWindowHandler(DefaultWindowsData* window) {
-    if (window->name != CIRCLE_CONFIGURE_WINDOW_NAME) {
+void LDDrift::GUI::DrawEditor()
+{
+    if (!initialized || core == nullptr || !state)
         return;
+
+    State& editorState = *state;
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_S))
+        SaveAllDocuments(editorState);
+    else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S))
+        SaveActiveDocument(editorState);
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->Pos);
+    ImGui::SetNextWindowSize(viewport->Size);
+    ImGui::SetNextWindowViewport(viewport->ID);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+
+    constexpr ImGuiWindowFlags rootFlags =
+        ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoNavFocus |
+        ImGuiWindowFlags_NoDocking |
+        ImGuiWindowFlags_MenuBar;
+
+    ImGui::Begin(RootWindowName.data(), nullptr, rootFlags);
+    ImGui::PopStyleVar(3);
+
+    DrawMenuBar(editorState, *this, *core);
+    DrawToolbar(editorState, *this, *core, compile, projectWatchTower);
+    if (!runGame && !LDDrift::SceneManager::HasPlayingAnimation()) {
+        DrawCreateEntityPopup(editorState, *core);
+    } else {
+        editorState.showCreateEntityPopup = false;
     }
-    static int CheckBoxIsOn = 0;
-    static int thick = 1;
-    static int useThickForCircleShape = 0;
-    static int circlePointCount = 45;
-    static float redValueColor = 0;
-    static float greenValueColor = 0;
-    static float blueValueColor = 0;
-    static float alphaValueColor = 1;
-    static int circleRadius = 1;
-    static int circleSpeed = 1;
-    static int xPos = 0;
-    static int yPos = 0;
-    ImGui::RadioButton("##Create New Circle", &CheckBoxIsOn, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Configure Circle", &CheckBoxIsOn, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Delete Circle", &CheckBoxIsOn, 2);
-    if (CheckBoxIsOn == 0) {
-        ImGui::TextUnformatted("window: Create New Circle");
-        ImGui::Separator();
-        ImGui::SetNextItemWidth(400);
-        ImGui::InputTextWithHint("##Circle Shape Name", "Enter Circle Name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Point Count: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(250);
-        ImGui::InputInt("##Circle Point Count", &circlePointCount, 1, 1);
-        if (circlePointCount < 45) {
-            circlePointCount = 45;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Radius: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(285);
-        ImGui::InputInt("##Circle Radius", &circleRadius, 1, 1);
-        if (circleRadius < 1) {
-            circleRadius = 1;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Red: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
-        if (redValueColor > 1) {
-            redValueColor = 1;
-        }
-        if (redValueColor < 0) {
-            redValueColor = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Green: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
-        if (greenValueColor > 1) {
-            greenValueColor = 1;
-        }
-        if (greenValueColor < 0) {
-            greenValueColor = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Blue: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
-        if (blueValueColor > 1) {
-            blueValueColor = 1;
-        }
-        if (blueValueColor < 0) {
-            blueValueColor = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Alpha: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
-        if (alphaValueColor > 1) {
-            alphaValueColor = 1;
-        }
-        if (alphaValueColor < 0) {
-            alphaValueColor = 0;
-        }
-        ImGui::Separator();
-        ImGui::RadioButton("Without Thick## ignore Thickness for circle shape", &useThickForCircleShape, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("With Thick## set Thickness for circle shape", &useThickForCircleShape, 1);
-        if (useThickForCircleShape == 0) {
-            ImGui::Separator();
-        }
-        if (useThickForCircleShape == 1) {
-            ImGui::TextUnformatted("Enter thickness: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(545);
-            ImGui::InputInt("##Get Thick OF Circle Shape", &thick, 1, 1);
-            if (thick < 1) {
-                thick = 1;
-            }
-            ImGui::Separator();
-        }
-        ImGui::TextUnformatted("Circle Speed: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(110);
-        ImGui::InputInt("##Circle Speed ", &circleSpeed, 1, 1);
-        if (circleSpeed < 0) {
-            circleSpeed = 0;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Circle Position");
-        ImGui::TextUnformatted("X position: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100);
-        ImGui::InputInt("##X Position", &xPos, 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y position: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(100);
-        ImGui::InputInt("##Y position", &yPos, 1, 1);
-        ImGui::Separator();
-        if (ImGui::Button("Create")) {
-            if (useThickForCircleShape == 0) {}
-            /*core->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
-                                                                    circleRadius,
-                                                                    circleSpeed,
-                                                                    {
-                                                                        static_cast<float>(xPos),
-                                                                        static_cast<float>(yPos)
-                                                                    },
-                                                                    {
-                                                                        redValueColor, greenValueColor,
-                                                                        blueValueColor, alphaValueColor
-                                                                    }, -1);*/
-            else if (useThickForCircleShape == 1)
-                /*CORE_PTR->sceneManager.GetCurrentScene()->CreateCircleShape(std::string(window->Buffer), circlePointCount,
-                                                                        circleRadius,
-                                                                        circleSpeed,
-                                                                        {
-                                                                            static_cast<float>(xPos),
-                                                                            static_cast<float>(yPos)
-                                                                        },
-                                                                        {
-                                                                            redValueColor, greenValueColor,
-                                                                            blueValueColor, alphaValueColor
-                                                                        },
-                                                                        static_cast<float>(thick));*/
-                window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (CheckBoxIsOn == 1) {
-        static std::optional<bool> inThisBrace;
-        ImGui::TextUnformatted("window: Circle Configuration");
-        static std::optional<LDDrift::Actors::Circle*> circle;
-        if ((ImGui::InputTextWithHint("##Configure circle", "Enter Circle Name: ", window->Buffer,
-                                      sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) &&
-            !(circle.has_value())) {
-            //circle = CORE_PTR->sceneManager.GetCurrentScene()->GetCircle(std::string(window->Buffer));
-            if (circle.value() == nullptr) {
-                this->SetTextForWindow(
-                    CIRCLE_CONFIGURE_WINDOW_NAME,
-                    std::string("not available circle actor with this name -> ") + window->Buffer, true);
-                return;
-            }
-        }
-        if (circle.has_value() && circle.value() != nullptr) {
-            if (!inThisBrace.has_value()) {
-                circlePointCount = static_cast<int>(circle.value()->GetPointCount());
-                circleRadius = static_cast<int>(circle.value()->GetRadius());
-                circleSpeed = static_cast<int>(circle.value()->GetSpeed());
-                redValueColor = circle.value()->GetPointColor(0).R;
-                greenValueColor = circle.value()->GetPointColor(0).G;
-                blueValueColor = circle.value()->GetPointColor(0).B;
-                alphaValueColor = circle.value()->GetPointColor(0).A;
-                xPos = static_cast<int>(circle.value()->GetCirclePosition().X);
-                yPos = static_cast<int>(circle.value()->GetCirclePosition().Y);
-                inThisBrace = true;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Point Count: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(250);
-            ImGui::InputInt("##Circle Point Count", &circlePointCount, 1, 1);
-            if (circlePointCount < 45) {
-                circlePointCount = 45;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Radius: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(285);
-            ImGui::InputInt("##Circle Radius", &circleRadius, 1, 1);
-            if (circleRadius < 1) {
-                circleRadius = 1;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Red: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Red Circle Color", &redValueColor, 0.005, 0.005, "%.3f");
-            if (redValueColor > 1) {
-                redValueColor = 1;
-            }
-            if (redValueColor < 0) {
-                redValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Green: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Green Circle Color", &greenValueColor, 0.005, 0.005, "%.3f");
-            if (greenValueColor > 1) {
-                greenValueColor = 1;
-            }
-            if (greenValueColor < 0) {
-                greenValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Blue: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Blue Circle Color", &blueValueColor, 0.005, 0.005, "%.3f");
-            if (blueValueColor > 1) {
-                blueValueColor = 1;
-            }
-            if (blueValueColor < 0) {
-                blueValueColor = 0;
-            }
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Alpha: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputFloat("##Alpha Circle Color", &alphaValueColor, 0.005, 0.005, "%.3f");
-            if (alphaValueColor > 1) {
-                alphaValueColor = 1;
-            }
-            if (alphaValueColor < 0) {
-                alphaValueColor = 0;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Speed: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110);
-            ImGui::InputInt("##Circle Speed ", &circleSpeed, 1, 1);
-            if (circleSpeed < 0) {
-                circleSpeed = 0;
-            }
-            ImGui::Separator();
-            ImGui::TextUnformatted("Circle Position");
-            ImGui::TextUnformatted("X position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt("##X Position", &xPos, 1, 1);
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Y position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt("##Y position", &yPos, 1, 1);
-            ImGui::Separator();
-            static int withThick = 0;
-            static int thickness = 1;
-            ImGui::RadioButton("Without thick## config without thickness", &withThick, 0);
-            ImGui::SameLine();
-            ImGui::RadioButton("with thick## config with thickness", &withThick, 1);
-            if (withThick == 1) {
-                ImGui::TextUnformatted("Enter Thickness: ");
-                ImGui::SameLine();
-                ImGui::InputInt("##enter thick", &thickness, 1, 1);
-            }
-            if (ImGui::Button("Configure")) {
-                if (withThick == 1) {
-                    circle.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
-                    circle.value()->SetThickness(static_cast<float>(thickness));
-                }
-                circle.value()->SetCirclePosition({static_cast<float>(xPos), static_cast<float>(yPos)});
-                circle.value()->SetPointCount(circlePointCount);
-                circle.value()->SetScreenSize(CORE_PTR->window.GetWindowSize());
-                circle.value()->SetRadius(static_cast<float>(circleRadius));
-                circle.value()->SetSpeed(static_cast<float>(circleSpeed));
-                circle.value()->SetAllPointsColor({redValueColor, greenValueColor, blueValueColor, alphaValueColor});
-                circle.value()->Rebuild();
-                circle.value()->SetOriginalPositionToCenter();
-                //CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                //this->CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
-                window->Show = false;
-                inThisBrace = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-                inThisBrace = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-        } else {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-        }
-    } else if (CheckBoxIsOn == 2) {
-        ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Circle");
-        ImGui::InputTextWithHint("##Circle name", "Enter Circle name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundCircle;
-        if (ImGui::Button("Delete")) {
-            //foundCircle = CORE_PTR->sceneManager.GetCurrentScene()->FindCircleWithName(std::string(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        if (foundCircle.has_value() && foundCircle.value() == false) {
-            ImGui::TextUnformatted(("Can not find circle with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundCircle.has_value() && foundCircle.value() == true) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->DeleteCircleShape(std::string(window->Buffer));
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundCircle = std::nullopt;
-        }
+
+    ImGui::BeginChild("##EditorDockingRegion", ImVec2(0.0f, -25.0f), false,
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    const ImGuiID dockspaceID = ImGui::GetID("LucidDrift_Workspace");
+    const ImVec2 dockspaceSize = ImGui::GetContentRegionAvail();
+    if (editorState.resetLayout || ImGui::DockBuilderGetNode(dockspaceID) == nullptr) {
+        BuildDefaultLayout(editorState, dockspaceID, dockspaceSize);
+        editorState.resetLayout = false;
     }
-}
 
-void LDDrift::GUI::LineConfigureWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != LINE_CONFIGURE_WINDOW_NAME) {
-        return;
-    }
-    static int radioButton = 0;
-    static int startPos[2] = {0, 0};
-    static int endPos[2] = {0, 0};
-    static float color[4] = {0, 0, 0, 1};
-    static int thickness = 1;
-    ImGui::RadioButton("##Create New Line", &radioButton, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Create New Polygon", &radioButton, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("##Delete Line", &radioButton, 2);
-    if (radioButton == 0) {
-        ImGui::TextUnformatted("Window: Create New Line");
-        ImGui::Separator();
-        ImGui::SetNextItemWidth(400);
-        ImGui::InputTextWithHint("##Line Name", "Enter Line name:", window->Buffer, sizeof(window->Buffer));
-        ImGui::Separator();
-        ImGui::TextUnformatted("Start Pos");
-        ImGui::TextUnformatted("X pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##X Start Pos", &startPos[0], 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##Y Start Pos", &startPos[1], 1, 1);
-        ImGui::Separator();
-        ImGui::TextUnformatted("End Pos");
-        ImGui::TextUnformatted("X pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##X End Pos", &endPos[0], 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y pos: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputInt("##Y End Pos", &endPos[1], 1, 1);
-        ImGui::Separator();
-        ImGui::TextUnformatted("Thickness: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(93);
-        ImGui::InputInt("##Thickness Of Line", &thickness, 1, 1);
-        if (thickness < 1) {
-            thickness = 1;
-        }
-        ImGui::Separator();
-        ImGui::TextUnformatted("Color Of Line");
-        ImGui::TextUnformatted("Red: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
-        if (color[0] > 1) {
-            color[0] = 1;
-        }
-        if (color[0] < 0) {
-            color[0] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Green: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
-        if (color[1] > 1) {
-            color[1] = 1;
-        }
-        if (color[1] < 0) {
-            color[1] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Blue: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
-        if (color[2] > 1) {
-            color[2] = 1;
-        }
-        if (color[2] < 0) {
-            color[2] = 0;
-        }
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Alpha: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
-        if (color[3] > 1) {
-            color[3] = 1;
-        }
-        if (color[3] < 0) {
-            color[3] = 0;
-        }
-        ImGui::Separator();
-        if (ImGui::Button("Create")) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->CreateLineActor(std::string(window->Buffer), thickness, startPos,
-            //                         endPos,
-            //                       {color[0], color[1], color[2], color[3]});
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (radioButton == 1) {
-        static std::optional<bool> initialized = false;
-        static std::optional<bool> findLineWithName = std::nullopt;
-        ImGui::TextUnformatted("Window: configure line");
-        if ((findLineWithName.has_value() && findLineWithName.value() == true) || ImGui::InputTextWithHint(
-            "##Line Configuration", "Enter Line Name: ", window->Buffer,
-            sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if ((findLineWithName.has_value() && findLineWithName.value() == true) ||
-                CORE_PTR->sceneManager.GetCurrentScene()->FoundedActor(std::string(window->Buffer))) {
-                findLineWithName = true;
-                if (initialized.has_value() && initialized.value() == false) {
-                    initialized = true;
-                    Scene::ActorInfo lineActor = CORE_PTR->sceneManager.GetCurrentScene()->GetActor(std::string(window->Buffer));
-                    startPos[0] = 0;
-                    startPos[1] = 0;
-                    endPos[0] = 0;
-                    endPos[1] = 0;
-                    color[0] = 0;
-                    color[1] = 0;
-                    color[2] = 0;
-                    color[3] = 0;
-                }
-                ImGui::Separator();
-                ImGui::SetNextItemWidth(400);
-                ImGui::InputTextWithHint("##Line Name", "Enter Line name:", window->Buffer,
-                                         sizeof(window->Buffer));
-                ImGui::Separator();
-                ImGui::TextUnformatted("Start Pos");
-                ImGui::TextUnformatted("X pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##X Start Pos", &startPos[0], 1, 1);
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Y pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##Y Start Pos", &startPos[1], 1, 1);
-                ImGui::Separator();
-                ImGui::TextUnformatted("End Pos");
-                ImGui::TextUnformatted("X pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##X End Pos", &endPos[0], 1, 1);
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Y pos: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputInt("##Y End Pos", &endPos[1], 1, 1);
-                ImGui::Separator();
-                ImGui::TextUnformatted("Thickness: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(93);
-                ImGui::InputInt("##Thickness Of Line", &thickness, 1, 1);
-                if (thickness < 1) {
-                    thickness = 1;
-                }
-                ImGui::Separator();
-                ImGui::TextUnformatted("Color Of Line");
-                ImGui::TextUnformatted("Red: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Red Line Color", &color[0], 0.005, 0.005, "%.3f");
-                if (color[0] > 1) {
-                    color[0] = 1;
-                }
-                if (color[0] < 0) {
-                    color[0] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Green: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Green Line Color", &color[1], 0.005, 0.005, "%.3f");
-                if (color[1] > 1) {
-                    color[1] = 1;
-                }
-                if (color[1] < 0) {
-                    color[1] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Blue: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Blue Line Color", &color[2], 0.005, 0.005, "%.3f");
-                if (color[2] > 1) {
-                    color[2] = 1;
-                }
-                if (color[2] < 0) {
-                    color[2] = 0;
-                }
-                ImGui::SameLine();
-                ImGui::TextUnformatted("Alpha: ");
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Alpha Line Color", &color[3], 0.005, 0.005, "%.3f");
-                if (color[3] > 1) {
-                    color[3] = 1;
-                }
-                if (color[3] < 0) {
-                    color[3] = 0;
-                }
-                ImGui::Separator();
-                if (ImGui::Button("Configuration")) {
-                    CMP_Geometry
-                    window->Show = false;
-                    std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-                }
-                if (ImGui::Button("Close")) {
-                    window->Show = false;
-                    std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-                }
-            } else {
-                findLineWithName = false;
-            }
-        }
-        if (!findLineWithName.has_value() || findLineWithName.value() == false) {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-            }
-        }
-        if (findLineWithName.has_value() && findLineWithName.value() == false) {
-            ImGui::TextUnformatted(("Can not find polygon wit name -> " + std::string(window->Buffer)).c_str());
-        }
-    } else if (radioButton == 2) {
-        ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Line");
-        ImGui::InputTextWithHint("##Line Name", "Enter Line name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundLine;
-        if (ImGui::Button("Delete")) {
-            foundLine = CORE_PTR->sceneManager.GetCurrentScene()->FindLineWithName(std::string(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundLine = std::nullopt;
-        }
-        if (foundLine.has_value() && foundLine.value() == false) {
-            ImGui::TextUnformatted(("can not find line with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundLine.has_value() && foundLine.value() == true) {
-            CORE_PTR->sceneManager.GetCurrentScene()->DeleteLineShape(std::string(window->Buffer));
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundLine = std::nullopt;
-        }
-    }
-}
-
-void LDDrift::GUI::PolygonConfigureWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != POLYGON_CONFIGURE_WINDOW_NAME) {
-        return;
-    }
-    // 0 = fill color with one color value
-    // for example: filled shape with ( red color ) or ( blue color ) or ...
-    // 1 = Each vertex has its own color value.
-    /*
-     *  for example:
-     *      point shape of number 0 -> is red
-     *      point shape of number 1 -> is blue
-     *      and ...
-     */
-    static int fillColorWithOneColorOrEachVertexHaveAColor = 0;
-    static int if_withThick = 0;
-    static int drawThicknessRadioButton = 0;
-    static int thickness = 1;
-    static int radioButton = 0;
-    static int polygonActorPointCount = 3;
-    static float polygonActorRedColor = 0;
-    static float polygonActorGreenColor = 0;
-    static float polygonActorBlueColor = 0;
-    static float polygonActorAlpha = 1;
-    static int polygonActorSpeed = 1;
-    static std::pmr::vector<LDDrift::VecCol> pointColors;
-    const auto initPointColor = []()
-    {
-        if (pointColors.empty() || pointColors.size() != polygonActorPointCount) {
-            pointColors.clear();
-            for (std::size_t i = 0; i < polygonActorPointCount; ++i) {
-                pointColors.emplace_back(0.0f, 0.0f, 0.0f, 1.0f);
-            }
-        }
-    };
-    ImGui::RadioButton("Create##Create New Polygon", &radioButton, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("Configure##Configure Polygon", &radioButton, 1);
-    ImGui::SameLine();
-    ImGui::RadioButton("Delete##Delete polygon", &radioButton, 2);
-
-    if (radioButton == 0) {
-        ImGui::TextUnformatted("window: create new polygon");
-        ImGui::SetNextItemWidth(300);
-        ImGui::InputTextWithHint("##Polygon Name (00)", "Enter Polygon Actor Name:", window->Buffer,
-                                 sizeof(window->Buffer));
-        ImGui::TextUnformatted("Polygon Point Count: "); // START --- point count of Polygon
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(145);
-        ImGui::InputInt("##Polygon Point Count (00)", &polygonActorPointCount, 1, 1);
-        if (polygonActorPointCount < 3) {
-            polygonActorPointCount = 3;
-        }
-        polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-        ImGui::Separator(); // END --- point count of polygon
-        ImGui::RadioButton("without Thickness## not use thickness for polygon shapes", &if_withThick, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("With thickness## use thickness for polygon shapes", &if_withThick, 1);
-        if (if_withThick == 0) {
-            ImGui::Separator();
-        } else if (if_withThick == 1) {
-            ImGui::TextUnformatted("Enter Thickness: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(580);
-            ImGui::InputInt("##Thickness for shape", &thickness, 1, 1);
-            if (thickness < 1) {
-                thickness = 1;
-            }
-            ImGui::RadioButton("Mitter## Miter join line algorithm", &drawThicknessRadioButton, 0);
-            ImGui::SameLine();
-            ImGui::RadioButton("Round## round join line algorithm", &drawThicknessRadioButton, 1);
-            ImGui::SameLine();
-            ImGui::RadioButton("Bevel## bevel join line algorithm", &drawThicknessRadioButton, 2);
-            ImGui::Separator();
-        }
-        ImGui::RadioButton("fill shape with##fill shape (00)", &fillColorWithOneColorOrEachVertexHaveAColor, 0);
-        ImGui::SameLine();
-        ImGui::RadioButton("set color for any vertexes##each vertex have a color (00)",
-                           &fillColorWithOneColorOrEachVertexHaveAColor, 1);
-        if (if_withThick == 1) {
-            fillColorWithOneColorOrEachVertexHaveAColor = 0;
-        }
-        if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-            ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##polygon Red Color value (00)", &polygonActorRedColor, 0.005, 0.005, "%.3f");
-            if (polygonActorRedColor > 1) {
-                polygonActorRedColor = 1;
-            }
-            if (polygonActorRedColor < 0) {
-                polygonActorRedColor = 0;
-            }
-            ImGui::SameLine(); // END --- Red Color Of Polygon
-            ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
-            if (polygonActorGreenColor > 1) {
-                polygonActorGreenColor = 1;
-            }
-            if (polygonActorGreenColor < 0) {
-                polygonActorGreenColor = 0;
-            }
-            ImGui::SameLine(); // END --- Green Color Of Polygon
-            ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Blue Color Value (00)", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
-            if (polygonActorBlueColor > 1) {
-                polygonActorBlueColor = 1;
-            }
-            if (polygonActorBlueColor < 0) {
-                polygonActorBlueColor = 0;
-            }
-            ImGui::SameLine(); // END --- Blue Color Of Polygon
-            ImGui::TextUnformatted("Alpha: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120);
-            ImGui::InputFloat("##Polygon Alpha Color Value (00)", &polygonActorAlpha, 0.005, 0.005, "%.3f");
-            if (polygonActorAlpha > 1) {
-                polygonActorAlpha = 1;
-            }
-            if (polygonActorAlpha < 0) {
-                polygonActorAlpha = 0;
-            }
-            ImGui::Separator();
-        }
-        if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-            initPointColor();
-            for (std::size_t pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                ImGui::PushID(static_cast<int>(pointIndex));
-                ImGui::Text("point %s ( RED ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon red Color Value %s (001)", &pointColors[pointIndex].R, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].R > 1) {
-                    pointColors[pointIndex].R = 1;
-                }
-                if (pointColors[pointIndex].R < 0) {
-                    pointColors[pointIndex].R = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( BLUE ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon blue Color Value (001)", &pointColors[pointIndex].B, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].B > 1) {
-                    pointColors[pointIndex].B = 1;
-                }
-                if (pointColors[pointIndex].B < 0) {
-                    pointColors[pointIndex].B = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( GREEN ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon green Color Value (001)", &pointColors[pointIndex].G, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].G > 1) {
-                    pointColors[pointIndex].G = 1;
-                }
-                if (pointColors[pointIndex].G < 0) {
-                    pointColors[pointIndex].G = 0;
-                }
-                ImGui::SameLine();
-                ImGui::Text("point %s ( ALPHA ): ", std::to_string(pointIndex).c_str());
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(120);
-                ImGui::InputFloat("##Polygon alpha Color Value (001)", &pointColors[pointIndex].A, 0.005, 0.005,
-                                  "%.3f");
-                if (pointColors[pointIndex].A > 1) {
-                    pointColors[pointIndex].A = 1;
-                }
-                if (pointColors[pointIndex].A < 0) {
-                    pointColors[pointIndex].A = 0;
-                }
-                ImGui::Separator();
-                ImGui::PopID();
-            }
-        }
-        ImGui::TextUnformatted("Polygon Speed Value: "); // START --- speed of polygon
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(555);
-        ImGui::InputInt("##Polygon Speed Value", &polygonActorSpeed, 1, 1);
-        if (polygonActorSpeed < 0) {
-            polygonActorSpeed = 0;
-        }
-        ImGui::Separator(); // END --- speed of polygon
-        ImGui::TextUnformatted("Set Point Position");
-        static std::pmr::vector<int> pointPositions(polygonActorPointCount * 2);
-        pointPositions.resize(polygonActorPointCount * 2);
-        for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-            ImGui::TextUnformatted("X Position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt((std::string("##X Position Of point ") + std::to_string(pointIndex)).c_str(),
-                            &pointPositions[pointIndex * 2], 1, 1);
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Y Position: ");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(100);
-            ImGui::InputInt((std::string("##Y Position Of point ") + std::to_string(pointIndex)).c_str(),
-                            &pointPositions[pointIndex * 2 + 1], 1, 1);
-            ImGui::Separator();
-        }
-
-        if (ImGui::Button("Create")) {
-            if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                if (if_withThick == 0) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), {
-                            polygonActorRedColor, polygonActorGreenColor,
-                            polygonActorBlueColor,
-                            polygonActorAlpha
-                        }, -1, -1);*/
-                } else if (if_withThick == 1) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), {
-                            polygonActorRedColor, polygonActorGreenColor,
-                            polygonActorBlueColor,
-                            polygonActorAlpha
-                        }, static_cast<float>(thickness), drawThicknessRadioButton);*/
-                }
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                if (if_withThick == 0) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), pointColors, -1, -1);*/
-                } else if (if_withThick == 1) {
-                    /*CORE_PTR->sceneManager.GetCurrentScene()->CreatePolygonShape(
-                        std::string(window->Buffer), polygonActorPointCount,
-                        polygonActorSpeed,
-                        pointPositions.data(), pointColors, static_cast<float>(thickness),
-                        drawThicknessRadioButton);*/
-                }
-                window->Show = false;
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    } else if (radioButton == 1) {
-        static std::optional<LDDrift::Actors::Polygon*> polygonActor = std::nullopt;
-        static std::optional<bool> variablesInitialized = false;
-        static std::optional<bool> findShapeWithName = std::nullopt;
-        static std::pmr::vector<int> pointPositions;
-        ImGui::TextUnformatted("window: polygon configuration");
-        if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || ImGui::InputTextWithHint(
-            "##Polygon Name", "Enter Polygon Name: ", window->Buffer,
-            sizeof(window->Buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
-            /*if ((findShapeWithName.has_value() && findShapeWithName.value() == true) || CORE_PTR->sceneManager.
-                GetCurrentScene()->
-                FindPolygonWithName(std::string(window->Buffer))) {
-                findShapeWithName.operator=(true);
-                if (variablesInitialized.has_value() && variablesInitialized.value() == false) {
-                    variablesInitialized = true;
-                    polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-
-                    pointColors.assign(static_cast<std::size_t>(polygonActorPointCount),
-                                       LDDrift::VecCol(0.0f, 0.0f, 0.0f, 1.0f));
-                    ;polygonActor = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygon(std::string(window->Buffer));
-                    polygonActorPointCount = static_cast<int>(polygonActor.value()->GetPointCount());
-                    polygonActorRedColor = polygonActor.value()->GetPointColor(0).R;
-                    polygonActorGreenColor = polygonActor.value()->GetPointColor(0).G;
-                    polygonActorBlueColor = polygonActor.value()->GetPointColor(0).B;
-                    polygonActorAlpha = polygonActor.value()->GetPointColor(0).A;
-                    polygonActorSpeed = static_cast<int>(polygonActor.value()->GetSpeed());
-                    for (std::size_t point = 0; point < polygonActorPointCount; ++point) {
-                        const LDDrift::VecPos2D& pointPos = polygonActor.value()->GetGlobalPoint(point);
-                        pointPositions.push_back(static_cast<int>(pointPos.X));
-                        pointPositions.push_back(static_cast<int>(pointPos.Y));
-                    }
-                    if_withThick = 0;
-                    thickness = 1;
-                    drawThicknessRadioButton = 0;
-                    fillColorWithOneColorOrEachVertexHaveAColor = 0;
-                }
-                ImGui::SetNextItemWidth(300);
-                ImGui::InputTextWithHint("##Polygon Name", "Enter Polygon Actor Name:", window->Buffer,
-                                         sizeof(window->Buffer));
-                ImGui::TextUnformatted("Polygon Point Count: "); // START --- point count of Polygon
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(145);
-                if (ImGui::InputInt("##Polygon Point Count", &polygonActorPointCount, 1, 1)) {
-                    polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-
-                    pointPositions.resize(static_cast<std::size_t>(polygonActorPointCount) * 2);
-
-                    pointColors.assign(static_cast<std::size_t>(polygonActorPointCount),
-                                       LDDrift::VecCol(0.0f, 0.0f, 0.0f, 1.0f));
-                }
-                polygonActorPointCount = std::clamp(polygonActorPointCount, 3, 100);
-                ImGui::Separator(); // END --- point count of polygon
-                ImGui::RadioButton("without thickness", &if_withThick, 0);
-                ImGui::SameLine();
-                ImGui::RadioButton("with thickness", &if_withThick, 1);
-                if (if_withThick == 1) {
-                    ImGui::TextUnformatted("enter thick: ");
-                    ImGui::SameLine();
-                    ImGui::InputInt("##enter thickness input int", &thickness, 1, 1);
-                    ImGui::RadioButton("Miter##miter line join alg", &drawThicknessRadioButton, 0);
-                    ImGui::SameLine();
-                    ImGui::RadioButton("Round##round line join alg", &drawThicknessRadioButton, 1);
-                    ImGui::SameLine();
-                    ImGui::RadioButton("Bevel##bevel line join alg", &drawThicknessRadioButton, 2);
-                }
-                ImGui::Separator();
-                ImGui::RadioButton("fill shape with a color##_FILL_", &fillColorWithOneColorOrEachVertexHaveAColor, 0);
-                ImGui::SameLine();
-                ImGui::RadioButton("set color for any vertices##_SET_COLOR_FOR_ANY_VERTICES",
-                                   &fillColorWithOneColorOrEachVertexHaveAColor, 1);
-                if (if_withThick == 1) {
-                    fillColorWithOneColorOrEachVertexHaveAColor = 0;
-                }
-                if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                    ImGui::TextUnformatted("Red: "); // START --- Red Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##polygon Red Color value", &polygonActorRedColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorRedColor > 1) {
-                        polygonActorRedColor = 1;
-                    }
-                    if (polygonActorRedColor < 0) {
-                        polygonActorRedColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Red Color Of Polygon
-                    ImGui::TextUnformatted("Green: "); // START --- Green Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Green Color Value", &polygonActorGreenColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorGreenColor > 1) {
-                        polygonActorGreenColor = 1;
-                    }
-                    if (polygonActorGreenColor < 0) {
-                        polygonActorGreenColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Green Color Of Polygon
-                    ImGui::TextUnformatted("Blue: "); // START --- Blue Color Of Polygon
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Blue Color Value", &polygonActorBlueColor, 0.005, 0.005, "%.3f");
-                    if (polygonActorBlueColor > 1) {
-                        polygonActorBlueColor = 1;
-                    }
-                    if (polygonActorBlueColor < 0) {
-                        polygonActorBlueColor = 0;
-                    }
-                    ImGui::SameLine(); // END --- Blue Color Of Polygon
-                    ImGui::TextUnformatted("Alpha: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(120);
-                    ImGui::InputFloat("##Polygon Alpha Color Value", &polygonActorAlpha, 0.005, 0.005, "%.3f");
-                    if (polygonActorAlpha > 1) {
-                        polygonActorAlpha = 1;
-                    }
-                    if (polygonActorAlpha < 0) {
-                        polygonActorAlpha = 0;
-                    }
-                } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                    for (std::size_t pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                        ImGui::PushID(static_cast<int>(pointIndex));
-                        ImGui::TextUnformatted("RED: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##RED_COLOR_VALUE", &pointColors[pointIndex].R, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("GREEN: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##GREEN_COLOR_VALUE", &pointColors[pointIndex].G, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("BLUE: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##BLUE_COLOR_VALUE", &pointColors[pointIndex].B, 0.005, 0.005, "%.3f");
-                        ImGui::SameLine();
-                        ImGui::TextUnformatted("ALPHA: ");
-                        ImGui::SameLine();
-                        ImGui::SetNextItemWidth(120);
-                        ImGui::InputFloat("##ALPHA_COLOR_VALUE", &pointColors[pointIndex].A, 0.005, 0.005, "%.3f");
-                        ImGui::Separator();
-                        ImGui::PopID();
-                    }
-                }
-                ImGui::Separator();
-                ImGui::TextUnformatted("Polygon Speed Value: "); // START --- speed of polygon
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(555);
-                ImGui::InputInt("##Polygon Speed Value", &polygonActorSpeed, 1, 1);
-                if (polygonActorSpeed < 0) {
-                    polygonActorSpeed = 0;
-                }
-                ImGui::Separator(); // END --- speed of polygon
-                ImGui::TextUnformatted("Set Point Position");
-                for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                    ImGui::TextUnformatted("X Position: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(100);
-                    ImGui::InputInt((std::string("##X Position Of point ") + std::to_string(pointIndex)).c_str(),
-                                    &pointPositions[pointIndex * 2], 1, 1);
-                    ImGui::SameLine();
-                    ImGui::TextUnformatted("Y Position: ");
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(100);
-                    ImGui::InputInt((std::string("##Y Position Of point ") + std::to_string(pointIndex)).c_str(),
-                                    &pointPositions[pointIndex * 2 + 1], 1, 1);
-                    ImGui::Separator();
-                }
-                if (ImGui::Button("Configure")) {
-                    if (if_withThick == 1) {
-                        if (drawThicknessRadioButton == 0) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Miter);
-                        } else if (drawThicknessRadioButton == 1) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Round);
-                        } else if (drawThicknessRadioButton == 2) {
-                            polygonActor.value()->SetJoinLineAlgorithm(LDDrift::JoinLineType::Bevel);
-                        }
-                        polygonActor.value()->SetThickness(static_cast<float>(thickness));
-                    }
-                    polygonActor.value()->SetPointCount(polygonActorPointCount);
-                    polygonActor.value()->SetScreenSize(CORE_PTR->window.GetViewportSize());
-                    polygonActor.value()->SetSpeed(static_cast<float>(polygonActorSpeed));
-                    if (fillColorWithOneColorOrEachVertexHaveAColor == 0) {
-                        polygonActor.value()->SetAllPointsColor({
-                            polygonActorRedColor, polygonActorGreenColor, polygonActorBlueColor, polygonActorAlpha
-                        });
-                    } else if (fillColorWithOneColorOrEachVertexHaveAColor == 1) {
-                        std::size_t counter = 0;
-                        for (const LDDrift::VecCol& color : pointColors) {
-                            polygonActor.value()->SetPointColor(counter++, color);
-                        }
-                    }
-                    for (int pointIndex = 0; pointIndex < polygonActorPointCount; ++pointIndex) {
-                        polygonActor.value()->SetPoint(pointIndex, {
-                                                           static_cast<float>(pointPositions[pointIndex * 2]),
-                                                           static_cast<float>(pointPositions[pointIndex * 2 + 1])
-                                                       });
-                    }
-                    CORE_PTR->sceneManager.GetCurrentScene()->MarkSendDataToGPU();
-                    CORE_PTR->sceneManager.GetCurrentScene()->ReSendShapesToRender();
-                    window->Show = false;
-                }
-                if (ImGui::Button("Close")) {
-                    window->Show = false;
-                }
-            } else {
-                findShapeWithName.operator=(false);
-            }*/
-        }
-        if (!findShapeWithName.has_value() || findShapeWithName.value() == false) {
-            if (ImGui::Button("Close")) {
-                window->Show = false;
-            }
-        }
-        if (findShapeWithName.has_value() && findShapeWithName.value() == false) {
-            ImGui::TextUnformatted(("Can not find polygon wit name -> " + std::string(window->Buffer)).c_str());
-        }
-    } else if (radioButton == 2) {
-        ImGui::Separator();
-        ImGui::TextUnformatted("window: Delete Polygon");
-        ImGui::InputTextWithHint("##polygon name", "Enter polygon Name: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        static std::optional<bool> foundPolygon;
-        if (ImGui::Button("Delete")) {
-            //foundPolygon = CORE_PTR->sceneManager.GetCurrentScene()->FindPolygonWithName(std::string(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundPolygon = std::nullopt;
-        }
-        if (foundPolygon.has_value() && foundPolygon.value() == false) {
-            ImGui::TextUnformatted(("can not find polygon with name -> " + std::string(window->Buffer)).c_str());
-        } else if (foundPolygon.has_value() && foundPolygon.value() == true) {
-            //CORE_PTR->sceneManager.GetCurrentScene()->DeletePolygonShape(std::string(window->Buffer));
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            foundPolygon = std::nullopt;
-        }
-    }
-}
-
-bool LDDrift::GUI::SearchableCombo(char* buffer, const std::pmr::vector<std::string>& options) {
-    bool selected = false;
-    ImGui::SetNextItemWidth(250.0f);
-    ImGui::InputTextWithHint("##Set Keys of Target", "Search...", buffer, 256);
-    const std::string searchText = buffer;
-    if (ImGui::IsItemActivated() || ImGui::IsItemActive()) { ImGui::OpenPopup("##Set Keys of Target"); }
-    if (ImGui::BeginPopup("##Set Keys of Target")) {
-        for (const std::string& option : options) {
-            if (!searchText.empty()) { if (option.find(searchText) == std::string::npos) continue; }
-            if (ImGui::Selectable(option.c_str())) {
-                const size_t length = std::min(option.size(), static_cast<std::size_t>(255));
-                std::copy_n(option.data(), length, buffer);
-                buffer[length] = '\0';
-                selected = true;
-            }
-        }
-        ImGui::EndPopup();
-    }
-    return selected;
-}
-
-void LDDrift::GUI::SetKeyTargetWindowHandler(DefaultWindowsData* window) {
-    if (window->name != SET_KEY_TARGET_WINDOW_NAME) {
-        return;
-    }
-    this->SearchableCombo(window->Buffer,
-                          LDDrift::KeyBoardKeyName);
-    ImGui::Separator();
-    if (ImGui::Button("Set")) {
-        LDDrift::input::Keyboard::SetKeyTarget(std::string(window->Buffer));
-        options.emplace_back(window->Buffer);
-        window->Show = false;
-        std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Clear")) {
-        std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Close")) {
-        window->Show = false;
-        std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-    }
-}
-
-void LDDrift::GUI::TransformString(std::string& text) {
-    std::size_t pos = 0;
-
-    while ((pos = text.find('\t', pos)) != std::string::npos) {
-        text.replace(pos, 1, "    ");
-        pos += 4;
-    }
-}
-
-bool LDDrift::GUI::ValidChar(const char c) {
-    return (c >= 65 && c <= 90) ||
-        (c >= 97 && c <= 122) ||
-        (c >= '0' && c <= '9') ||
-        c == ':' || c == '_';
-}
-
-void LDDrift::GUI::PopupCompletionLogic() {
-    TextEditor& editor = ImGuiEditorWindow.editorWindow;
-    if (!popupCompletionState.ShowPopup) {
-        popupCompletionState.WasOpen = false;
-        editor.SetCodeSuggestionPopupOpen(false);
-        return;
-    }
-    std::string line = editor.GetCurrentLineText();
-    TransformString(line);
-    const TextEditor::Coordinates cursorPos = editor.GetCursorPosition();
-    int startPos = cursorPos.mColumn - 1;
-    while (startPos > LOWER_BOUND_WHILE_LOOP && ValidChar(line[startPos])) {
-        --startPos;
-    }
-    ++startPos;
-
-    const std::string text = line.substr(startPos, cursorPos.mColumn - startPos);
-
-
-    if (const std::pmr::vector<std::string> suggestions = CORE_PTR->codePathfinder.GetSuggestions(text);
-        DrawCodeSuggestionPopup(popupCompletionState.ShowPopup, suggestions,
-                                popupCompletionState.selectedSuggestion, {
-                                    editor.GetCursorScreenPosition().x + 20,
-                                    editor.GetCursorScreenPosition().y
-                                })) {
-        RemoveTextFromCurrentLine(editor, text);
-        editor.InsertText(popupCompletionState.selectedSuggestion);
-        popupCompletionState.selectedSuggestion.clear();
-    }
-}
-
-void LDDrift::GUI::EndRenderGUI() {
-    constexpr ImGuiWindowFlags FLAGS = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove;
-    ImGui::SetNextWindowPos({mainWindow.GetPosition().X, mainWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({mainWindow.GetSize().X, mainWindow.GetSize().Y});
-    ImGui::Begin(MAIN_WINDOW_NAME, nullptr, FLAGS);
-    mainWindow.Render();
+    // The central node is deliberately left empty. The engine's viewport remains
+    // owned by the renderer/window layer and may be integrated there independently.
+    ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+    if (ImGuiDockNode* const centralNode = ImGui::DockBuilderGetCentralNode(dockspaceID))
+        editorState.centralDockNode = centralNode->ID;
+    ImGui::EndChild();
+    DrawStatusBar(editorState, *this, *core);
+    DrawExitPopup(editorState, *this, *core);
     ImGui::End();
-    ImGui::SetNextWindowPos({projectWatchTowerWindow.GetPosition().X, projectWatchTowerWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({projectWatchTowerWindow.GetSize().X, projectWatchTowerWindow.GetSize().Y});
-    ImGui::Begin(PROJECT_WATCH_TOWER_WINDOW_NAME, nullptr, FLAGS);
-    projectWatchTowerWindow.Render();
-    ImGui::End();
-    ImGui::SetNextWindowPos({consoleWindow.GetPosition().X, consoleWindow.GetPosition().Y});
-    ImGui::SetNextWindowSize({consoleWindow.GetSize().X, consoleWindow.GetSize().Y});
-    ImGui::Begin(CONSOLE_WINDOW_NAME, nullptr, FLAGS);
-    consoleWindow.Render();
-    ImGui::End();
-    for (DefaultWindowsData& window : defaultWindows) {
-        if (!window.Show || window.name.empty()) {
-            continue;
-        }
-        ImGuiWindowFlags flags = 0;
-        ImGui::SetNextWindowSizeConstraints(
-            ImVec2(0.0f, 0.0f),
-            ImVec2(FLT_MAX, 500.0f)
-        );
-        flags |= (ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize);
-        if (!window.canResizeWindow) {
-            flags |= ImGuiWindowFlags_NoResize;
-        }
-        if (!window.canMoveWindow) {
-            flags |= ImGuiWindowFlags_NoMove;
-        }
-        bool anotherWindow = false;
-        if ((window.name != CIRCLE_CONFIGURE_WINDOW_NAME) && (window.name != POLYGON_CONFIGURE_WINDOW_NAME) &&
-            (window.name != LINE_CONFIGURE_WINDOW_NAME) && (window.name != SET_KEY_TARGET_WINDOW_NAME) &&
-            (window.name != EXIT_WARNING_WINDOW_NAME) && (window.name != GAME_SETTING_WINDOW_NAME) &&
-            (window.name != SEE_OBJECTS_WINDOW_NAME) && (window.name != SEE_KEY_TARGETS_WINDOW_NAME) &&
-            (window.name != TEXTURE_MANAGER_WINDOW_NAME) && (window.name != SCENE_MANAGEMENT_WINDOW_NAME)) {
-            ImGui::SetNextWindowSize(ImVec2(window.size.X, window.size.Y));
-            ImGui::SetNextWindowPos(ImVec2(window.position.X, window.position.Y));
-        } else {
-            anotherWindow = true;
-        }
 
-        ImGui::Begin(window.name.c_str(), nullptr, flags);
+    DrawProjectPanel(editorState, *this, projectWatchTower);
+    DrawHierarchyPanel(editorState, *core);
+    DrawInspectorPanel(editorState, *this, *core);
+    DrawConsolePanel(editorState, *core);
+    DrawBuildPanel(editorState, *this, compile);
+    DrawSceneManagerPanel(editorState, *this, *core);
+    DrawCodeEditor(editorState);
+}
 
-        if (anotherWindow) {}
-        // مدیریت صفحه ساخت دایره
-        CircleConfigureWindowHandler(&window);
-        // مدیریت صفحه ساخت خط
-        LineConfigureWindowHandler(&window);
-        // مدیریت صفحه ساخت چند ضلعی
-        PolygonConfigureWindowHandler(&window);
-        // مدیریت صفحه تنظیمات بازی
-        this->GameSettingWindowHandler(&window);
-        // مدیریت رویداده های کلید های مورد نظر کاربر
-        this->SetKeyTargetWindowHandler(&window);
-        // مدیریت صفحه به نمایش گذاشتن ابجکت های بازی
-        this->SeeObjectsWindowHandler(&window);
-        // مدیریت صفحه به نمایش گذاشتن کلید های انتخاب شده
-        this->SeeKeyTargetsOfKeyboardWindowHandler(&window);
-        // مدیریت صفحه ساخت بافت ها
-        this->TextureManagerWindowHandler(&window);
-        // مدیریت صفحه ساخت صحنه ها
-        this->SceneManagementWindowHandler(&window);
-        if (!window.textPrintInWindow.empty())
-            for (const std::string& text : window.textPrintInWindow) {
-                ImGui::TextUnformatted(text.c_str());
-            }
-        ImGui::End();
-    }
-    // میدیریت ادیتور موتور بازی
-    // Code editor
-    if (ImGuiEditorWindow.Show && !ImGuiEditorWindow.name.empty()) {
-        ImGui::Begin(ImGuiEditorWindow.name.c_str());
+void LDDrift::GUI::EndRenderGUI()
+{
+    if (!initialized)
+        return;
 
-        if (ImGui::Button("Save")) {
-            const std::string sourceCode =
-                ImGuiEditorWindow.editorWindow.GetText();
-
-            CORE_PTR->projectWatchTower.WriteCodeToFile(
-                ImGuiEditorWindow.name,
-                sourceCode.c_str()
-            );
-        }
-
-        ImGui::SameLine();
-
-        if (ImGui::Button("Exit")) {
-            ImGuiEditorWindow.Show = false;
-        }
-
-        ImGui::Separator();
-
-        auto& editor = ImGuiEditorWindow.editorWindow;
-
-
-        if (LDDrift::input::Keyboard::IsKeyHeld(LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_LCONTROL) &&
-            LDDrift::input::Keyboard::IsKeyPressed(LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_T)) {
-            popupCompletionState.ShowPopup = true;
-        }
-
-        ImGui::Text(
-            "Popup state: %s",
-            popupCompletionState.ShowPopup ? "OPEN" : "CLOSED"
-        );
-
-        PopupCompletionLogic();
-
-        editor.SetCodeSuggestionPopupOpen(popupCompletionState.IsOpenInBeforeFrame);
-
-
-        editor.Render(
-            "##Code",
-            ImVec2(-1.0f, -1.0f),
-            true
-        );
-
-        popupCompletionState.IsOpenInBeforeFrame = false;
-
-        editor.SetCodeSuggestionPopupOpen(popupCompletionState.ShowPopup);
-
-
-        ImGui::End();
-    }
-    if (popupCompletionState.ShowPopup) {
-        if (ImGuiWindow* popupWindow =
-            ImGui::FindWindowByName("##LD_CodeSuggestionPopup")) {
-            ImGui::BringWindowToDisplayFront(popupWindow);
-        }
-    }
+    DrawEditor();
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
-void LDDrift::GUI::UpdateWindow(const std::string& windowName) {
-    for (auto& window : defaultWindows) {
-        if (window.name == windowName) {
-            window.textPrintInWindow.clear();
-            break;
-        }
-    }
-}
-
-std::string LDDrift::GUI::GetCodeBuffer() const {
-    return ImGuiEditorWindow.editorWindow.GetText();
-}
-
-void LDDrift::GUI::CreateNewEditor(const std::string& name, const bool canShowWindow) {
-    ImGuiEditorWindow.name = name;
-    ImGuiEditorWindow.Show = canShowWindow;
-}
-
-void LDDrift::GUI::SetTextForWindow(const std::string& windowName, const std::string& text,
-                                    const bool deletePreviousMessages) {
-    for (DefaultWindowsData& window : defaultWindows) {
-        if (window.name == windowName) {
-            if (deletePreviousMessages) {
-                window.textPrintInWindow.clear();
-            }
-            for (const std::string& line : LDDrift::GUI::ExtractTextFromString(text)) {
-                window.textPrintInWindow.push_back(line);
-            }
-            break;
-        }
-    }
-}
-
-void LDDrift::GUI::RenameEditorWindow(const std::string& newWindowName) {
-    ImGuiEditorWindow.name = newWindowName;
-}
-
-void LDDrift::GUI::SetShowEditorWindow(const bool show) {
-    ImGuiEditorWindow.Show = show;
-}
-
-int LDDrift::GUI::CodeEditorCallback(ImGuiInputTextCallbackData* data) {
-    if (data->EventFlag == ImGuiInputTextFlags_CallbackCompletion &&
-        data->EventKey == ImGuiKey_Tab) {
-        constexpr const char* Indentation = "    ";
-
-        if (data->HasSelection()) {
-            const int SelectionStart = data->SelectionStart;
-            const int SelectionSize =
-                data->SelectionEnd - data->SelectionStart;
-
-            data->DeleteChars(SelectionStart, SelectionSize);
-            data->InsertChars(SelectionStart, Indentation);
-        } else {
-            data->InsertChars(data->CursorPos, Indentation);
-        }
-    }
-
-    return 0;
-}
-
-void LDDrift::GUI::GameSettingWindowHandler(DefaultWindowsData* window) {
-    if (window->name != GAME_SETTING_WINDOW_NAME) {
+void LDDrift::GUI::Shutdown() noexcept
+{
+    if (!initialized)
         return;
-    }
-    static bool checkbox = false;
-    ImGui::Separator();
-    ImGui::TextUnformatted("actors");
-    if (ImGui::Button("Circle")) {
-        DefaultWindowsData* circleWindow = GetWindowPTR(CIRCLE_CONFIGURE_WINDOW_NAME);
-        NPV_assert(circleWindow)
-        circleWindow->Show = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Polygon")) {
-        DefaultWindowsData* polygonWindow = GetWindowPTR(POLYGON_CONFIGURE_WINDOW_NAME);
-        NPV_assert(polygonWindow)
-        polygonWindow->Show = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Line")) {
-        DefaultWindowsData* lineWindow = GetWindowPTR(LINE_CONFIGURE_WINDOW_NAME);
-        NPV_assert(lineWindow)
-        lineWindow->Show = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Texture")) {
-        DefaultWindowsData* textureWindow = GetWindowPTR(TEXTURE_MANAGER_WINDOW_NAME);
-        NPV_assert(textureWindow)
-        textureWindow->Show = true;
-    }
-    ImGui::SameLine();
-    const std::string buttonName = "scene ( current: " + CORE_PTR->sceneManager.GetCurrentSceneName() + ')';
-    if (ImGui::Button(buttonName.c_str())) {
-        GetWindowPTR(SCENE_MANAGEMENT_WINDOW_NAME)->Show = true;
-    }
-    ImGui::Separator();
-    ImGui::TextUnformatted("Camera");
 
-    ImGui::Text("Camera Speed: %s", std::to_string(CORE_PTR->camera.GetSpeed()).c_str());
-    ImGui::SameLine();
-    if (ImGui::Button("-##Sub Speed")) {
-        CORE_PTR->camera.SubSpeedCamera(50);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("+##Add Speed")) {
-        CORE_PTR->camera.AddSpeedCamera(50);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Reset##Reset Speed Camera Value")) {
-        CORE_PTR->camera.SetSpeedCamera(50);
-    }
-    ImGui::Text("Camera Zoom: %s", std::to_string(CORE_PTR->camera.GetZoom()).c_str());
-    ImGui::SameLine();
-    if (ImGui::Button("-##Sub Zoom")) {
-        CORE_PTR->camera.SubZoomCamera(1.0f);
-        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
-        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("+##Add Zoom")) {
-        CORE_PTR->camera.AddZoomCamera(1.0f);
-        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
-        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Reset##Reset Zoom Camera Value")) {
-        CORE_PTR->camera.SetZoomCamera(1);
-        const auto viewProjection = CORE_PTR->mainRenderer.UpdateViewMatrix();
-        CORE_PTR->shape_render.SetViewMatrix(viewProjection);
-    }
-    ImGui::Separator();
-    ImGui::Checkbox("See Objects## se objects window", &checkbox);
-    /*if (checkbox && (CORE_PTR->sceneManager.GetCurrentScene()->circleShapes.size() != 0 || CORE_PTR->sceneManager.
-        GetCurrentScene()->polygonShapes.size() != 0 || CORE_PTR->sceneManager.GetCurrentScene()->lines.size() != 0)) {
-        GetWindowPTR(SEE_OBJECTS_WINDOW_NAME)->Show = true;
-    } else {
-        GetWindowPTR(SEE_OBJECTS_WINDOW_NAME)->Show = false;
-    }*/
-    if (ImGui::Button("Close")) {
-        window->Show = false;
-    }
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+    initialized = false;
 }
 
-void LDDrift::GUI::OpenWindow(const std::string& name) {
-    for (auto& window : defaultWindows) {
-        if (window.name == name) {
-            window.Show = true;
-        }
-    }
-}
-
-void LDDrift::GUI::SeeObjectsWindowHandler(const DefaultWindowsData* window) const {
-    /*if (window->name != SEE_OBJECTS_WINDOW_NAME) {
-        return;
-    }
-    const auto init = [](std::pmr::vector<bool>& arr, const std::size_t sz) -> void
-    {
-        for (std::size_t i = 0; i < sz; ++i) {
-            arr.push_back(false);
-        }
-    };
-    const auto ConvertLineJoiningAlgorithmToString = [](const LDDrift::JoinLineType& jlt) -> const char*
-    {
-        if (jlt == LDDrift::JoinLineType::Miter) {
-            return "Miter";
-        } else if (jlt == LDDrift::JoinLineType::Round) {
-            return "Round";
-        } else if (jlt == LDDrift::JoinLineType::Bevel) {
-            return "Bevel";
-        } else {
-            return NULL_STRING;
-        }
-    };*/
-    // start - circle
-    /*const std::pmr::vector<std::string> circles_name = CORE_PTR->sceneManager.GetCurrentScene()->GetCircleNames();
-    const std::pmr::vector<LDDrift::Actors::Circle*> circles = CORE_PTR->sceneManager.GetCurrentScene()->GetCircles_ptr();
-    static std::pmr::vector<bool> checkBoxState_circle;
-    // end - circle
-    //-------------//
-    // start - line
-    const std::pmr::vector<std::string> polygons_name = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygonNames();
-    const std::pmr::vector<LDDrift::Actors::Line*> lines = CORE_PTR->sceneManager.GetCurrentScene()->GetLines_ptr();
-    static std::pmr::vector<bool> checkBoxState_line;
-    // end - line
-    //-------------//
-    // start - polygon
-    const std::pmr::vector<std::string> lines_name = CORE_PTR->sceneManager.GetCurrentScene()->GetLineNames();
-    const std::pmr::vector<LDDrift::Actors::Polygon*> polygons = CORE_PTR->sceneManager.GetCurrentScene()->GetPolygons_ptr();
-    static std::pmr::vector<bool> checkBoxState_polygon;*/
-    // end - polygon
-
-    // circle objects
-    /*const std::size_t circleCount = circles.size();
-    init(checkBoxState_circle, circleCount);
-    for (std::size_t circleNumber = 0; circleNumber < circleCount; ++circleNumber) {
-        ImGui::PushID(static_cast<int>(circleNumber));
-        const LDDrift::Actors::Circle* c_ptr = circles[circleNumber];
-        bool state = checkBoxState_circle[circleNumber];
-        ImGui::Checkbox("##show_c", &state);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(circles_name[circleNumber].c_str());
-        checkBoxState_circle[circleNumber] = state;
-        if (state) {
-            ImGui::Text("Point Count: %zu", c_ptr->GetPointCount());
-            ImGui::SameLine();
-            ImGui::Text("radius: %.0f", c_ptr->GetRadius());
-            ImGui::SameLine();
-            if (c_ptr->IsHaveThickness()) {
-                ImGui::Text("thick: %.0f", c_ptr->GetThickness());
-                ImGui::SameLine();
-            }
-            ImGui::Text("position: {x: %.1f, y: %.1f}", c_ptr->GetCirclePosition().X, c_ptr->GetCirclePosition().Y);
-            const LDDrift::VecCol col = c_ptr->GetPointColor(0);
-            ImGui::Text("red: %.3f - green: %.3f - blue: %.3f - alpha: %.3f", col.R, col.G, col.B, col.A);
-            ImGui::Separator();
-        }
-        ImGui::PopID();
-    }*/
-    // line objects
-    /*const std::size_t lineCount = lines.size();
-    init(checkBoxState_line, lineCount);
-    for (std::size_t lineNumber = 0; lineNumber < lineCount; ++lineNumber) {
-        ImGui::PushID(static_cast<int>(lineNumber));
-        bool state = checkBoxState_line[lineNumber];
-        ImGui::Checkbox("##show_l", &state);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(lines_name[lineNumber].c_str());
-        checkBoxState_line[lineNumber] = state;
-        if (state) {
-            const LDDrift::Actors::Line* l_ptr = lines[lineNumber];
-            ImGui::Text("start pos: {x: %.1f, y: %.1f}", l_ptr->GetFirstPoint().X, l_ptr->GetFirstPoint().Y);
-            ImGui::SameLine();
-            ImGui::Text("end pod: {x: %.1f, y: %.1f}", l_ptr->GetSecondPoint().X, l_ptr->GetSecondPoint().Y);
-            ImGui::SameLine();
-            const LDDrift::VecCol col = l_ptr->GetColor();
-            ImGui::Text("red: %.3f - green: %.3f - blue: %.3f - alpha: %.3f", col.R, col.G, col.B, col.A);
-            ImGui::SameLine();
-            ImGui::Text("thick: %.0f", l_ptr->GetThickness());
-        }
-        ImGui::PopID();
-    }
-
-    // polygon objects
-    const std::size_t polygonCount = polygons.size();
-    init(checkBoxState_polygon, polygonCount);
-    for (std::size_t polygonNumber = 0; polygonNumber < polygonCount; ++polygonNumber) {
-        ImGui::PushID(static_cast<int>(polygonNumber));
-        bool state = checkBoxState_polygon[polygonNumber];
-        ImGui::Checkbox("##show_p", &state);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(polygons_name[polygonNumber].c_str());
-        checkBoxState_polygon[polygonNumber] = state;
-        if (state) {
-            const LDDrift::Actors::Polygon* p_ptr = polygons[polygonNumber];
-            ImGui::Text("point count: %zu", p_ptr->GetPointCount());
-            ImGui::SameLine();
-            ImGui::Text("speed: %.0f", p_ptr->GetSpeed());
-            ImGui::SameLine();
-            if (p_ptr->IsHaveThickness()) {
-                ImGui::Text("thickness: %.0f", p_ptr->GetThickness());
-                ImGui::SameLine();
-                ImGui::Text("join line alg: %s",
-                            ConvertLineJoiningAlgorithmToString(p_ptr->GetJoinLineAlgorithm().value()));
-                const LDDrift::VecCol col = p_ptr->GetPointColor(0);
-                ImGui::Text("red: %.3f - green: %.3f - blue: %.3f - alpha: %.3f", col.R, col.G, col.B, col.A);
-            } else {
-                for (std::size_t pointNumber = 0; pointNumber < p_ptr->GetPointCount(); ++pointNumber) {
-                    const LDDrift::VecCol col = p_ptr->GetPointColor(pointNumber);
-                    ImGui::Text("point %zu: red: %.3f - green: %.3f - blue: %.3f - alpha: %.3f", pointNumber, col.R,
-                                col.G, col.B, col.A);
-                }
-            }
-            for (std::size_t pointNumber = 0; pointNumber < p_ptr->GetPointCount(); ++pointNumber) {
-                ImGui::Text("point %zu: {x: %0.0f, y: %0.0f}", pointNumber, p_ptr->GetGlobalPoint(pointNumber).X,
-                            p_ptr->GetGlobalPoint(pointNumber).Y);
-                if (pointNumber % 3 != 0) ImGui::SameLine();
-            }
-        }
-        ImGui::PopID();
-    }*/
-}
-
-void LDDrift::GUI::SeeKeyTargetsOfKeyboardWindowHandler(DefaultWindowsData* window) const {
-    if (window->name != SEE_KEY_TARGETS_WINDOW_NAME) {
-        return;
-    }
-    if (options.empty()) {
-        ImGui::TextUnformatted("nothing to show");
-        ImGui::Separator();
-        if (ImGui::Button("Close")) {
-            window->Show = false;
-        }
-        return;
-    }
-    std::size_t counter = 0;
-    for (const std::string& option : options) {
-        if (counter % 5 != 0 || counter == 0) {
-            ImGui::SameLine();
-        }
-        if (counter != (options.size() - 1))
-            ImGui::TextUnformatted((option + " - ").c_str());
-        else
-            ImGui::TextUnformatted(option.c_str());
-        ++counter;
-    }
-    ImGui::Separator();
-    if (ImGui::Button("Close")) {
-        window->Show = false;
-    }
-}
-
-LDDrift::GUI::~GUI() {
-    if (reloadCmakeFileThread.joinable()) {
-        reloadCmakeFileThread.join();
-    }
-}
-
-void LDDrift::GUI::TextureManagerWindowHandler(DefaultWindowsData* window) const {
-    /*if (window->name != TEXTURE_MANAGER_WINDOW_NAME) {
-        return;
-    }
-    ImGui::InputTextWithHint("##texture name", "enter texture name: ", window->Buffer,
-                             sizeof(window->Buffer));
-    ImGui::Separator();
-    static char texture_path[1024] = "\0";
-    ImGui::InputTextWithHint("##texture path", "enter texture path: ", texture_path, sizeof(texture_path));
-    ImGui::Separator();
-
-    constexpr int point_count = 4;
-    static std::pmr::vector<float> vert; // vertices
-    InitializeVector(vert, point_count);
-    ImGui::Separator();
-    ImGui::TextUnformatted("position on display");
-    ImGui::Separator();
-    for (std::size_t inputPositionNumber = 0; inputPositionNumber < point_count; ++inputPositionNumber) {
-        ImGui::PushID(static_cast<int>(inputPositionNumber));
-        ImGui::TextUnformatted("X: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##set value (x)", &vert[inputPositionNumber * 4 + 0], 1, 1);
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Y: ");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(120);
-        ImGui::InputFloat("##set value (y)", &vert[inputPositionNumber * 4 + 1], 1, 1);
-        ImGui::PopID();
-    }
-    ImGui::Separator();
-    if (ImGui::Button("Create")) {
-        //CORE_PTR->sceneManager.GetCurrentScene()->CreateTexture(
-            //std::string(window->Buffer)*/ /* texture name save in this buffer
-            //std::filesystem::path(texture_path), vert);
-        //window->Show = false;
-    }
-    if (ImGui::Button("Close")) {
-        window->Show = false;
-    }*/
-}
-
-
-void LDDrift::GUI::SceneManagementWindowHandler(DefaultWindowsData* window) const {
-    /*if (window->name != SCENE_MANAGEMENT_WINDOW_NAME) {
-        return;
-    }
-
-    // create new scene button
-    // delete scene button
-    // change scene button
-
-
-    static int windowState = 0;
-
-    ImGui::RadioButton("create new scene## create new scene radio button", &windowState, 0);
-    ImGui::RadioButton("Delete Scene## delete scene with name", &windowState, 1);
-    ImGui::RadioButton("Change Current Scene To## change scene window", &windowState, 2);
-
-    if (windowState == 0) {
-        ImGui::InputTextWithHint("##scene name", "enter name of scene: ", window->Buffer, sizeof(window->Buffer));
-        if (ImGui::Button("create")) {
-            CORE_PTR->sceneManager.CreateNewScene(window->Buffer);
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            window->Show = false;
-        }
-        if (ImGui::Button("close")) {
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            window->Show = false;
-        }
-    } else if (windowState == 1) {
-        ImGui::InputTextWithHint("##scene name", "enter scene name: ", window->Buffer, sizeof(window->Buffer));
-        if (ImGui::Button("delete")) {
-            if (CORE_PTR->sceneManager.FindScene(window->Buffer)) {
-                CORE_PTR->sceneManager.DeleteScene(window->Buffer);
-                std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-                window->Show = false;
-            } else {
-                LDDrift::Logger::WarningLog("Engine", "Scene",
-                                            Log(std::string("can not find scene with this name -> ") + window->Buffer,
-                                                LogType::FindActorFailed));
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("close")) {
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-            window->Show = false;
-        }
-    } else if (windowState == 2) {
-        ImGui::InputTextWithHint("##the name of the scene", "enter the name of the scene: ", window->Buffer,
-                                 sizeof(window->Buffer));
-        if (ImGui::Button("change")) {
-            CORE_PTR->sceneManager.ChangeScene(window->Buffer);
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("close")) {
-            window->Show = false;
-            std::memset(window->Buffer, '\0', sizeof(window->Buffer));
-        }
-    }*/
+LDDrift::GUI::~GUI()
+{
+    Shutdown();
 }

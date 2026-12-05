@@ -142,9 +142,6 @@ void LDDrift::Window::SetSize(const int width, const int height) {
     glfwSetWindowSize(screen, width, height);
     settings.width = width;
     settings.height = height;
-    core->gui.mainWindow.Resize();
-    core->gui.consoleWindow.Resize();
-    core->gui.projectWatchTowerWindow.Resize();
     settings.viewPortWidth = width - 350;
     settings.viewPortHeight = height - 180;
     glViewport(350, 180, settings.viewPortWidth, settings.viewPortHeight);
@@ -167,9 +164,6 @@ void LDDrift::Window::ClearBuffer() const {
     glClearColor(settings.FillColorScreen.R, settings.FillColorScreen.G, settings.FillColorScreen.B,
                  settings.FillColorScreen.A);
     glClear(GL_COLOR_BUFFER_BIT);
-    core->gui.mainWindow.Resize();
-    core->gui.consoleWindow.Resize();
-    core->gui.projectWatchTowerWindow.Resize();
     glViewport(350, 180, settings.viewPortWidth, settings.viewPortHeight);
 }
 
@@ -201,9 +195,6 @@ void LDDrift::Window::FrameBufferSizeCallback(GLFWwindow* window, const int widt
     LDDrift::Window* currentWindow = static_cast<LDDrift::Window*>(glfwGetWindowUserPointer(window));
     currentWindow->settings.width = width;
     currentWindow->settings.height = height;
-    currentWindow->core->gui.mainWindow.Resize();
-    currentWindow->core->gui.consoleWindow.Resize();
-    currentWindow->core->gui.projectWatchTowerWindow.Resize();
     currentWindow->settings.viewPortWidth = (width - 350);
     currentWindow->settings.viewPortHeight = (height - 180);
     LDDrift::Transformer::widthScreen = currentWindow->settings.viewPortWidth;

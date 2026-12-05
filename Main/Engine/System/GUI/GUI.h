@@ -11,162 +11,63 @@
 
 #ifndef LUCID_DRIFT_GUI_H
 #define LUCID_DRIFT_GUI_H
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
-#include "imgui_stdlib.h"
-#include <Assertions.h>
+
+#include <memory>
 #include <string>
-#include <vector>
-#include <optional>
-#include <VecPos2D.h>
-#include <imgui_internal.h>
-#include <cstdio>
-#include <iterator>
-#include <GraphicalUserInterfaceWindowHandler.h>
-#include <thread>
-#include "TextEditor.h"
-#include <VecCol.h>
-#define NULL_STRING "NULL_VALUE"
-#define PROJECT_WATCH_TOWER_WINDOW_NAME "Project Watch Tower"
-#define PROJECT_MANAGER_WINDOW_NAME "Project Manager"
-#define CONSOLE_WINDOW_NAME "Console"
-#define MAIN_WINDOW_NAME "Main Window"
-#define CIRCLE_CONFIGURE_WINDOW_NAME "Circle Configure Window"
-#define POLYGON_CONFIGURE_WINDOW_NAME "Polygon Configure Window"
-#define LINE_CONFIGURE_WINDOW_NAME "Line Configure Window"
-#define SET_KEY_TARGET_WINDOW_NAME "Set Key Target"
-#define EXIT_WARNING_WINDOW_NAME "Exit Warning Window"
-#define CREATE_NEW_CIRCLE_ACTOR_WINDOW_NAME "Create New Circle Actor"
-#define GAME_SETTING_WINDOW_NAME "Game Setting"
-#define SEE_OBJECTS_WINDOW_NAME "See Objects"
-#define SEE_KEY_TARGETS_WINDOW_NAME "See Key Targets"
-#define TEXTURE_MANAGER_WINDOW_NAME "Texture Manager"
-#define InitializeVector LDDrift::init_std_vector
-#define SCENE_MANAGEMENT_WINDOW_NAME "scene manager"
+#include <filesystem>
+
+struct GLFWwindow;
 
 namespace LDDrift
 {
     class Core;
+    class Compile;
+    class ProjectWatchTower;
 
-    inline void init_std_vector(std::pmr::vector<float>& vector, const std::size_t size) {
-        if (size * 4 == vector.size()) return;
-        vector.clear();
-        vector.assign(size * 4, 0);
-        vector[2] = 0;
-        vector[3] = 0;
-        vector[6] = 1;
-        vector[7] = 0;
-        vector[10] = 1;
-        vector[11] = 1;
-        vector[14] = 0;
-        vector[15] = 1;
-    }
-}
-
-namespace LDDrift
-{
     /**
-     * @class GUI
-     * @brief A class for creating and managing graphical user interfaces using ImGui.
+     * Owns the editor interface and its presentation state.
      *
-     * This class provides methods to create windows and an editor, set text in windows,
-     * and manage the rendering of the GUI.
-     *
-     * @note This class uses ImGui for rendering the GUI. Ensure that ImGui is properly
-     * initialized before creating an instance of this class.
+     * The GUI talks to the engine through Core, Scene, SceneManager and the
+     * public component APIs. It does not own entities, components, GPU buffers
+     * or the central viewport.
      */
     class GUI final
     {
-    private: // window title bar
-        struct WindowTitleBar_STRUCT
-        {
-            std::string title;
-        };
-
     private:
-        std::pmr::vector<std::string> options; // options for save key targets
-    public:
-        std::thread reloadCmakeFileThread;
+        struct State;
 
-    private: // editor window handing functions
-        bool DrawCodeSuggestionPopup(bool& shouldOpen, const std::pmr::vector<std::string>& suggestions,
-                                     std::string& selectedSuggestion, ImVec2 position = ImVec2(-1.0f, -1.0f)
-        );
+        std::unique_ptr<State> state;
+        Core* core = nullptr;
+        Compile* compile = nullptr;
+        ProjectWatchTower* projectWatchTower = nullptr;
+        bool initialized = false;
 
-        struct PopupCompletionState
-        {
-            bool ShowPopup = false;
-            bool WasOpen = false;
-
-            bool IsOpenInBeforeFrame = false;
-
-            int SelectedIndex = 0;
-
-            ImVec2 Position = ImVec2(0.0f, 0.0f);
-
-            std::string selectedSuggestion;
-        };
-
-        PopupCompletionState popupCompletionState;
-
-        static void TransformString(std::string& text);
-        static bool ValidChar(char c);
-        void PopupCompletionLogic();
+        void DrawEditor();
 
     public:
-        static std::pmr::vector<std::string> ExtractTextFromString(const std::string& text);
-
-    public:
-        struct EditorWindowsData
-        {
-            char buffer[256];
-            std::string name = NULL_STRING;
-            TextEditor editorWindow;
-            bool Show = false;
-        };
-
-    public:
-        LDDrift::Console_GraphicalWindow consoleWindow;
-        LDDrift::ProjectWatchTower_GraphicalWindow projectWatchTowerWindow;
-        LDDrift::Main_GraphicalWindow mainWindow;
-        EditorWindowsData ImGuiEditorWindow;
-        std::pmr::vector<DefaultWindowsData> defaultWindows;
+        // Kept public because the engine's play loop reads this state.
         bool runGame = false;
 
-    public:
-        explicit GUI();
-        void UpdateWindow(const std::string& windowName);
+        GUI();
+        GUI(const GUI&) = delete;
+        GUI& operator=(const GUI&) = delete;
+        GUI(GUI&&) = delete;
+        GUI& operator=(GUI&&) = delete;
+
+        void SetCorePTR(Core* corePTR) noexcept;
+        void SetCompilePTR(Compile* compilePTR) noexcept;
+        void SetProjectWatchTower_PTR(ProjectWatchTower* projectWatchTowerPTR) noexcept;
+
         void Initialize(GLFWwindow* glfwWindow);
-        void CreateNewWindow(const std::string& name, bool canMoveWindow, bool canResizeWindow,
-                             const std::string& textPrintInWindow,
-                             const VecPos2D& position, const VecPos2D& size,
-                             bool SHOW);
-        void CreateNewEditor(const std::string& name, bool canShowWindow);
-        [[nodiscard]] std::string GetCodeBuffer() const;
-        void SetTextForWindow(const std::string& windowName, const std::string& text,
-                              bool deletePreviousMessages = false);
-        void RenameEditorWindow(const std::string& newWindowName);
-        void OpenWindow(const std::string& name);
-        void SetShowEditorWindow(bool show);
-        [[nodiscard]] DefaultWindowsData GetWindow(const std::string& nameWindow) const;
-        DefaultWindowsData* GetWindowPTR(const std::string& nameWindow);
         static void BeginRenderGUI();
         void EndRenderGUI();
-        static int CodeEditorCallback(ImGuiInputTextCallbackData* data);
-        ~GUI();
+        void Shutdown() noexcept;
 
-    private:
-        void SceneManagementWindowHandler(DefaultWindowsData* window) const;
-        void TextureManagerWindowHandler(DefaultWindowsData* window) const;
-        void SeeKeyTargetsOfKeyboardWindowHandler(DefaultWindowsData* window) const;
-        void SeeObjectsWindowHandler(const DefaultWindowsData* window) const;
-        void GameSettingWindowHandler(DefaultWindowsData* window);
-        void CircleConfigureWindowHandler(DefaultWindowsData* window);
-        void PolygonConfigureWindowHandler(DefaultWindowsData* window) const;
-        void LineConfigureWindowHandler(DefaultWindowsData* window) const;
-        void SetKeyTargetWindowHandler(DefaultWindowsData* window);
-        static bool SearchableCombo(char* buffer, const std::pmr::vector<std::string>& options);
+        // Open a source file in the document workspace. Existing tabs are reused.
+        bool OpenDocument(const std::filesystem::path& path);
+
+        ~GUI();
     };
 }
-#endif
+
+#endif // LUCID_DRIFT_GUI_H

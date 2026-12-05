@@ -91,7 +91,7 @@ void LDDrift::CMP_Geometry::RemoveAllPoints() {
 }
 
 void LDDrift::CMP_Geometry::EnableThickness(const float& InputThickness) {
-    GLB_assert(InputThickness >= std::numeric_limits<float>::epsilon())
+    GLB_assert(InputThickness > 0)
     geom.Thickness = InputThickness;
 }
 

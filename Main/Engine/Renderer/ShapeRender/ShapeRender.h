@@ -11,14 +11,18 @@
 
 #ifndef LUCID_DRIFT_SHAPE_RENDERER_H
 #define LUCID_DRIFT_SHAPE_RENDERER_H
+
 #include "glad/glad.h"
+#include <cstddef>
+#include <cstdint>
+#include <memory_resource>
 #include <vector>
 #include <GeomData.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <System/Triangulation/Triangulation.h>
-
 #include "Components/RenderComponent/CMP_Render.h"
+
 #define LUCID_DRIFT_SHAPE_RENDER_AS_FILLED 1
 #define LUCID_DRIFT_SHAPE_RENDER_AS_OUTLINE 2
 
@@ -45,10 +49,10 @@ namespace LDDrift
             GLsizei count;
         };
 
-    private: // opengl data
+    private: // OpenGL data
         std::pmr::vector<ReadShapeVertices> howToReadShapeData;
-        GLsizeiptr BufferCapacity;
-        GLsizeiptr BufferSize;
+        GLsizeiptr BufferCapacity = 0;
+        GLsizeiptr BufferSize = 0;
         const char* VertexShaderSource{nullptr};
         const char* FragmentShaderSource{nullptr};
         GLuint VertexShader{}, FragmentShader{};
@@ -56,11 +60,13 @@ namespace LDDrift
         GLuint program{};
 
     private:
-        int WidthScreen, HeightScreen;
-        GLint indexOfFirstVertexInVertexArray;
+        int WidthScreen{}, HeightScreen{};
+        GLint indexOfFirstVertexInVertexArray = 0;
 
     private: // functions
-        bool FindActorWithId(const std::uint64_t& ID) const ;
+        [[nodiscard]] bool FindActorWithId(const std::uint64_t& ID) const;
+        [[nodiscard]] bool HasInsufficientCapacity(GLsizeiptr requiredSize) const;
+        void ConfigureVertexAttributes();
         void SetFragmentShaderSource();
         void SetVertexShaderSource();
         static GLuint Compile(GLenum type, const char* source);

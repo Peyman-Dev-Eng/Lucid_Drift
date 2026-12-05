@@ -12,7 +12,10 @@
 #define LUCID_DRIFT_SCENE_MANAGER_H
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
 #include <string>
+#include <stdexcept>
+#include <cstddef>
 #include <vector>
+#include <memory_resource>
 #include <System/Scene/Scene.h>
 
 namespace LDDrift
@@ -20,14 +23,14 @@ namespace LDDrift
     class ShouldBeResetRenderGPUData final : public std::runtime_error
     {
     public:
-        explicit ShouldBeResetRenderGPUData(const std::string& msg) : std::runtime_error(msg) {};
+        explicit ShouldBeResetRenderGPUData(const std::string& msg) : std::runtime_error(msg) {}
         ~ShouldBeResetRenderGPUData() override = default;
     };
 
     class ShouldBeUpdateRenderGPUData final : public std::runtime_error
     {
     public:
-        explicit ShouldBeUpdateRenderGPUData(const std::string& msg) : std::runtime_error(msg) {};
+        explicit ShouldBeUpdateRenderGPUData(const std::string& msg) : std::runtime_error(msg) {}
         ~ShouldBeUpdateRenderGPUData() override = default;
     };
 
@@ -36,16 +39,16 @@ namespace LDDrift
 
     class SceneManager final
     {
-    private: // private functions
+    private:
         void CreateDefaultScene();
         std::size_t updateIndexOfScene();
         [[nodiscard]] int GetSceneIndex(const std::string& name) const;
 
-    private: // private variables for management
+    private:
         LDDrift::Scene defaultScene;
         LDDrift::Scene* currentScene{};
         std::string currentSceneName{};
-        std::size_t indexOfScene;
+        std::size_t indexOfScene{};
 
     public:
         struct SCENE_DATA
@@ -63,6 +66,7 @@ namespace LDDrift
         void Initialize();
         [[nodiscard]] LDDrift::Scene* GetCurrentScene() const;
         [[nodiscard]] bool FindScene(const std::string& name) const;
+        [[nodiscard]] std::pmr::vector<std::string> GetSceneNames() const;
         void CreateNewScene(const std::string& name);
         void DeleteScene(const std::string& name);
         void ChangeScene(const std::string& name);

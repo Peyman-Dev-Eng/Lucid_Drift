@@ -81,9 +81,9 @@ void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_Ren
     std::size_t StartFromIndex = 0;
 
     for (const CMP_Render* RenderComponent: RenderComponents) {
-        std::pmr::vector<float> RenderData = RenderComponent->GetRenderData();
-        const std::size_t vertexCount = RenderData.size() / 7;
-        vertices.insert(vertices.end(), RenderData.begin(), RenderData.end());
+        auto [Id, VERTICES] = RenderComponent->GetRenderData();
+        const std::size_t vertexCount = VERTICES.size() / 7;
+        vertices.insert(vertices.end(), VERTICES.begin(), VERTICES.end());
         readDataFromGpu.push_back({StartFromIndex, vertexCount});
         StartFromIndex += vertexCount;
     }

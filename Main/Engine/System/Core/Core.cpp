@@ -57,7 +57,6 @@ void LDDrift::Core::InitCore() {
     //Write_Read_UserProjectSetting.ReadSettingsOfUserProject();
     textureRender.SetCorePTR(this);
     textureRender.Initialize();
-    mainRenderer.SetCorePTR(this);
     // api initialization
     LDDrift::EngineAPI::SetProjectWatchTowerPTR(&projectWatchTower);
 }
@@ -128,11 +127,6 @@ void LDDrift::Core::RunEngineFrame() {
     window.ClearBuffer();
     shape_render.render();
     textureRender.Render();
-    gui.consoleWindow.SetText(consoleBuffer.str());
-    gui.UpdateWindow("Project Watch Tower");
-    for (const auto& path : projectWatchTower.GetPaths()) {
-        gui.SetTextForWindow("Project Watch Tower", path.string(), false);
-    }
     gui.EndRenderGUI();
     window.Update();
     LDDrift::input::Keyboard::Update();
@@ -154,8 +148,6 @@ void LDDrift::Core::RunGameFrame() {
         EngineAPI::tick(LDDrift::func::GetDeltaTime());
         shape_render.render();
         textureRender.Render();
-        gui.consoleWindow.SetText(consoleBuffer.str());
-        gui.UpdateWindow("Project Watch Tower");
         gui.EndRenderGUI();
         window.Update();
         input::Keyboard::Update();
