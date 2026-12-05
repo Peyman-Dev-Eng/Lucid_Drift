@@ -319,6 +319,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
     ImGui_ImplOpenGL3_Init();
     this->CreateNewWindow(CIRCLE_CONFIGURE_WINDOW_NAME, true, true,
