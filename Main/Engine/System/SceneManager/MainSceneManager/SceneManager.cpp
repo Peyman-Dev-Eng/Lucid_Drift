@@ -202,11 +202,11 @@ bool LDDrift::SceneManager::HasPlayingAnimation() {
     return CORE_PTR->sceneAnimation.animation.nowPlaying;
 }
 
-void LDDrift::SceneManager::SendCurrentSceneDataToRendererSystem() {
+void LDDrift::SceneManager::SendCurrentSceneDataToRendererSystem() const {
     const std::pmr::vector<std::string> ActorNames = currentScene->GetActorNames();
     for (const auto& ActorName : ActorNames) {
         const auto ActorInfo = currentScene->GetActor(ActorName); // actor info has components of actor
-        if (ActorInfo.renderConfig.has_value()) {
+        if (ActorInfo.renderConfig.has_value() && ActorInfo.renderConfig.value()->GetActive()) {
             CORE_PTR->shape_render.AddActor(ActorInfo.renderConfig.value());
         }
     }

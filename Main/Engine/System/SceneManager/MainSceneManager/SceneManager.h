@@ -68,7 +68,7 @@ namespace LDDrift
         void ChangeScene(const std::string& name);
         bool ChangeScene(const LDDrift::ChangeSceneMode& mode);
         [[nodiscard]] static bool HasPlayingAnimation();
-        void SendCurrentSceneDataToRendererSystem();
+        void SendCurrentSceneDataToRendererSystem() const;
         LDDrift::Scene* GetDefaultScene();
         [[nodiscard]] std::string GetCurrentSceneName() const;
     };
