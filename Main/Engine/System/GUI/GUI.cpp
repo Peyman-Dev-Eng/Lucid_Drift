@@ -355,10 +355,10 @@ namespace
             return;
         }
 
-        const std::string sourceCode(
-            std::istreambuf_iterator<char>(inputFile),
-            std::istreambuf_iterator<char>()
-        );
+        const std::string sourceCode{
+            std::istreambuf_iterator<char>{inputFile},
+            std::istreambuf_iterator<char>{}
+        };
 
         gui.ImGuiEditorWindow.editorWindow.SetText(sourceCode);
         gui.ImGuiEditorWindow.name = path.string();
