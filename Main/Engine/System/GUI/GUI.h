@@ -64,7 +64,7 @@ namespace LDDrift
         void Shutdown() noexcept;
 
         // Open a source file in the document workspace. Existing tabs are reused.
-        bool OpenDocument(const std::filesystem::path& path);
+        bool OpenDocument(const std::filesystem::path& path) const;
 
         ~GUI();
     };

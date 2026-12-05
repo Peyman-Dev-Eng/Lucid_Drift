@@ -101,12 +101,12 @@ namespace
         node.name = path.filename().string();
 
         std::error_code statusError;
-        const std::filesystem::file_status status = std::filesystem::symlink_status(path, statusError);
+        const std::filesystem::file_status status = symlink_status(path, statusError);
         if (statusError)
             return node;
 
         // Do not follow directory symlinks: a project may contain a symlink back to its root.
-        node.directory = std::filesystem::is_directory(status) && !std::filesystem::is_symlink(status);
+        node.directory = is_directory(status) && !is_symlink(status);
         if (!node.directory)
             return node;
 
@@ -126,7 +126,7 @@ namespace
 
             if (!childStatusError) {
                 const bool childDirectory =
-                    std::filesystem::is_directory(childStatus) && !std::filesystem::is_symlink(childStatus);
+                    is_directory(childStatus) && !is_symlink(childStatus);
                 if (!childDirectory || !IsIgnoredProjectDirectory(childPath))
                     node.children.push_back(BuildProjectNode(childPath));
             }
@@ -257,7 +257,7 @@ namespace
 
         const std::filesystem::path root = project->GetProjectPath();
         std::error_code error;
-        if (!std::filesystem::is_directory(root, error) || error)
+        if (!is_directory(root, error) || error)
             return;
 
         state.projectRoot = BuildProjectNode(root);
@@ -330,8 +330,8 @@ namespace
                     } else {
                         const std::filesystem::path destination = project->GetProjectPath() / normalized;
                         std::error_code error;
-                        std::filesystem::create_directories(destination.parent_path(), error);
-                        if (!error && !std::filesystem::exists(destination, error)) {
+                        create_directories(destination.parent_path(), error);
+                        if (!error && !exists(destination, error)) {
                             std::ofstream output(destination, std::ios::binary | std::ios::trunc);
                             if (output) {
                                 output.close();
@@ -531,7 +531,7 @@ namespace
         actorInfo.EntityName = entityName;
         actorInfo.transformConfig = LDDrift::Scene::TransformConfig{
             .rot = LDDrift::Angle{0.0f},
-            .scl = LDDrift::CMP_Transform::Scale{1.0f, 1.0f},
+            .scl = LDDrift::CMP_Transform::Scale{.x = 1.0f, .y = 1.0f},
             .trs = LDDrift::VecPos2D{0.0f, 0.0f}
         };
 
@@ -637,7 +637,7 @@ namespace
             return;
 
         if (ImGui::Begin(HierarchyWindowName.data(), &state.showHierarchy)) {
-            LDDrift::Scene* const scene = core.sceneManager.GetCurrentScene();
+            const LDDrift::Scene* const scene = core.sceneManager.GetCurrentScene();
             if (scene == nullptr) {
                 ImGui::TextDisabled("No active scene.");
             } else {
@@ -887,7 +887,7 @@ namespace
                 ImGui::TextWrapped("Select an entity in the Hierarchy panel to inspect its components.");
             } else {
                 const std::string entityName = state.selectedEntityName;
-                LDDrift::Scene::ActorInfo actor = scene->GetActor(entityName);
+                auto [transformConfig, geometryConfig, colliderConfig, renderConfig] = scene->GetActor(entityName);
                 ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s", entityName.c_str());
                 ImGui::SameLine();
                 ImGui::TextDisabled("ENTITY");
@@ -899,15 +899,15 @@ namespace
 
                 bool componentChanged = false;
 
-                if (actor.transformConfig.has_value() && actor.transformConfig.value() != nullptr &&
+                if (transformConfig.has_value() && transformConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
-                    LDDrift::CMP_Transform* const transform = actor.transformConfig.value();
+                    LDDrift::CMP_Transform* const transform = transformConfig.value();
                     float translation[2] = {
                         transform->GetTranslation().X,
                         transform->GetTranslation().Y
                     };
                     float rotation = transform->GetRotation().angle;
-                    LDDrift::CMP_Transform::Scale scale = transform->GetScale();
+                    auto [x, y] = transform->GetScale();
 
                     ImGui::TextDisabled("Translation");
                     if (ImGui::DragFloat2("Position", translation, 0.25f, -100000.0f, 100000.0f, "%.2f")) {
@@ -920,16 +920,16 @@ namespace
                         componentChanged = true;
                     }
 
-                    float scaleValues[2] = {scale.x, scale.y};
+                    float scaleValues[2] = {x, y};
                     if (ImGui::DragFloat2("Scale", scaleValues, 0.01f, -1000.0f, 1000.0f, "%.3f")) {
-                        transform->SetScale({scaleValues[0], scaleValues[1]});
+                        transform->SetScale({.x = scaleValues[0], .y = scaleValues[1]});
                         componentChanged = true;
                     }
                 }
 
-                if (actor.geometryConfig.has_value() && actor.geometryConfig.value() != nullptr &&
+                if (geometryConfig.has_value() && geometryConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Geometry", ImGuiTreeNodeFlags_DefaultOpen)) {
-                    LDDrift::CMP_Geometry* const geometry = actor.geometryConfig.value();
+                    LDDrift::CMP_Geometry* const geometry = geometryConfig.value();
                     const LDDrift::VecCol currentColor = geometry->GetColors();
                     float color[4] = {currentColor.R, currentColor.G, currentColor.B, currentColor.A};
                     if (ImGui::ColorEdit4("Fill color", color, ImGuiColorEditFlags_AlphaBar)) {
@@ -937,7 +937,7 @@ namespace
                         componentChanged = true;
                     }
 
-                    std::pmr::vector<LDDrift::VecPos2D> points = geometry->GetPoints();
+                    const std::pmr::vector<LDDrift::VecPos2D> points = geometry->GetPoints();
                     ImGui::TextDisabled("Vertices: %zu", points.size());
                     if (ImGui::TreeNode("Vertex positions")) {
                         for (std::size_t index = 0; index < points.size(); ++index) {
@@ -991,17 +991,17 @@ namespace
                         geometry->IsConcaveGeometry() ? "Concave" : "Degenerate / unknown");
                 }
 
-                if (actor.colliderConfig.has_value() && actor.colliderConfig.value() != nullptr &&
+                if (colliderConfig.has_value() && colliderConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Collider")) {
-                    const LDDrift::CMP_Collider* const collider = actor.colliderConfig.value();
+                    const LDDrift::CMP_Collider* const collider = colliderConfig.value();
                     ImGui::Text("Bounding vertices: %zu", collider->GetBounds().size());
                     ImGui::Text("Normals: %zu", collider->GetNormals().size());
                     ImGui::TextDisabled("Collider editing is not exposed by the current component API.");
                 }
 
-                if (actor.renderConfig.has_value() && actor.renderConfig.value() != nullptr &&
+                if (renderConfig.has_value() && renderConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Render", ImGuiTreeNodeFlags_DefaultOpen)) {
-                    LDDrift::CMP_Render* const render = actor.renderConfig.value();
+                    LDDrift::CMP_Render* const render = renderConfig.value();
                     bool visible = render->GetActive();
                     if (ImGui::Checkbox("Visible", &visible)) {
                         const auto entityID = scene->FindActorID(entityName);
@@ -1254,7 +1254,7 @@ namespace
     }
 
     template <typename StateT>
-    void OpenBuildDiagnostic(StateT& state, LDDrift::GUI& gui, LDDrift::Compile::CompileError const& error)
+    void OpenBuildDiagnostic(StateT& state, LDDrift::GUI& gui, const LDDrift::Compile::CompileError& error)
     {
         std::filesystem::path path(error.file);
         if (path.is_relative() && state.projectRoot.path.empty() == false)
@@ -1264,7 +1264,7 @@ namespace
             for (std::size_t index = 0; index < state.documents.size(); ++index) {
                 std::error_code absoluteError;
                 const std::filesystem::path absolutePath =
-                    std::filesystem::absolute(path, absoluteError).lexically_normal();
+                    absolute(path, absoluteError).lexically_normal();
                 if (!absoluteError && state.documents[index]->path == absolutePath) {
                     state.activeDocument = index;
                     state.showEditor = true;
@@ -1877,14 +1877,13 @@ void LDDrift::GUI::BeginRenderGUI()
     ImGui::NewFrame();
 }
 
-bool LDDrift::GUI::OpenDocument(const std::filesystem::path& requestedPath)
-{
+bool LDDrift::GUI::OpenDocument(const std::filesystem::path& requestedPath) const {
     if (!state || requestedPath.empty())
         return false;
 
     std::error_code pathError;
-    const std::filesystem::path path = std::filesystem::absolute(requestedPath, pathError).lexically_normal();
-    if (pathError || !std::filesystem::is_regular_file(path, pathError) || pathError) {
+    const std::filesystem::path path = absolute(requestedPath, pathError).lexically_normal();
+    if (pathError || !is_regular_file(path, pathError) || pathError) {
         SetStatus(*state, "Unable to open the selected file.");
         return false;
     }
@@ -1899,7 +1898,7 @@ bool LDDrift::GUI::OpenDocument(const std::filesystem::path& requestedPath)
 
     constexpr std::uintmax_t MaximumEditableFileSize = 16u * 1024u * 1024u;
     pathError.clear();
-    const std::uintmax_t fileSize = std::filesystem::file_size(path, pathError);
+    const std::uintmax_t fileSize = file_size(path, pathError);
     if (pathError || fileSize > MaximumEditableFileSize) {
         SetStatus(*state, "The selected file is too large or its size could not be determined.");
         return false;
@@ -1988,7 +1987,7 @@ void LDDrift::GUI::DrawEditor()
     // The central node is deliberately left empty. The engine's viewport remains
     // owned by the renderer/window layer and may be integrated there independently.
     ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
-    if (ImGuiDockNode* const centralNode = ImGui::DockBuilderGetCentralNode(dockspaceID))
+    if (const ImGuiDockNode* const centralNode = ImGui::DockBuilderGetCentralNode(dockspaceID))
         editorState.centralDockNode = centralNode->ID;
     ImGui::EndChild();
     DrawStatusBar(editorState, *this, *core);
