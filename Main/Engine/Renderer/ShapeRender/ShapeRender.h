@@ -60,6 +60,7 @@ namespace LDDrift
         GLint indexOfFirstVertexInVertexArray;
 
     private: // functions
+        bool FindActorWithId(const std::uint64_t& ID) const ;
         void SetFragmentShaderSource();
         void SetVertexShaderSource();
         static GLuint Compile(GLenum type, const char* source);

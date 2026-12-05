@@ -115,6 +115,7 @@ void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) const
 
 void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
     const auto [Id, VERTICES] = RenderComponent->GetRenderData();
+    if (FindActorWithId(Id)) return;
     const std::size_t RenderData__Size = VERTICES.size();
     const GLsizeiptr SIZE_DATA_ON_VRAM_GPU = static_cast<GLsizeiptr>(RenderData__Size) * sizeof(float);
     const GLsizei VertexCount = static_cast<GLsizei>(RenderData__Size / 7);
@@ -216,6 +217,15 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& ActorID) {
         }
         ++RemoveIndex;
     }
+}
+
+bool LDDrift::ShapeRender::FindActorWithId(const std::uint64_t& ID) const {
+    for (const auto& data : howToReadShapeData) {
+        if (data.id == ID) {
+            return true;
+        }
+    }
+    return false;
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;
