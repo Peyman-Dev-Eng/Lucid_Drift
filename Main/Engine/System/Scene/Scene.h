@@ -17,12 +17,25 @@
 #include "Renderer/TextureRender/TextureRender.h"
 #include <functional>
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
+#include <System/ECS/EntityComponentSystem.h>
+#include <numeric>
 
-#define LUCID_DRIFT_ACTOR_GEOMETRY_TYPE_C 0b01000011
-#define LUCID_DRIFT_ACTOR_GEOMETRY_TYPE_P 0b01010000
-#define LUCID_DRIFT_ACTOR_GEOMETRY_TYPE_L 0b01001100
-#define LUCID_DRIFT_ACTOR_GEOMETRY_TYPE_T 0b01010100
-#define CheckFindStatus IsFound
+// T = transform  C = collider  G = geometry
+
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_T 0b0100U // only transform
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_C 0b0010U // only collider
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_G 0b0001U // only geometry
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TC 0b0110U // transform & collider
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TG 0b0101U // transform & geometry
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCG 0b0111U // transform & collider & geometry
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_CG 0b1000U // collider & geometry
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_R 0b1001U
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TR 0b1011U
+#define LUCID_DRIFt_ACTOR_COMPONENT_USE_CR 0b1111U
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_GR 0b1110U
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCR 01001U
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TGR 0b0011U
+#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCGR 0b1010U
 
 namespace
 {
@@ -31,167 +44,109 @@ namespace
     }
 }
 
+#define CheckFindStatus IsFound
+
 namespace LDDrift
 {
-    namespace Actors
-    {
-        class Shape;
-        class Polygon;
-        class Line;
-        class Circle;
-    }
-
     class Core;
 
-    class Scene final
+    struct ActorInfo
+    {
+        std::optional<CMP_Transform*> transformConfig = std::nullopt;
+        std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
+        std::optional<CMP_Collider*> colliderConfig = std::nullopt;
+        std::optional<CMP_Render*> renderConfig = std::nullopt;
+    };
+
+    class Scene
     {
     public:
-        using GetAnimationProgressFunction = std::function<double()>;
+        using AnimationProgressFunction = std::function<double()>;
 
-        struct CIRCLE_SHAPE_INFORMATION
+        struct TransformConfig
         {
-            std::string circleName;
-            LDDrift::Actors::Circle* circle;
-            bool render = true;
+            LDDrift::Angle rot; // rotation
+            LDDrift::CMP_Transform::Scale scl; // scale
+            LDDrift::VecPos2D trs; // translation
         };
 
-        struct POLYGON_SHAPE_INFORMATION
+        struct ColliderConfig
         {
-            std::string polygonName;
-            LDDrift::Actors::Polygon* polygon;
-            bool render = true;
+            std::pmr::vector<LDDrift::VecPos2D> points;
         };
 
-        struct LINE_ACTOR_INFORMATION
+        struct GeometryConfig
         {
-            std::string lineName;
-            LDDrift::Actors::Line* line;
-            bool render = true;
+            LDDrift::VecCol colors;
+            std::pmr::vector<LDDrift::VecPos2D> positions;
+            float thickness;
+            LDDrift::JoinLineType joinLineType = LDDrift::JoinLineType::Null;
         };
 
-        struct TEXTURE_INFORMATION
+        struct RenderConfig
         {
-            std::string textureName;
-            LDDrift::Actors::Texture* texture;
-            bool render = true;
+            LDDrift::VecCol colors;
+            std::pmr::vector<LDDrift::VecPos2D> positions;
+            float ColorMultiplierOnRenderColorActor_;
         };
 
-        struct QueueManagement
+        struct AddActorInfo // Data structure for storing data that needs to be sent to required functions
         {
-            char searchInVector;
-            unsigned long int index;
+            std::string EntityName;
+            std::optional<TransformConfig> transformConfig;
+            std::optional<GeometryConfig> geometryConfig;
+            std::optional<ColliderConfig> colliderConfig;
+            std::optional<RenderConfig> renderConfig;
+        };
+
+        struct ActorInfo
+        {
+            std::optional<CMP_Transform*> transformConfig = std::nullopt;
+            std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
+            std::optional<CMP_Collider*> colliderConfig = std::nullopt;
+            std::optional<CMP_Render*> renderConfig = std::nullopt;
+        };
+
+        struct ActorRecord
+        {
+            std::string name;
+            std::uint64_t ID;
         };
 
     private:
-        bool sendDataToGPU = false;
-        LDDrift::Core* core = nullptr;
-        LDDrift::ShapeRender* shape_render = nullptr;
-        LDDrift::TextureRender* texture_render = nullptr;
-        GetAnimationProgressFunction func = nullptr;
-
-    public:
         // defaults
         bool hasData = false;
-        std::pmr::vector<std::pair<LDDrift::Actors::Circle*, std::pmr::vector<LDDrift::VecCol>>> circle_colors;
-        std::pmr::vector<std::pair<LDDrift::Actors::Polygon*, std::pmr::vector<LDDrift::VecCol>>> polygon_colors;
-        std::pmr::vector<std::pair<LDDrift::Actors::Line*, LDDrift::VecCol>> line_colors;
-        std::pmr::vector<std::pair<LDDrift::Actors::Texture*, std::float32_t>> texture_multipliers;
-        // main
-        std::pmr::vector<CIRCLE_SHAPE_INFORMATION> circleShapes;
-        std::pmr::vector<POLYGON_SHAPE_INFORMATION> polygonShapes;
-        std::pmr::vector<LINE_ACTOR_INFORMATION> lines;
-        std::pmr::vector<TEXTURE_INFORMATION> textures;
-
-    private:
+        EntityComponentSystem entity_component_system;
         LDDrift::Actors::Texture backgroundTexture;
-        std::pmr::vector<QueueManagement> managements;
-        void DeleteWithIndexFromManagements(const char type, const std::size_t index);
+        std::pmr::vector<ActorRecord> ActorRegistry;
 
-    private:
-        // group A
-        void ChangeColorCirclesToBlack() const;
-        void ChangeColorLinesToBlack() const;
-        void ChangeColorPolygonsToBlack() const;
-        void ChangeColorTexturesToBlack() const;
-
-        // group B
-        void ChangeColorCirclesToMainColor() const;
-        void ChangeColorLinesToMainColor() const;
-        void ChangeColorPolygonsToMainColor() const;
-        void ChangeColorTexturesToMainColor() const;
+    public: // Create Shape functions
+        void ConfigActor_Type_T(const std::uint64_t& id, const LDDrift::Angle& ROTATION,
+                                const LDDrift::CMP_Transform::Scale& SCALE, const LDDrift::VecPos2D& TRANSLATION);
+        void ConfigActor_Type_C(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsOfEntity);
+        void ConfigActor_Type_G(const std::uint64_t& id, const float& thick, const LDDrift::JoinLineType& joinLineType,
+                                const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
+                                const LDDrift::VecCol& colors);
+        void ConfigActor_Type_R(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
+                                const LDDrift::VecCol& colors);
 
     public:
         Scene();
-        // set ptr's
-        void SetCorePTR(LDDrift::Core* corePtr);
-        void SetRendererPTR(LDDrift::ShapeRender* rendererPTR);
-        void SetTextureRendererPTR(LDDrift::TextureRender* texturePTR);
-        // rebase renderer systems
-        void MarkSendDataToGPU();
-        void ReSendShapesToRender();
-        // set auxiliary function for change color of shapes
-        void SetChangeColorFunction(const GetAnimationProgressFunction& function);
-        // change color functions
-        void ChangeColorShapesToBlack();
-        void ChangeColorShapesFromBlackToMainColor();
-        // free data saved for change color
-        void freeSavedData();
-        // circle
-        [[nodiscard]] bool FindCircleWithName(const std::string& name) const;
-        [[nodiscard]] LDDrift::Actors::Circle* GetCircle(const std::string& name) const;
-        void CreateCircleShape(const std::string& name,
-                               int _pointCount,
-                               int _radius,
-                               int _speed,
-                               const LDDrift::VecPos2D& pos,
-                               const LDDrift::VecCol& color,
-                               std::float32_t thickness);
-        bool DeleteCircleShape(const std::string& name);
-        [[nodiscard]] std::pmr::vector<std::string> GetCircleNames() const;
-        [[nodiscard]] std::pmr::vector<LDDrift::Actors::Circle*> GetCircles_ptr() const;
-        // polygon
-        [[nodiscard]] bool FindPolygonWithName(const std::string& name) const;
-        [[nodiscard]] LDDrift::Actors::Polygon* GetPolygon(const std::string& name) const;
-        void CreatePolygonShape(const std::string& name,
-                                int _pointCount,
-                                int _speed,
-                                const int* pos,
-                                const LDDrift::VecCol& color,
-                                std::float32_t thickness,
-                                int joinLine_A);
-        void CreatePolygonShape(const std::string& name,
-                                int _pointCount,
-                                int _speed,
-                                const int* pos,
-                                const std::pmr::vector<LDDrift::VecCol>& colors,
-                                std::float32_t thickness,
-                                int joinLine_A);
-        bool DeletePolygonShape(const std::string& name);
-        [[nodiscard]] std::pmr::vector<std::string> GetPolygonNames() const;
-        [[nodiscard]] std::pmr::vector<LDDrift::Actors::Polygon*> GetPolygons_ptr() const;
-        // Line
-        [[nodiscard]] bool FindLineWithName(const std::string& name) const;
-        [[nodiscard]] LDDrift::Actors::Line* GetLine(const std::string& name) const;
-        void CreateLineActor(const std::string& name,
-                             int _thickness,
-                             const int* startPos,
-                             const int* endPos,
-                             const LDDrift::VecCol& color);
-        bool DeleteLineShape(const std::string& name);
-        [[nodiscard]] std::pmr::vector<std::string> GetLineNames() const;
-        [[nodiscard]] std::pmr::vector<LDDrift::Actors::Line*> GetLines_ptr() const;
-        // texture
-        [[nodiscard]] int FindTextureWithName(const std::string& name) const;
-        [[nodiscard]] LDDrift::Actors::Texture* GetTexture(const std::string& name) const;
-        void CreateTexture(const std::string& name,
-                           const std::filesystem::path& TexturePath,
-                           const std::pmr::vector<std::float32_t>& vertices);
-        void DeleteTexture(const std::string& name);
-        [[nodiscard]] std::pmr::vector<LDDrift::Actors::Texture*> GetTextures_Ptr() const;
-        [[nodiscard]] std::pmr::vector<std::string> GetTextureNames() const;
+        void CreateActor(const AddActorInfo& add_actor_info);
+        void RemoveActor(const std::string& InputNameActor);
+        ActorInfo GetActor(const std::string& nameActor);
+        std::optional<std::uint64_t> FindActorID(const std::string& InputNameActor);
+        [[nodiscard]] bool FoundedActor(const std::string& nameActor) const noexcept;
+        void UpdateEntitiesOfScene(const float& MultiplierValue);
+        void UpdateEntityOfScene(const std::string& ActorName);
+        std::pmr::vector<CMP_Render*> RenderComponents() noexcept;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);
+        [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         ~Scene();
+
+    private:
+        AnimationProgressFunction func = nullptr;
     };
 }
 
