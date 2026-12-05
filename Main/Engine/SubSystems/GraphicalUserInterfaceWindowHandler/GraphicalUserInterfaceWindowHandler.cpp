@@ -59,113 +59,227 @@ void LDDrift::Main_GraphicalWindow::Resize() {
 }
 
 void LDDrift::Main_GraphicalWindow::Render() const {
-    if (ImGui::Button("Game Setting")) {
-        CORE_PTR->gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
-    }
-    ImGui::Separator();
-    if (ImGui::Button("Compile")) {
-        CORE_PTR->projectWatchTower.RemoveBuildFile();
-        CORE_PTR->compile.BuildProject();
-    }
+    static std::atomic_bool cmakeReloadRunning{false};
+    static bool showExitConfirmation = false;
+
+    const LDDrift::CompileBuildStatus buildStatus = CORE_PTR->compile->GetStatus();
+    const bool isBuilding = buildStatus == LDDrift::CompileBuildStatus::Building;
+    const bool canRun = buildStatus == LDDrift::CompileBuildStatus::Succeeded;
+
+    ImGui::TextColored(
+        ImVec4(0.40f, 0.74f, 0.79f, 1.0f),
+        "ENGINE"
+    );
     ImGui::SameLine();
-    static bool initializedShowError = false;
-    static std::optional<int> showError; // show error if value of this var equals to ( 1 or one )
-    if (initializedShowError == false && !showError.has_value()) {
-        initializedShowError = true;
-        showError = 0;
-    }
-    const LDDrift::CompileBuildStatus build = CORE_PTR->compile->GetStatus();
-    if (CORE_PTR->gui.runGame == false) {
-        if (ImGui::Button("Run")) {
-            if (build == LDDrift::CompileBuildStatus::Succeeded) {
+    ImGui::TextDisabled("CONTROLS");
+
+    ImGui::Separator();
+
+    if (ImGui::CollapsingHeader("Build & Play", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (isBuilding)
+            ImGui::BeginDisabled();
+
+        if (ImGui::Button("Build Project", ImVec2(-1.0f, 0.0f))) {
+            CORE_PTR->projectWatchTower.RemoveBuildFile();
+            CORE_PTR->compile.BuildProject();
+        }
+
+        if (isBuilding)
+            ImGui::EndDisabled();
+
+        const bool disableRunButton = !CORE_PTR->gui.runGame && !canRun;
+        if (disableRunButton)
+            ImGui::BeginDisabled();
+
+        const char* playButtonLabel = CORE_PTR->gui.runGame ? "Pause Game" : "Run Game";
+        if (ImGui::Button(playButtonLabel, ImVec2(-1.0f, 0.0f))) {
+            if (CORE_PTR->gui.runGame) {
+                CORE_PTR->gui.runGame = false;
+            } else if (canRun) {
                 CORE_PTR->gui.runGame = true;
                 LDDrift::EngineAPI::AfterCompileProject();
             }
         }
-    } else {
-        if (ImGui::Button("Pause")) {
-            CORE_PTR->gui.runGame = false;
+
+        if (disableRunButton)
+            ImGui::EndDisabled();
+
+        ImGui::Spacing();
+        ImGui::TextUnformatted("Build status");
+
+        ImVec4 statusColor(0.58f, 0.62f, 0.68f, 1.0f);
+        const char* statusText = "Idle";
+
+        switch (buildStatus) {
+        case LDDrift::CompileBuildStatus::Building:
+            statusColor = ImVec4(0.93f, 0.73f, 0.38f, 1.0f);
+            statusText = "Building...";
+            break;
+        case LDDrift::CompileBuildStatus::Succeeded:
+            statusColor = ImVec4(0.43f, 0.79f, 0.59f, 1.0f);
+            statusText = "Succeeded";
+            break;
+        case LDDrift::CompileBuildStatus::Failed:
+            statusColor = ImVec4(0.91f, 0.43f, 0.43f, 1.0f);
+            statusText = "Failed";
+            break;
+        case LDDrift::CompileBuildStatus::Idle:
+            break;
+        }
+
+        ImGui::SameLine();
+        ImGui::TextColored(statusColor, "%s", statusText);
+
+        const auto errors = CORE_PTR->compile.GetErrorLog();
+        if (!errors.empty() && ImGui::TreeNode("Build Diagnostics", "Build Diagnostics (%zu)", errors.size())) {
+            ImGui::BeginChild(
+                "##LD_BuildDiagnostics",
+                ImVec2(0.0f, 150.0f),
+                true,
+                ImGuiWindowFlags_HorizontalScrollbar
+            );
+
+            for (std::size_t index = 0; index < errors.size(); ++index) {
+                const auto& error = errors[index];
+                ImGui::PushID(static_cast<int>(index));
+
+                const bool isError = error.severity == "error";
+                const ImVec4 color = isError
+                    ? ImVec4(0.92f, 0.43f, 0.43f, 1.0f)
+                    : ImVec4(0.93f, 0.73f, 0.38f, 1.0f);
+
+                ImGui::TextColored(
+                    color,
+                    "%s  %s:%d:%d",
+                    error.severity.c_str(),
+                    error.file.c_str(),
+                    error.line,
+                    error.column
+                );
+                ImGui::TextWrapped("%s", error.message.c_str());
+                ImGui::Separator();
+
+                ImGui::PopID();
+            }
+
+            ImGui::EndChild();
+            ImGui::TreePop();
         }
     }
-    ImGui::TextUnformatted("Build Status: ");
-    ImGui::SameLine();
-    if (build == LDDrift::CompileBuildStatus::Building) {
-        ImGui::TextUnformatted("Compiling...");
-        showError = 0;
-    } else if (build == LDDrift::CompileBuildStatus::Succeeded) {
-        ImGui::TextUnformatted("Compiled");
-    } else if (build == LDDrift::CompileBuildStatus::Failed) {
-        ImGui::TextUnformatted("Failed");
-        ++showError.value();
-    } else if (build == LDDrift::CompileBuildStatus::Idle) {
-        ImGui::TextUnformatted("Idle");
-    }
-    if (showError.value() == 1) {
-        for (const auto& [file, line, column, severity, message] : CORE_PTR->compile.GetErrorLog()) {}
-    }
+
+    ImGui::Spacing();
+
+    if (ImGui::CollapsingHeader("Project Tools", ImGuiTreeNodeFlags_DefaultOpen)) {
 #ifdef __linux__
+        const bool reloadRunning = cmakeReloadRunning.load(std::memory_order_acquire);
+        if (reloadRunning)
+            ImGui::BeginDisabled();
+
+        if (ImGui::Button("Reload CMake Configuration", ImVec2(-1.0f, 0.0f))) {
+            if (CORE_PTR->gui.reloadCmakeFileThread.joinable())
+                CORE_PTR->gui.reloadCmakeFileThread.join();
+
+            const std::string command =
+                "cmake -S \"" + CORE_PTR->projectWatchTower.GetProjectPath().string() +
+                "\" -B \"" + CORE_PTR->projectWatchTower.GetBuildFolderPath().string() +
+                "\" 2>&1";
+
+            cmakeReloadRunning.store(true, std::memory_order_release);
+            CORE_PTR->gui.reloadCmakeFileThread = std::thread([command]() {
+                FILE* pipe = popen(command.c_str(), "r");
+
+                if (pipe == nullptr) {
+                    LDDrift::Logger::ErrorLog(
+                        "Engine",
+                        "CMake",
+                        Log("Failed to start CMake configuration.", LogType::InitCmakeFailed)
+                    );
+                    cmakeReloadRunning.store(false, std::memory_order_release);
+                    return;
+                }
+
+                char buffer[4096];
+                std::stringstream output;
+
+                while (fgets(buffer, sizeof(buffer), pipe) != nullptr)
+                    output << buffer;
+
+                const int exitCode = pclose(pipe);
+                const std::string result = output.str();
+
+                if (exitCode == 0) {
+                    LDDrift::Logger::InfoLog(
+                        "Engine",
+                        "CMake",
+                        Log(result.empty() ? "CMake configuration completed." : result, LogType::Null)
+                    );
+                } else {
+                    LDDrift::Logger::ErrorLog(
+                        "Engine",
+                        "CMake",
+                        Log(result.empty() ? "CMake configuration failed." : result, LogType::InitCmakeFailed)
+                    );
+                }
+
+                cmakeReloadRunning.store(false, std::memory_order_release);
+            });
+        }
+
+        if (reloadRunning)
+            ImGui::EndDisabled();
+
+        if (cmakeReloadRunning.load(std::memory_order_acquire))
+            ImGui::TextColored(ImVec4(0.93f, 0.73f, 0.38f, 1.0f), "CMake is running...");
+#endif
+
+        if (ImGui::Button("Game Settings", ImVec2(-1.0f, 0.0f)))
+            CORE_PTR->gui.OpenWindow(GAME_SETTING_WINDOW_NAME);
+
+#ifdef __linux__
+        if (ImGui::Button("Add Keyboard Target", ImVec2(-1.0f, 0.0f)))
+            CORE_PTR->gui.OpenWindow(SET_KEY_TARGET_WINDOW_NAME);
+
+        if (ImGui::Button("View Keyboard Targets", ImVec2(-1.0f, 0.0f)))
+            CORE_PTR->gui.OpenWindow(SEE_KEY_TARGETS_WINDOW_NAME);
+#endif
+    }
+
+    ImGui::Spacing();
     ImGui::Separator();
-    if (ImGui::Button("Add Key Target")) {
-        CORE_PTR->gui.GetWindowPTR(SET_KEY_TARGET_WINDOW_NAME)->Show = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("See Key Targets")) {
-        CORE_PTR->gui.GetWindowPTR(SEE_KEY_TARGETS_WINDOW_NAME)->Show = true;
-    }
-    ImGui::Separator();
-    if (ImGui::Button("Reload Cmake File")) {
-        std::string command =
-            "cmake -S \"" + CORE_PTR->projectWatchTower.GetProjectPath().string() +
-            "\" -B \"" + CORE_PTR->projectWatchTower.GetBuildFolderPath().string() +
-            "\" 2>&1";
 
-        CORE_PTR->gui.reloadCmakeFileThread = std::thread([command]()
-        {
-            FILE* pipe = popen(command.c_str(), "r");
-
-            if (pipe == nullptr) {
-                LDDrift::Logger::ErrorLog("Engine", "Cmake",
-                                          Log("Failed to start cmake", LogType::InitCmakeFailed));
-                return;
-            }
-
-            char buffer[4096 * 2];
-            std::stringstream Stream;
-            while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-                Stream << buffer;
-            }
-            LDDrift::Logger::InfoLog("Engine", "GUI", Log(Stream.str(), LDDrift::LogType::Null));
-
-            pclose(pipe);
-        });
-    }
-    if (CORE_PTR->gui.reloadCmakeFileThread.joinable()) {
-        CORE_PTR->gui.reloadCmakeFileThread.join();
-    }
-    ImGui::Separator();
-    static bool showExitMenu = false;
-    if (ImGui::Button("Exit")) {
+    if (ImGui::Button("Exit Editor", ImVec2(-1.0f, 0.0f))) {
         if (CORE_PTR->gui.runGame) {
-            showExitMenu = true;
+            showExitConfirmation = true;
+            ImGui::OpenPopup("Exit Editor Confirmation");
         } else {
             CORE_PTR->engineRun = false;
         }
     }
-    if (showExitMenu) {
-        ImGui::TextUnformatted("Are you sure you want to exit the engine?");
-        ImGui::TextUnformatted("Your game is currently running.");
-        ImGui::TextUnformatted("Exiting the engine now may cause");
-        ImGui::TextUnformatted("issues with your project.");
-        if (ImGui::Button("YES")) {
+
+    if (ImGui::BeginPopupModal(
+        "Exit Editor Confirmation",
+        &showExitConfirmation,
+        ImGuiWindowFlags_AlwaysAutoResize
+    )) {
+        ImGui::TextWrapped("The game is currently running. Stop it and close the editor?");
+        ImGui::Separator();
+
+        if (ImGui::Button("Exit", ImVec2(90.0f, 0.0f))) {
             CORE_PTR->gui.runGame = false;
             CORE_PTR->engineRun = false;
+            showExitConfirmation = false;
+            ImGui::CloseCurrentPopup();
         }
+
         ImGui::SameLine();
-        if (ImGui::Button("NO")) {
-            showExitMenu = false;
+
+        if (ImGui::Button("Cancel", ImVec2(90.0f, 0.0f))) {
+            showExitConfirmation = false;
+            ImGui::CloseCurrentPopup();
         }
+
+        ImGui::EndPopup();
     }
-#endif
 }
 
 const LDDrift::VecPos2D& LDDrift::Main_GraphicalWindow::GetPosition() const {
@@ -308,15 +422,40 @@ void LDDrift::Console_GraphicalWindow::SetText(const std::string& text) {
 }
 
 void LDDrift::Console_GraphicalWindow::Render() const {
+    static bool autoScroll = true;
+
     if (ImGui::Button("Clear")) {
         CORE_PTR->consoleBuffer.str("");
         CORE_PTR->consoleBuffer.clear();
     }
-    for (const auto& [_TEXT, _COLOR] : texts) {
-        ImGui::PushStyleColor(ImGuiCol_Text, _COLOR);
-        ImGui::TextUnformatted(_TEXT.c_str());
+
+    ImGui::SameLine();
+    ImGui::Checkbox("Auto-scroll", &autoScroll);
+    ImGui::SameLine();
+    ImGui::TextDisabled("%zu lines", texts.size());
+
+    ImGui::Separator();
+
+    ImGui::BeginChild(
+        "##LD_ConsoleOutput",
+        ImVec2(0.0f, 0.0f),
+        false,
+        ImGuiWindowFlags_HorizontalScrollbar
+    );
+
+    const bool wasAtBottom =
+        ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - ImGui::GetTextLineHeightWithSpacing();
+
+    for (const auto& [text, color] : texts) {
+        ImGui::PushStyleColor(ImGuiCol_Text, color);
+        ImGui::TextUnformatted(text.c_str());
         ImGui::PopStyleColor();
     }
+
+    if (autoScroll && wasAtBottom)
+        ImGui::SetScrollHereY(1.0f);
+
+    ImGui::EndChild();
 }
 
 const LDDrift::VecPos2D& LDDrift::Console_GraphicalWindow::GetPosition() const {
