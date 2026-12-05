@@ -46,8 +46,16 @@ void LDDrift::Scene::ConfigActor_Type_G(const std::uint64_t& id,
                                         const LDDrift::VecCol& colors) {
     entity_component_system.AddComponent<LDDrift::CMP_Geometry>(id);
     LDDrift::CMP_Geometry* geoComponent = entity_component_system.GetComponent<LDDrift::CMP_Geometry>(id);
-    if (joinLineType != LDDrift::JoinLineType::Null) geoComponent->EnableJoinLineAlgorithm(joinLineType);
-    geoComponent->EnableThickness(thick);
+    if (thick > std::numeric_limits<float>::epsilon()) {
+        geoComponent->EnableThickness(thick);
+        if (joinLineType != LDDrift::JoinLineType::Null)
+            geoComponent->EnableJoinLineAlgorithm(joinLineType);
+        else
+            geoComponent->DisableJoinLineAlgorithm();
+    } else {
+        geoComponent->DisableThickness();
+        geoComponent->DisableJoinLineAlgorithm();
+    }
     const std::size_t pointCount = pointsPositons.size();
     geoComponent->SetPointCount(pointCount);
     for (std::size_t point = 0; point < pointCount; ++point) {
@@ -157,8 +165,11 @@ std::pmr::vector<LDDrift::CMP_Render*> LDDrift::Scene::RenderComponents() noexce
 }
 
 bool LDDrift::Scene::FoundedActor(const std::string& nameActor) const noexcept {
-    const std::uint64_t id = IDGenerator::GenerateID(nameActor);
-    return entity_component_system.FoundEntity(id);
+    for (const ActorRecord& actor : ActorRegistry) {
+        if (actor.name == nameActor)
+            return true;
+    }
+    return false;
 }
 
 std::pmr::vector<std::string> LDDrift::Scene::GetActorNames() const {
