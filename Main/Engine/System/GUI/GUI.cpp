@@ -75,8 +75,7 @@ namespace
         bool dirty = false;
     };
 
-    [[nodiscard]] std::string ToLower(std::string value)
-    {
+    [[nodiscard]] std::string ToLower(std::string value) {
         std::ranges::transform(value, value.begin(), [](const unsigned char character)
         {
             return static_cast<char>(std::tolower(character));
@@ -84,18 +83,16 @@ namespace
         return value;
     }
 
-    [[nodiscard]] bool IsIgnoredProjectDirectory(const std::filesystem::path& path)
-    {
+    [[nodiscard]] bool IsIgnoredProjectDirectory(const std::filesystem::path& path) {
         const std::string name = path.filename().string();
         const std::string lowerName = ToLower(name);
         return lowerName == ".git" || lowerName == ".idea" || lowerName == "build" ||
-               lowerName == "build-linux" || lowerName == "build-windows" ||
-               lowerName == "build-macos" || lowerName == "out" || lowerName == ".cache" ||
-               lowerName.starts_with("cmake-build-");
+            lowerName == "build-linux" || lowerName == "build-windows" ||
+            lowerName == "build-macos" || lowerName == "out" || lowerName == ".cache" ||
+            lowerName.starts_with("cmake-build-");
     }
 
-    [[nodiscard]] ProjectNode BuildProjectNode(const std::filesystem::path& path)
-    {
+    [[nodiscard]] ProjectNode BuildProjectNode(const std::filesystem::path& path) {
         ProjectNode node;
         node.path = path;
         node.name = path.filename().string();
@@ -144,8 +141,7 @@ namespace
         return node;
     }
 
-    [[nodiscard]] bool ProjectNodeMatches(const ProjectNode& node, const std::string& filter)
-    {
+    [[nodiscard]] bool ProjectNodeMatches(const ProjectNode& node, const std::string& filter) {
         if (filter.empty())
             return true;
         if (ToLower(node.name).find(filter) != std::string::npos)
@@ -156,8 +152,7 @@ namespace
         });
     }
 
-    [[nodiscard]] bool IsSourceFile(const std::filesystem::path& path)
-    {
+    [[nodiscard]] bool IsSourceFile(const std::filesystem::path& path) {
         static constexpr std::array<std::string_view, 11> sourceExtensions = {
             ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hh", ".hxx", ".glsl", ".vert", ".frag"
         };
@@ -165,8 +160,7 @@ namespace
         return std::ranges::find(sourceExtensions, extension) != sourceExtensions.end();
     }
 
-    void SetEditorLanguage(TextEditor& editor, const std::filesystem::path& path)
-    {
+    void SetEditorLanguage(TextEditor& editor, const std::filesystem::path& path) {
         const std::string extension = ToLower(path.extension().string());
         if (extension == ".glsl" || extension == ".vert" || extension == ".frag")
             editor.SetLanguageDefinition(TextEditor::LanguageDefinition::GLSL());
@@ -176,8 +170,7 @@ namespace
             editor.SetLanguageDefinition(TextEditor::LanguageDefinition::CPlusPlus());
     }
 
-    void ApplyEditorTheme()
-    {
+    void ApplyEditorTheme() {
         ImGui::StyleColorsDark();
         ImGuiStyle& style = ImGui::GetStyle();
         style.WindowPadding = ImVec2(10.0f, 9.0f);
@@ -204,52 +197,50 @@ namespace
         style.TabBorderSize = 0.0f;
 
         ImVec4* colors = style.Colors;
-        colors[ImGuiCol_Text]                  = ImVec4(0.89f, 0.91f, 0.94f, 1.00f);
-        colors[ImGuiCol_TextDisabled]          = ImVec4(0.48f, 0.54f, 0.62f, 1.00f);
-        colors[ImGuiCol_WindowBg]              = ImVec4(0.070f, 0.080f, 0.100f, 1.00f);
-        colors[ImGuiCol_ChildBg]               = ImVec4(0.080f, 0.092f, 0.115f, 1.00f);
-        colors[ImGuiCol_PopupBg]               = ImVec4(0.085f, 0.100f, 0.125f, 0.98f);
-        colors[ImGuiCol_Border]                = ImVec4(0.20f, 0.24f, 0.29f, 0.75f);
-        colors[ImGuiCol_FrameBg]               = ImVec4(0.125f, 0.145f, 0.180f, 1.00f);
-        colors[ImGuiCol_FrameBgHovered]        = ImVec4(0.17f, 0.21f, 0.26f, 1.00f);
-        colors[ImGuiCol_FrameBgActive]         = ImVec4(0.19f, 0.25f, 0.30f, 1.00f);
-        colors[ImGuiCol_TitleBg]               = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
-        colors[ImGuiCol_TitleBgActive]         = ImVec4(0.095f, 0.115f, 0.145f, 1.00f);
-        colors[ImGuiCol_MenuBarBg]             = ImVec4(0.085f, 0.100f, 0.125f, 1.00f);
-        colors[ImGuiCol_ScrollbarBg]           = ImVec4(0.055f, 0.065f, 0.080f, 1.00f);
-        colors[ImGuiCol_ScrollbarGrab]         = ImVec4(0.22f, 0.27f, 0.33f, 1.00f);
-        colors[ImGuiCol_ScrollbarGrabHovered]  = ImVec4(0.29f, 0.37f, 0.44f, 1.00f);
-        colors[ImGuiCol_ScrollbarGrabActive]   = ImVec4(0.35f, 0.46f, 0.54f, 1.00f);
-        colors[ImGuiCol_CheckMark]             = ImVec4(0.36f, 0.74f, 0.79f, 1.00f);
-        colors[ImGuiCol_SliderGrab]            = ImVec4(0.30f, 0.65f, 0.72f, 1.00f);
-        colors[ImGuiCol_SliderGrabActive]      = ImVec4(0.40f, 0.77f, 0.82f, 1.00f);
-        colors[ImGuiCol_Button]                = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
-        colors[ImGuiCol_ButtonHovered]         = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
-        colors[ImGuiCol_ButtonActive]          = ImVec4(0.24f, 0.43f, 0.49f, 1.00f);
-        colors[ImGuiCol_Header]                = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
-        colors[ImGuiCol_HeaderHovered]         = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
-        colors[ImGuiCol_HeaderActive]          = ImVec4(0.23f, 0.41f, 0.47f, 1.00f);
-        colors[ImGuiCol_Separator]             = ImVec4(0.20f, 0.24f, 0.29f, 1.00f);
-        colors[ImGuiCol_SeparatorHovered]      = ImVec4(0.30f, 0.58f, 0.64f, 1.00f);
-        colors[ImGuiCol_SeparatorActive]       = ImVec4(0.36f, 0.70f, 0.76f, 1.00f);
-        colors[ImGuiCol_Tab]                   = ImVec4(0.105f, 0.125f, 0.155f, 1.00f);
-        colors[ImGuiCol_TabHovered]            = ImVec4(0.21f, 0.37f, 0.43f, 1.00f);
-        colors[ImGuiCol_TabSelected]          = ImVec4(0.15f, 0.25f, 0.30f, 1.00f);
-        colors[ImGuiCol_DockingPreview]        = ImVec4(0.30f, 0.66f, 0.72f, 0.55f);
-        colors[ImGuiCol_DockingEmptyBg]        = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
-        colors[ImGuiCol_TextSelectedBg]        = ImVec4(0.22f, 0.43f, 0.49f, 0.45f);
+        colors[ImGuiCol_Text] = ImVec4(0.89f, 0.91f, 0.94f, 1.00f);
+        colors[ImGuiCol_TextDisabled] = ImVec4(0.48f, 0.54f, 0.62f, 1.00f);
+        colors[ImGuiCol_WindowBg] = ImVec4(0.070f, 0.080f, 0.100f, 1.00f);
+        colors[ImGuiCol_ChildBg] = ImVec4(0.080f, 0.092f, 0.115f, 1.00f);
+        colors[ImGuiCol_PopupBg] = ImVec4(0.085f, 0.100f, 0.125f, 0.98f);
+        colors[ImGuiCol_Border] = ImVec4(0.20f, 0.24f, 0.29f, 0.75f);
+        colors[ImGuiCol_FrameBg] = ImVec4(0.125f, 0.145f, 0.180f, 1.00f);
+        colors[ImGuiCol_FrameBgHovered] = ImVec4(0.17f, 0.21f, 0.26f, 1.00f);
+        colors[ImGuiCol_FrameBgActive] = ImVec4(0.19f, 0.25f, 0.30f, 1.00f);
+        colors[ImGuiCol_TitleBg] = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
+        colors[ImGuiCol_TitleBgActive] = ImVec4(0.095f, 0.115f, 0.145f, 1.00f);
+        colors[ImGuiCol_MenuBarBg] = ImVec4(0.085f, 0.100f, 0.125f, 1.00f);
+        colors[ImGuiCol_ScrollbarBg] = ImVec4(0.055f, 0.065f, 0.080f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.22f, 0.27f, 0.33f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.29f, 0.37f, 0.44f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.35f, 0.46f, 0.54f, 1.00f);
+        colors[ImGuiCol_CheckMark] = ImVec4(0.36f, 0.74f, 0.79f, 1.00f);
+        colors[ImGuiCol_SliderGrab] = ImVec4(0.30f, 0.65f, 0.72f, 1.00f);
+        colors[ImGuiCol_SliderGrabActive] = ImVec4(0.40f, 0.77f, 0.82f, 1.00f);
+        colors[ImGuiCol_Button] = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_ButtonHovered] = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_ButtonActive] = ImVec4(0.24f, 0.43f, 0.49f, 1.00f);
+        colors[ImGuiCol_Header] = ImVec4(0.14f, 0.23f, 0.29f, 1.00f);
+        colors[ImGuiCol_HeaderHovered] = ImVec4(0.19f, 0.34f, 0.40f, 1.00f);
+        colors[ImGuiCol_HeaderActive] = ImVec4(0.23f, 0.41f, 0.47f, 1.00f);
+        colors[ImGuiCol_Separator] = ImVec4(0.20f, 0.24f, 0.29f, 1.00f);
+        colors[ImGuiCol_SeparatorHovered] = ImVec4(0.30f, 0.58f, 0.64f, 1.00f);
+        colors[ImGuiCol_SeparatorActive] = ImVec4(0.36f, 0.70f, 0.76f, 1.00f);
+        colors[ImGuiCol_Tab] = ImVec4(0.105f, 0.125f, 0.155f, 1.00f);
+        colors[ImGuiCol_TabHovered] = ImVec4(0.21f, 0.37f, 0.43f, 1.00f);
+        colors[ImGuiCol_TabSelected] = ImVec4(0.15f, 0.25f, 0.30f, 1.00f);
+        colors[ImGuiCol_DockingPreview] = ImVec4(0.30f, 0.66f, 0.72f, 0.55f);
+        colors[ImGuiCol_DockingEmptyBg] = ImVec4(0.060f, 0.070f, 0.090f, 1.00f);
+        colors[ImGuiCol_TextSelectedBg] = ImVec4(0.22f, 0.43f, 0.49f, 0.45f);
     }
 
     template <typename StateT>
-    void SetStatus(StateT& state, std::string message)
-    {
+    void SetStatus(StateT& state, std::string message) {
         state.statusMessage = std::move(message);
         state.statusTimestamp = std::chrono::steady_clock::now();
     }
 
     template <typename StateT>
-    void RefreshProjectTree(StateT& state, LDDrift::ProjectWatchTower* project)
-    {
+    void RefreshProjectTree(StateT& state, LDDrift::ProjectWatchTower* project) {
         state.projectRoot = {};
         state.projectTreeReady = true;
         if (project == nullptr)
@@ -265,16 +256,15 @@ namespace
 
     template <typename StateT>
     void DrawProjectNode(StateT& state, LDDrift::GUI& gui, const ProjectNode& node,
-                         const std::string& filter)
-    {
+                         const std::string& filter) {
         if (!ProjectNodeMatches(node, filter))
             return;
 
         ImGui::PushID(node.path.generic_string().c_str());
         if (node.directory) {
             ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth |
-                                       ImGuiTreeNodeFlags_OpenOnArrow |
-                                       ImGuiTreeNodeFlags_OpenOnDoubleClick;
+                ImGuiTreeNodeFlags_OpenOnArrow |
+                ImGuiTreeNodeFlags_OpenOnDoubleClick;
             if (!filter.empty())
                 flags |= ImGuiTreeNodeFlags_DefaultOpen;
 
@@ -297,8 +287,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawProjectPanel(StateT& state, LDDrift::GUI& gui, LDDrift::ProjectWatchTower* project)
-    {
+    void DrawProjectPanel(StateT& state, LDDrift::GUI& gui, LDDrift::ProjectWatchTower* project) {
         if (!state.showProject)
             return;
 
@@ -307,7 +296,9 @@ namespace
                 ImGui::TextDisabled("Project service is not connected.");
             } else {
                 ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s",
-                                   project->GetProjectName().empty() ? "UNTITLED PROJECT" : project->GetProjectName().c_str());
+                                   project->GetProjectName().empty()
+                                       ? "UNTITLED PROJECT"
+                                       : project->GetProjectName().c_str());
                 ImGui::SameLine();
                 ImGui::TextDisabled("PROJECT FILES");
 
@@ -344,7 +335,9 @@ namespace
                                 SetStatus(state, "Could not create the requested file.");
                             }
                         } else {
-                            SetStatus(state, error ? "Could not create the parent directory." : "The file already exists.");
+                            SetStatus(state, error
+                                                 ? "Could not create the parent directory."
+                                                 : "The file already exists.");
                         }
                     }
                 }
@@ -381,12 +374,12 @@ namespace
                 }
 
                 if (ImGui::BeginPopupModal("Confirm project file deletion", nullptr,
-                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                                           ImGuiWindowFlags_AlwaysAutoResize)) {
                     const bool openDocumentHasUnsavedChanges = std::ranges::any_of(state.documents,
                         [&state](const auto& document)
                         {
                             return document->path == state.selectedProjectFile &&
-                                   document->editor->GetText() != document->savedText;
+                                document->editor->GetText() != document->savedText;
                         });
                     ImGui::TextWrapped("Delete '%s' from disk? Any open tab for this file will be closed.",
                                        state.selectedProjectFile.filename().string().c_str());
@@ -409,16 +402,18 @@ namespace
                                 state.documents.erase(state.documents.begin() +
                                     static_cast<std::ptrdiff_t>(removedDocumentIndex));
                                 if (state.activeDocument == removedDocumentIndex) {
-                                    state.activeDocument = state.documents.empty() ? NoDocument :
-                                        std::min(removedDocumentIndex, state.documents.size() - 1);
+                                    state.activeDocument = state.documents.empty()
+                                                               ? NoDocument
+                                                               : std::min(removedDocumentIndex,
+                                                                          state.documents.size() - 1);
                                 } else if (state.activeDocument > removedDocumentIndex &&
-                                           state.activeDocument != NoDocument) {
+                                    state.activeDocument != NoDocument) {
                                     --state.activeDocument;
                                 }
                                 if (state.pendingCloseDocument == removedDocumentIndex) {
                                     state.pendingCloseDocument = NoDocument;
                                 } else if (state.pendingCloseDocument > removedDocumentIndex &&
-                                           state.pendingCloseDocument != NoDocument) {
+                                    state.pendingCloseDocument != NoDocument) {
                                     --state.pendingCloseDocument;
                                 }
                             }
@@ -441,8 +436,7 @@ namespace
         ImGui::End();
     }
 
-    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const float width, const float height)
-    {
+    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const float width, const float height) {
         const float halfWidth = width * 0.5f;
         const float halfHeight = height * 0.5f;
         return {
@@ -452,8 +446,7 @@ namespace
     }
 
     [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRegularPolygon(const float radius,
-                                                                          const int pointCount)
-    {
+                                                                          const int pointCount) {
         std::pmr::vector<LDDrift::VecPos2D> points;
         points.reserve(static_cast<std::size_t>(pointCount));
         const float step = 2.0f * std::numbers::pi_v<float> / static_cast<float>(pointCount);
@@ -465,8 +458,7 @@ namespace
     }
 
     [[nodiscard]] bool BuildLineQuad(const LDDrift::VecPos2D& start, const LDDrift::VecPos2D& end,
-                                     const float width, std::pmr::vector<LDDrift::VecPos2D>& points)
-    {
+                                     const float width, std::pmr::vector<LDDrift::VecPos2D>& points) {
         const LDDrift::VecPos2D direction = end - start;
         const float length = direction.Length();
         if (length <= std::numeric_limits<float>::epsilon() || width <= 0.0f)
@@ -479,8 +471,7 @@ namespace
     }
 
     template <typename StateT>
-    void CreateEntity(StateT& state, LDDrift::Core& core)
-    {
+    void CreateEntity(StateT& state, LDDrift::Core& core) {
         if (core.gui.runGame || LDDrift::SceneManager::HasPlayingAnimation()) {
             SetStatus(state, "Entity creation is disabled while the game or a scene animation is running.");
             return;
@@ -506,15 +497,16 @@ namespace
         case 1:
             points = BuildRegularPolygon(state.primitiveRadius, 32);
             break;
-        case 2: {
-            const LDDrift::VecPos2D start{-state.lineLength * 0.5f, 0.0f};
-            const LDDrift::VecPos2D end{state.lineLength * 0.5f, 0.0f};
-            if (!BuildLineQuad(start, end, state.lineWidth, points)) {
-                SetStatus(state, "Line length and width must be positive.");
-                return;
+        case 2:
+            {
+                const LDDrift::VecPos2D start{-state.lineLength * 0.5f, 0.0f};
+                const LDDrift::VecPos2D end{state.lineLength * 0.5f, 0.0f};
+                if (!BuildLineQuad(start, end, state.lineWidth, points)) {
+                    SetStatus(state, "Line length and width must be positive.");
+                    return;
+                }
+                break;
             }
-            break;
-        }
         case 3:
             points = BuildRegularPolygon(state.primitiveRadius, state.polygonSides);
             break;
@@ -583,8 +575,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawCreateEntityPopup(StateT& state, LDDrift::Core& core)
-    {
+    void DrawCreateEntityPopup(StateT& state, LDDrift::Core& core) {
         if (state.showCreateEntityPopup)
             ImGui::OpenPopup("Create Entity");
 
@@ -631,8 +622,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawHierarchyPanel(StateT& state, LDDrift::Core& core)
-    {
+    void DrawHierarchyPanel(StateT& state, LDDrift::Core& core) {
         if (!state.showHierarchy)
             return;
 
@@ -654,7 +644,8 @@ namespace
                 ImGui::EndDisabled();
 
                 ImGui::SetNextItemWidth(-1.0f);
-                ImGui::InputTextWithHint("##HierarchySearch", "Search entities...", state.hierarchySearch, sizeof(state.hierarchySearch));
+                ImGui::InputTextWithHint("##HierarchySearch", "Search entities...", state.hierarchySearch,
+                                         sizeof(state.hierarchySearch));
                 ImGui::Separator();
 
                 const std::pmr::vector<std::string> entityNames = scene->GetActorNames();
@@ -680,32 +671,29 @@ namespace
 
             if (state.selectedSceneName != core.sceneManager.GetCurrentSceneName())
                 state.selectedEntityName.clear();
-
         }
         ImGui::End();
     }
 
     [[nodiscard]] double PolygonCross(const LDDrift::VecPos2D& a,
                                       const LDDrift::VecPos2D& b,
-                                      const LDDrift::VecPos2D& c) noexcept
-    {
+                                      const LDDrift::VecPos2D& c) noexcept {
         return (static_cast<double>(b.X) - a.X) * (static_cast<double>(c.Y) - a.Y) -
-               (static_cast<double>(b.Y) - a.Y) * (static_cast<double>(c.X) - a.X);
+            (static_cast<double>(b.Y) - a.Y) * (static_cast<double>(c.X) - a.X);
     }
 
     [[nodiscard]] bool PointOnSegment(const LDDrift::VecPos2D& point,
                                       const LDDrift::VecPos2D& a,
                                       const LDDrift::VecPos2D& b,
                                       const double crossTolerance,
-                                      const double coordinateTolerance) noexcept
-    {
+                                      const double coordinateTolerance) noexcept {
         if (std::abs(PolygonCross(a, b, point)) > crossTolerance)
             return false;
 
         return point.X >= std::min(a.X, b.X) - coordinateTolerance &&
-               point.X <= std::max(a.X, b.X) + coordinateTolerance &&
-               point.Y >= std::min(a.Y, b.Y) - coordinateTolerance &&
-               point.Y <= std::max(a.Y, b.Y) + coordinateTolerance;
+            point.X <= std::max(a.X, b.X) + coordinateTolerance &&
+            point.Y >= std::min(a.Y, b.Y) - coordinateTolerance &&
+            point.Y <= std::max(a.Y, b.Y) + coordinateTolerance;
     }
 
     [[nodiscard]] bool SegmentsIntersect(const LDDrift::VecPos2D& a,
@@ -713,8 +701,7 @@ namespace
                                          const LDDrift::VecPos2D& c,
                                          const LDDrift::VecPos2D& d,
                                          const double crossTolerance,
-                                         const double coordinateTolerance) noexcept
-    {
+                                         const double coordinateTolerance) noexcept {
         const double abC = PolygonCross(a, b, c);
         const double abD = PolygonCross(a, b, d);
         const double cdA = PolygonCross(c, d, a);
@@ -736,14 +723,13 @@ namespace
             return true;
 
         return (first == 0 && PointOnSegment(c, a, b, crossTolerance, coordinateTolerance)) ||
-               (second == 0 && PointOnSegment(d, a, b, crossTolerance, coordinateTolerance)) ||
-               (third == 0 && PointOnSegment(a, c, d, crossTolerance, coordinateTolerance)) ||
-               (fourth == 0 && PointOnSegment(b, c, d, crossTolerance, coordinateTolerance));
+            (second == 0 && PointOnSegment(d, a, b, crossTolerance, coordinateTolerance)) ||
+            (third == 0 && PointOnSegment(a, c, d, crossTolerance, coordinateTolerance)) ||
+            (fourth == 0 && PointOnSegment(b, c, d, crossTolerance, coordinateTolerance));
     }
 
     [[nodiscard]] bool IsValidSimplePolygon(
-        const std::pmr::vector<LDDrift::VecPos2D>& points) noexcept
-    {
+        const std::pmr::vector<LDDrift::VecPos2D>& points) noexcept {
         const std::size_t count = points.size();
         if (count < 3)
             return false;
@@ -761,8 +747,8 @@ namespace
             maximumX = std::max(maximumX, static_cast<double>(point.X));
             maximumY = std::max(maximumY, static_cast<double>(point.Y));
             maximumMagnitude = std::max(maximumMagnitude,
-                std::max(std::abs(static_cast<double>(point.X)),
-                         std::abs(static_cast<double>(point.Y))));
+                                        std::max(std::abs(static_cast<double>(point.X)),
+                                                 std::abs(static_cast<double>(point.Y))));
         }
 
         const double extent = std::max({1.0e-6, maximumX - minimumX, maximumY - minimumY});
@@ -782,7 +768,7 @@ namespace
                 return false;
 
             twiceSignedArea += static_cast<double>(current.X) * next.Y -
-                               static_cast<double>(next.X) * current.Y;
+                static_cast<double>(next.X) * current.Y;
 
             const LDDrift::VecPos2D& previous = points[(index + count - 1) % count];
             if (std::abs(PolygonCross(previous, current, next)) <= crossTolerance)
@@ -816,8 +802,7 @@ namespace
         return true;
     }
 
-    [[nodiscard]] LDDrift::JoinLineType JoinTypeFromIndex(const int index)
-    {
+    [[nodiscard]] LDDrift::JoinLineType JoinTypeFromIndex(const int index) {
         switch (index) {
         case 0: return LDDrift::JoinLineType::Miter;
         case 1: return LDDrift::JoinLineType::Round;
@@ -826,8 +811,7 @@ namespace
         }
     }
 
-    [[nodiscard]] int JoinTypeToIndex(const LDDrift::JoinLineType joinType)
-    {
+    [[nodiscard]] int JoinTypeToIndex(const LDDrift::JoinLineType joinType) {
         switch (joinType) {
         case LDDrift::JoinLineType::Miter: return 0;
         case LDDrift::JoinLineType::Round: return 1;
@@ -837,8 +821,7 @@ namespace
         return 0;
     }
 
-    void RefreshEntityRender(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName)
-    {
+    void RefreshEntityRender(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
         const auto entityID = scene.FindActorID(entityName);
         if (!entityID.has_value())
             return;
@@ -864,8 +847,7 @@ namespace
             core.shape_render.AddActor(after.renderConfig.value());
     }
 
-    void RemoveEntity(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName)
-    {
+    void RemoveEntity(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
         const auto entityID = scene.FindActorID(entityName);
         if (!entityID.has_value())
             return;
@@ -874,8 +856,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawInspectorPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
-    {
+    void DrawInspectorPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         if (!state.showInspector)
             return;
 
@@ -951,7 +932,9 @@ namespace
                                                        {position[0], position[1]});
                                     componentChanged = true;
                                 } else {
-                                    SetStatus(state, "The edit was rejected: the polygon must remain simple and non-degenerate.");
+                                    SetStatus(
+                                        state,
+                                        "The edit was rejected: the polygon must remain simple and non-degenerate.");
                                 }
                             }
                             ImGui::PopID();
@@ -962,7 +945,8 @@ namespace
                     bool strokeEnabled = geometry->IsEnableThickness() && geometry->IsEnableJoinLineAlgorithm();
                     float strokeThickness = geometry->IsEnableThickness() ? geometry->GetThickness() : 2.0f;
                     int joinType = geometry->IsEnableJoinLineAlgorithm()
-                        ? JoinTypeToIndex(geometry->GetJoinLineAlgorithm()) : 0;
+                                       ? JoinTypeToIndex(geometry->GetJoinLineAlgorithm())
+                                       : 0;
 
                     if (ImGui::Checkbox("Edge extrusion", &strokeEnabled)) {
                         if (strokeEnabled) {
@@ -987,8 +971,11 @@ namespace
                     }
 
                     ImGui::TextDisabled("Topology: %s",
-                        geometry->IsConvexGeometry() ? "Convex" :
-                        geometry->IsConcaveGeometry() ? "Concave" : "Degenerate / unknown");
+                                        geometry->IsConvexGeometry()
+                                            ? "Convex"
+                                            : geometry->IsConcaveGeometry()
+                                            ? "Concave"
+                                            : "Degenerate / unknown");
                 }
 
                 if (colliderConfig.has_value() && colliderConfig.value() != nullptr &&
@@ -1031,7 +1018,7 @@ namespace
                 ImGui::EndDisabled();
 
                 if (!editingDisabled && ImGui::BeginPopupModal("Confirm entity deletion", nullptr,
-                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                                                               ImGuiWindowFlags_AlwaysAutoResize)) {
                     ImGui::TextWrapped("Remove '%s' and all of its components from the active scene?",
                                        entityName.c_str());
                     ImGui::Separator();
@@ -1052,8 +1039,7 @@ namespace
     }
 
     template <typename StateT>
-    void ChangeActiveScene(StateT& state, LDDrift::Core& core, const std::string& sceneName)
-    {
+    void ChangeActiveScene(StateT& state, LDDrift::Core& core, const std::string& sceneName) {
         if (core.gui.runGame || core.sceneManager.FindScene(sceneName) == false ||
             LDDrift::SceneManager::HasPlayingAnimation()) {
             SetStatus(state, "Scene switch is unavailable while a scene animation is playing.");
@@ -1072,8 +1058,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawSceneManagerPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
-    {
+    void DrawSceneManagerPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         if (!state.showScenes)
             return;
 
@@ -1097,7 +1082,8 @@ namespace
             }
 
             ImGui::Separator();
-            ImGui::InputTextWithHint("##NewSceneName", "New scene name", state.newSceneName, sizeof(state.newSceneName));
+            ImGui::InputTextWithHint("##NewSceneName", "New scene name", state.newSceneName,
+                                     sizeof(state.newSceneName));
             if (ImGui::Button("Create Scene", ImVec2(-1.0f, 0.0f))) {
                 const std::string name = state.newSceneName;
                 if (name.empty() || name == "default" || core.sceneManager.FindScene(name)) {
@@ -1118,7 +1104,7 @@ namespace
                     ImGui::OpenPopup("Delete active scene");
 
                 if (ImGui::BeginPopupModal("Delete active scene", nullptr,
-                                            ImGuiWindowFlags_AlwaysAutoResize)) {
+                                           ImGuiWindowFlags_AlwaysAutoResize)) {
                     ImGui::TextWrapped("Delete scene '%s'? The editor will return to the default scene.",
                                        currentScene.c_str());
                     ImGui::Separator();
@@ -1145,8 +1131,7 @@ namespace
     }
 
     template <typename StateT>
-    void AppendConsoleOutput(StateT& state, LDDrift::Core& core)
-    {
+    void AppendConsoleOutput(StateT& state, LDDrift::Core& core) {
         core.consoleBuffer.clear();
         const std::streampos writePosition = core.consoleBuffer.tellp();
         if (writePosition == std::streampos(-1))
@@ -1183,13 +1168,12 @@ namespace
             if (state.consoleLines.size() > MaximumConsoleLines) {
                 const std::size_t excess = state.consoleLines.size() - MaximumConsoleLines;
                 state.consoleLines.erase(state.consoleLines.begin(),
-                    state.consoleLines.begin() + static_cast<std::ptrdiff_t>(excess));
+                                         state.consoleLines.begin() + static_cast<std::ptrdiff_t>(excess));
             }
         }
     }
 
-    [[nodiscard]] ImVec4 ConsoleLineColor(const std::string& line)
-    {
+    [[nodiscard]] ImVec4 ConsoleLineColor(const std::string& line) {
         if (line.find("ERROR") != std::string::npos)
             return {0.94f, 0.40f, 0.43f, 1.0f};
         if (line.find("WARNING") != std::string::npos)
@@ -1202,8 +1186,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawConsolePanel(StateT& state, LDDrift::Core& core)
-    {
+    void DrawConsolePanel(StateT& state, LDDrift::Core& core) {
         if (!state.showConsole)
             return;
 
@@ -1223,7 +1206,7 @@ namespace
             ImGui::Checkbox("Auto-scroll", &autoScroll);
             ImGui::SameLine();
             ImGui::TextDisabled("%zu lines", state.consoleLines.size() +
-                (state.consolePendingLine.empty() ? 0u : 1u));
+                                (state.consolePendingLine.empty() ? 0u : 1u));
             ImGui::Separator();
 
             ImGui::BeginChild("##ConsoleOutput", ImVec2(0.0f, 0.0f), false,
@@ -1238,8 +1221,8 @@ namespace
             while (clipper.Step()) {
                 for (int lineIndex = clipper.DisplayStart; lineIndex < clipper.DisplayEnd; ++lineIndex) {
                     const std::string& line = static_cast<std::size_t>(lineIndex) < state.consoleLines.size()
-                        ? state.consoleLines[static_cast<std::size_t>(lineIndex)]
-                        : state.consolePendingLine;
+                                                  ? state.consoleLines[static_cast<std::size_t>(lineIndex)]
+                                                  : state.consolePendingLine;
                     ImGui::PushStyleColor(ImGuiCol_Text, ConsoleLineColor(line));
                     ImGui::TextUnformatted(line.c_str());
                     ImGui::PopStyleColor();
@@ -1254,8 +1237,7 @@ namespace
     }
 
     template <typename StateT>
-    void OpenBuildDiagnostic(StateT& state, LDDrift::GUI& gui, const LDDrift::Compile::CompileError& error)
-    {
+    void OpenBuildDiagnostic(StateT& state, LDDrift::GUI& gui, const LDDrift::Compile::CompileError& error) {
         std::filesystem::path path(error.file);
         if (path.is_relative() && state.projectRoot.path.empty() == false)
             path = state.projectRoot.path / path;
@@ -1279,8 +1261,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawBuildPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Compile* compile)
-    {
+    void DrawBuildPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Compile* compile) {
         if (!state.showBuild)
             return;
 
@@ -1315,7 +1296,8 @@ namespace
                 const std::pmr::vector<LDDrift::Compile::CompileError> errors = compile->GetErrorLog();
                 if (errors.empty()) {
                     ImGui::TextDisabled(status == LDDrift::CompileBuildStatus::Succeeded
-                        ? "No compiler diagnostics." : "No diagnostics are available.");
+                                            ? "No compiler diagnostics."
+                                            : "No diagnostics are available.");
                 } else {
                     ImGui::Text("%zu diagnostics", errors.size());
                     ImGui::BeginChild("##BuildDiagnostics", ImVec2(0.0f, 0.0f), false,
@@ -1325,8 +1307,8 @@ namespace
                         ImGui::PushID(static_cast<int>(index));
                         const bool isError = error.severity == "error";
                         const ImVec4 color = isError
-                            ? ImVec4(0.93f, 0.43f, 0.43f, 1.0f)
-                            : ImVec4(0.94f, 0.74f, 0.39f, 1.0f);
+                                                 ? ImVec4(0.93f, 0.43f, 0.43f, 1.0f)
+                                                 : ImVec4(0.94f, 0.74f, 0.39f, 1.0f);
                         ImGui::TextColored(color, "%s", error.severity.c_str());
                         ImGui::SameLine();
                         ImGui::TextDisabled("%s:%d:%d", error.file.c_str(), error.line, error.column);
@@ -1344,8 +1326,7 @@ namespace
     }
 
     template <typename StateT>
-    [[nodiscard]] bool HasUnsavedDocuments(const StateT& state)
-    {
+    [[nodiscard]] bool HasUnsavedDocuments(const StateT& state) {
         return std::ranges::any_of(state.documents, [](const auto& document)
         {
             return document->editor->GetText() != document->savedText;
@@ -1353,8 +1334,7 @@ namespace
     }
 
     template <typename StateT>
-    void SaveDocument(StateT& state, EditorDocument& document)
-    {
+    void SaveDocument(StateT& state, EditorDocument& document) {
         const std::string content = document.editor->GetText();
         const bool contentChanged = content != document.savedText;
         std::ofstream output(document.path, std::ios::binary | std::ios::trunc);
@@ -1382,8 +1362,7 @@ namespace
     }
 
     template <typename StateT>
-    void SaveActiveDocument(StateT& state)
-    {
+    void SaveActiveDocument(StateT& state) {
         if (state.activeDocument >= state.documents.size()) {
             SetStatus(state, "No source document is open.");
             return;
@@ -1392,8 +1371,7 @@ namespace
     }
 
     template <typename StateT>
-    void SaveAllDocuments(StateT& state)
-    {
+    void SaveAllDocuments(StateT& state) {
         bool allSaved = true;
         for (const auto& document : state.documents) {
             document->dirty = document->editor->GetText() != document->savedText;
@@ -1406,8 +1384,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawCodeEditor(StateT& state)
-    {
+    void DrawCodeEditor(StateT& state) {
         if (!state.showEditor)
             return;
 
@@ -1435,15 +1412,16 @@ namespace
                         } else {
                             state.documents.erase(state.documents.begin() +
                                 static_cast<std::ptrdiff_t>(state.activeDocument));
-                            state.activeDocument = state.documents.empty() ? NoDocument :
-                                std::min(state.activeDocument, state.documents.size() - 1);
+                            state.activeDocument = state.documents.empty()
+                                                       ? NoDocument
+                                                       : std::min(state.activeDocument, state.documents.size() - 1);
                         }
                     }
                 }
 
                 ImGui::Separator();
                 if (ImGui::BeginTabBar("##OpenDocuments", ImGuiTabBarFlags_Reorderable |
-                                                             ImGuiTabBarFlags_FittingPolicyScroll)) {
+                                       ImGuiTabBarFlags_FittingPolicyScroll)) {
                     for (std::size_t index = 0; index < state.documents.size(); ++index) {
                         EditorDocument& document = *state.documents[index];
                         document.dirty = document.editor->GetText() != document.savedText;
@@ -1453,7 +1431,8 @@ namespace
                         label += "###" + document.path.generic_string();
 
                         const ImGuiTabItemFlags tabFlags = index == state.activeDocument
-                            ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+                                                               ? ImGuiTabItemFlags_SetSelected
+                                                               : ImGuiTabItemFlags_None;
                         if (ImGui::BeginTabItem(label.c_str(), nullptr, tabFlags)) {
                             state.activeDocument = index;
                             ImGui::TextDisabled("%s", document.path.string().c_str());
@@ -1468,7 +1447,7 @@ namespace
                 if (state.pendingCloseDocument < state.documents.size()) {
                     ImGui::OpenPopup("Unsaved document");
                     if (ImGui::BeginPopupModal("Unsaved document", nullptr,
-                                                ImGuiWindowFlags_AlwaysAutoResize)) {
+                                               ImGuiWindowFlags_AlwaysAutoResize)) {
                         const EditorDocument& document = *state.documents[state.pendingCloseDocument];
                         ImGui::TextWrapped("'%s' has unsaved changes. Discard them and close the tab?",
                                            document.path.filename().string().c_str());
@@ -1476,8 +1455,10 @@ namespace
                         if (ImGui::Button("Discard", ImVec2(90.0f, 0.0f))) {
                             state.documents.erase(state.documents.begin() +
                                 static_cast<std::ptrdiff_t>(state.pendingCloseDocument));
-                            state.activeDocument = state.documents.empty() ? NoDocument :
-                                std::min(state.pendingCloseDocument, state.documents.size() - 1);
+                            state.activeDocument = state.documents.empty()
+                                                       ? NoDocument
+                                                       : std::min(state.pendingCloseDocument,
+                                                                  state.documents.size() - 1);
                             state.pendingCloseDocument = NoDocument;
                             ImGui::CloseCurrentPopup();
                         }
@@ -1496,8 +1477,7 @@ namespace
 
     template <typename StateT>
     void DrawToolbar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core,
-                     LDDrift::Compile* compile, LDDrift::ProjectWatchTower* project)
-    {
+                     LDDrift::Compile* compile, LDDrift::ProjectWatchTower* project) {
         ImGui::BeginChild("##EditorToolbar", ImVec2(0.0f, 43.0f), false,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 6.0f);
@@ -1507,7 +1487,8 @@ namespace
         ImGui::SameLine(0.0f, 18.0f);
 
         const LDDrift::CompileBuildStatus buildStatus = compile != nullptr
-            ? compile->GetStatus() : LDDrift::CompileBuildStatus::Idle;
+                                                            ? compile->GetStatus()
+                                                            : LDDrift::CompileBuildStatus::Idle;
         const bool building = buildStatus == LDDrift::CompileBuildStatus::Building;
         if (state.refreshProjectAfterBuild && !building) {
             if (project != nullptr) {
@@ -1545,7 +1526,7 @@ namespace
 
         ImGui::SameLine(0.0f, 6.0f);
         const bool canRun = buildStatus == LDDrift::CompileBuildStatus::Succeeded &&
-                            !state.sourceChangedSinceBuild && !HasUnsavedDocuments(state);
+            !state.sourceChangedSinceBuild && !HasUnsavedDocuments(state);
         if (!gui.runGame && !canRun)
             ImGui::BeginDisabled();
         if (ImGui::Button(gui.runGame ? "Stop" : "Play", ImVec2(72.0f, 28.0f))) {
@@ -1594,8 +1575,7 @@ namespace
     }
 
     template <typename StateT>
-    void DrawMenuBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
-    {
+    void DrawMenuBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         if (!ImGui::BeginMenuBar())
             return;
 
@@ -1660,13 +1640,12 @@ namespace
     }
 
     template <typename StateT>
-    void DrawStatusBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
-    {
+    void DrawStatusBar(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         ImGui::BeginChild("##EditorStatusBar", ImVec2(0.0f, 23.0f), false,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         const ImVec4 modeColor = gui.runGame
-            ? ImVec4(0.43f, 0.80f, 0.62f, 1.0f)
-            : ImVec4(0.37f, 0.73f, 0.79f, 1.0f);
+                                     ? ImVec4(0.43f, 0.80f, 0.62f, 1.0f)
+                                     : ImVec4(0.37f, 0.73f, 0.79f, 1.0f);
         ImGui::TextColored(modeColor, "%s", gui.runGame ? "PLAY MODE" : "EDIT MODE");
 
         const std::string projectName = core.projectWatchTower.GetProjectName();
@@ -1690,15 +1669,14 @@ namespace
     }
 
     template <typename StateT>
-    void BuildDefaultLayout(StateT& state, const ImGuiID dockspaceID, const ImVec2& size)
-    {
-        ImGui::DockBuilderRemoveNode(dockspaceID);
-        ImGui::DockBuilderAddNode(dockspaceID, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockspaceID, size);
+    void BuildDefaultLayout(StateT& state, const ImGuiID dockSpaceID, const ImVec2& size) {
+        ImGui::DockBuilderRemoveNode(dockSpaceID);
+        ImGui::DockBuilderAddNode(dockSpaceID, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockSpaceID, size);
 
         ImGuiID left = 0;
         ImGuiID remaining = 0;
-        ImGui::DockBuilderSplitNode(dockspaceID, ImGuiDir_Left, 0.22f, &left, &remaining);
+        ImGui::DockBuilderSplitNode(dockSpaceID, ImGuiDir_Left, 0.22f, &left, &remaining);
 
         ImGuiID right = 0;
         ImGuiID centerAndBottom = 0;
@@ -1721,12 +1699,11 @@ namespace
         ImGui::DockBuilderDockWindow(CodeEditorWindowName.data(), center);
 
         state.centralDockNode = center;
-        ImGui::DockBuilderFinish(dockspaceID);
+        ImGui::DockBuilderFinish(dockSpaceID);
     }
 
     template <typename StateT>
-    void DrawExitPopup(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core)
-    {
+    void DrawExitPopup(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         if (state.showExitPopup)
             ImGui::OpenPopup("Exit Lucid Drift");
 
@@ -1766,7 +1743,6 @@ namespace
             ImGui::EndPopup();
         }
     }
-
 }
 
 struct LDDrift::GUI::State
@@ -1818,29 +1794,23 @@ struct LDDrift::GUI::State
     std::chrono::steady_clock::time_point statusTimestamp{};
 };
 
-LDDrift::GUI::GUI() : state(std::make_unique<State>())
-{
-}
+LDDrift::GUI::GUI() : state(std::make_unique<State>()) {}
 
-void LDDrift::GUI::SetCorePTR(Core* corePTR) noexcept
-{
+void LDDrift::GUI::SetCorePTR(Core* corePTR) noexcept {
     core = corePTR;
 }
 
-void LDDrift::GUI::SetCompilePTR(Compile* compilePTR) noexcept
-{
+void LDDrift::GUI::SetCompilePTR(Compile* compilePTR) noexcept {
     compile = compilePTR;
 }
 
-void LDDrift::GUI::SetProjectWatchTower_PTR(ProjectWatchTower* projectWatchTowerPTR) noexcept
-{
+void LDDrift::GUI::SetProjectWatchTower_PTR(ProjectWatchTower* projectWatchTowerPTR) noexcept {
     projectWatchTower = projectWatchTowerPTR;
     if (state)
         state->projectTreeReady = false;
 }
 
-void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow)
-{
+void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     if (initialized)
         return;
     if (glfwWindow == nullptr)
@@ -1867,8 +1837,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow)
     initialized = true;
 }
 
-void LDDrift::GUI::BeginRenderGUI()
-{
+void LDDrift::GUI::BeginRenderGUI() {
     if (ImGui::GetCurrentContext() == nullptr)
         return;
 
@@ -1933,8 +1902,7 @@ bool LDDrift::GUI::OpenDocument(const std::filesystem::path& requestedPath) cons
     return true;
 }
 
-void LDDrift::GUI::DrawEditor()
-{
+void LDDrift::GUI::DrawEditor() {
     if (!initialized || core == nullptr || !state)
         return;
 
@@ -1977,17 +1945,17 @@ void LDDrift::GUI::DrawEditor()
 
     ImGui::BeginChild("##EditorDockingRegion", ImVec2(0.0f, -25.0f), false,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    const ImGuiID dockspaceID = ImGui::GetID("LucidDrift_Workspace");
-    const ImVec2 dockspaceSize = ImGui::GetContentRegionAvail();
-    if (editorState.resetLayout || ImGui::DockBuilderGetNode(dockspaceID) == nullptr) {
-        BuildDefaultLayout(editorState, dockspaceID, dockspaceSize);
+    const ImGuiID dockSpaceID = ImGui::GetID("LucidDrift_Workspace");
+    const ImVec2 dockSpaceSize = ImGui::GetContentRegionAvail();
+    if (editorState.resetLayout || ImGui::DockBuilderGetNode(dockSpaceID) == nullptr) {
+        BuildDefaultLayout(editorState, dockSpaceID, dockSpaceSize);
         editorState.resetLayout = false;
     }
 
     // The central node is deliberately left empty. The engine's viewport remains
     // owned by the renderer/window layer and may be integrated there independently.
-    ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
-    if (const ImGuiDockNode* const centralNode = ImGui::DockBuilderGetCentralNode(dockspaceID))
+    ImGui::DockSpace(dockSpaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+    if (const ImGuiDockNode* const centralNode = ImGui::DockBuilderGetCentralNode(dockSpaceID))
         editorState.centralDockNode = centralNode->ID;
     ImGui::EndChild();
     DrawStatusBar(editorState, *this, *core);
@@ -2003,8 +1971,7 @@ void LDDrift::GUI::DrawEditor()
     DrawCodeEditor(editorState);
 }
 
-void LDDrift::GUI::EndRenderGUI()
-{
+void LDDrift::GUI::EndRenderGUI() {
     if (!initialized)
         return;
 
@@ -2013,8 +1980,7 @@ void LDDrift::GUI::EndRenderGUI()
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
-void LDDrift::GUI::Shutdown() noexcept
-{
+void LDDrift::GUI::Shutdown() noexcept {
     if (!initialized)
         return;
 
@@ -2024,7 +1990,6 @@ void LDDrift::GUI::Shutdown() noexcept
     initialized = false;
 }
 
-LDDrift::GUI::~GUI()
-{
+LDDrift::GUI::~GUI() {
     Shutdown();
 }

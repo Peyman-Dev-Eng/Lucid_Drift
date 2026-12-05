@@ -84,6 +84,6 @@ namespace LDDrift
         ~Core();
     }; // class Core
     inline LDDrift::Core* CORE_PTR = nullptr;
-} // namespace LDDrift
+}
 
 #endif

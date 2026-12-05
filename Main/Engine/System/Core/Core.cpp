@@ -51,10 +51,6 @@ void LDDrift::Core::InitCore() {
     // scene manager system initialization
     sceneManager.Initialize();
     codePathfinder.initializeCodePathfinder();
-    //Write_Read_UserProjectSetting.SetCore_PTR(this);
-    //Write_Read_UserProjectSetting.SetProjectWatchTowerPTR(&this->projectWatchTower);
-    //Write_Read_UserProjectSetting.CreateSettingFolder();
-    //Write_Read_UserProjectSetting.ReadSettingsOfUserProject();
     textureRender.SetCorePTR(this);
     textureRender.Initialize();
     // api initialization
