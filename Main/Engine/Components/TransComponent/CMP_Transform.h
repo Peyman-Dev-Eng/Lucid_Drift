@@ -26,13 +26,13 @@ namespace LDDrift
     public:
         struct Scale
         {
-            std::float32_t x = 1.0f;
-            std::float32_t y = 1.0f;
+            float x = 1.0f;
+            float y = 1.0f;
         };
 
     private:
         // main data
-        Scale scale;
+        Scale scale{.x = 1.0f,.y = 1.0f};
         LDDrift::Angle rotation = 0;
         LDDrift::VecPos2D translation{0, 0};
 
