@@ -47,3 +47,15 @@ LDDrift::CMP_Render::RenderData LDDrift::CMP_Render::GetRenderData() const noexc
 void LDDrift::CMP_Render::SetID(const std::uint64_t& ActorID) {
     ID_ACTOR = ActorID;
 }
+
+void LDDrift::CMP_Render::Activate() {
+    Active = true;
+}
+
+void LDDrift::CMP_Render::Deactivate() {
+    Active = false;
+}
+
+bool LDDrift::CMP_Render::GetActive() const noexcept {
+    return Active;
+}

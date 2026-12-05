@@ -26,6 +26,7 @@ namespace LDDrift
             std::pmr::vector<float> VERTICES;
         };
     private:
+        bool Active = true;
         std::uint64_t ID_ACTOR;
         std::pmr::vector<float> vertices;
         float ColorMultiplierOnRenderColorActor = 1.0f;
@@ -37,6 +38,9 @@ namespace LDDrift
         void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f); // This function is called first.
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& points); // Second stage of this function
         void SetColors(const VecCol& color); // Step three of this is a function
+        void Activate();
+        void Deactivate();
+        [[nodiscard]] bool GetActive() const noexcept;
         [[nodiscard]] RenderData GetRenderData() const noexcept;
     };
 } // LDDrift
