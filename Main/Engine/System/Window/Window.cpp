@@ -22,6 +22,8 @@ LDDrift::Window::Window() : s_renderer(nullptr) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_RESIZABLE, GL_TRUE);
     glfwWindowHint(GLFW_SAMPLES, 4);
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "lucid-drift");
+    glfwWindowHint(GLFW_STENCIL_BITS, 8);
 
     settings.title = "NONE";
     settings.width = 500;
@@ -124,7 +126,14 @@ void LDDrift::Window::CreateFullscreenWindow() {
 
     glEnable(GL_MULTISAMPLE);
     glEnable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    GLint stencilBits = 0;
+    glGetIntegerv(GL_STENCIL_BITS, &stencilBits);
+    if (stencilBits < 8) {
+        std::cerr << "stencil bits must be at least 8" << std::endl;
+    }
 
 #ifdef __WIN32
     glfwSetScrollCallback(screen, LDDrift::input::Mouse::ScrollCallback);
@@ -244,8 +253,8 @@ LDDrift::Window::~Window() {
 }
 
 void LDDrift::Window::SetViewportSize(const LDDrift::VecPos2D& size) {
-    settings.viewPortWidth = size.X;
-    settings.viewPortHeight = size.Y;
+    settings.viewPortWidth = static_cast<int>(size.X);
+    settings.viewPortHeight = static_cast<int>(size.Y);
 }
 
 void LDDrift::Window::SetViewportSize(const int width, const int height) {

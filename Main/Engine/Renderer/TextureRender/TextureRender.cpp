@@ -22,10 +22,10 @@ GLuint LDDrift::TextureRender::Compile(const GLenum type, const char* const shad
     const GLuint shader = glCreateShader(type);
     glShaderSource(shader, 1, &shaderSource, nullptr);
     glCompileShader(shader);
-    GLint ShaderCompileStatus;
+    GLint ShaderCompileStatus = 0;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &ShaderCompileStatus);
     if (ShaderCompileStatus == GL_FALSE) {
-        GLint InfoLogLength;
+        GLint InfoLogLength = 0;
         glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &InfoLogLength);
         char InfoLog[InfoLogLength];
         glGetShaderInfoLog(shader, InfoLogLength, &InfoLogLength, InfoLog);
@@ -118,11 +118,11 @@ void LDDrift::TextureRender::Initialize() {
     glDeleteShader(VertexShader);
     glDeleteShader(FragmentShader);
 
-    GLint ProgramLinkStatus;
+    GLint ProgramLinkStatus = 0;
     glGetProgramiv(program, GL_LINK_STATUS, &ProgramLinkStatus);
 
     if (ProgramLinkStatus == GL_FALSE) {
-        GLint InfoLogLength;
+        GLint InfoLogLength = 0;
         glGetProgramiv(program, GL_INFO_LOG_LENGTH, &InfoLogLength);
         char InfoLog[InfoLogLength];
         glGetProgramInfoLog(program, InfoLogLength, &InfoLogLength, InfoLog);
@@ -173,7 +173,7 @@ void LDDrift::TextureRender::SendToGPU() {
 }
 
 void LDDrift::TextureRender::RemoveTexture(const LDDrift::Actors::Texture* texture) {
-    for (std::size_t Index = 0; Index < textures.size(); ++Index) {
+    for (auto Index = 0; Index < textures.size(); ++Index) {
         if (textures[Index].texture == texture) {
             textures.erase(textures.begin() + Index);
             howToReadDataFromGPU.erase(howToReadDataFromGPU.begin() + Index);

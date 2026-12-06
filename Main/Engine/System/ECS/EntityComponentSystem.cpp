@@ -146,11 +146,17 @@ void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMul
             geometries[GeometryComponentIndex].IsEnableJoinLineAlgorithm()) {
             if (const auto alg = geometries[GeometryComponentIndex].GetJoinLineAlgorithm();
                 alg == LDDrift::JoinLineType::Bevel) {
-                points = LDDrift::Triangulation_S::BevelTriangulation(geometries[GeometryComponentIndex]);
+                points = LDDrift::Triangulation_S::BevelTriangulation(geometries[GeometryComponentIndex].GetPoints(),
+                                                                      geometries[GeometryComponentIndex].
+                                                                      GetThickness());
             } else if (alg == LDDrift::JoinLineType::Miter) {
-                points = LDDrift::Triangulation_S::MiterTriangulation(geometries[GeometryComponentIndex]);
+                points = LDDrift::Triangulation_S::MiterTriangulation(geometries[GeometryComponentIndex].GetPoints(),
+                                                                      geometries[GeometryComponentIndex].
+                                                                      GetThickness());
             } else if (alg == LDDrift::JoinLineType::Round) {
-                points = LDDrift::Triangulation_S::RoundTriangulation(geometries[GeometryComponentIndex]);
+                points = LDDrift::Triangulation_S::RoundTriangulation(geometries[GeometryComponentIndex].GetPoints(),
+                                                                      geometries[GeometryComponentIndex].
+                                                                      GetThickness());
             }
         } else {
             points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);

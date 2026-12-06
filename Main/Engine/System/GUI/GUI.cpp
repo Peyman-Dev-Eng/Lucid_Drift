@@ -250,6 +250,23 @@ namespace
         state.statusTimestamp = std::chrono::steady_clock::now();
     }
 
+    bool IsImageFile(const std::filesystem::path& path) {
+        if (is_directory(path)) return false;
+        constexpr const char* const Formats[] = {".png", ".jpg"};
+        constexpr std::size_t size_typesArray = 2;
+        const std::string stringPath = path.filename().string();
+        bool imageFile = false;
+        for (std::size_t format = 0; format < size_typesArray; ++format) {
+            if (stringPath.find(Formats[format]) != std::string::npos) {
+                imageFile = true;
+                break;
+            }
+        }
+        return imageFile;
+    }
+
+    void DragAndDropTextureOnViewport(LDDrift::Core& core, const std::filesystem::path& path) {}
+
     template <typename StateT>
     void RefreshProjectTree(StateT& state, LDDrift::ProjectWatchTower* project) {
         state.projectRoot = {};
@@ -281,8 +298,9 @@ namespace
 
             const bool opened = ImGui::TreeNodeEx(node.name.c_str(), flags);
             if (opened) {
-                for (const ProjectNode& child : node.children)
+                for (const ProjectNode& child : node.children) {
                     DrawProjectNode(state, gui, child, filter);
+                }
                 ImGui::TreePop();
             }
         } else {
@@ -292,6 +310,18 @@ namespace
                 state.selectedProjectFile = node.path;
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                     gui.OpenDocument(node.path);
+            }
+            if (ImGui::BeginDragDropTarget()) {
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LD_ASSET_IMAGE")) {
+                    if (payload->IsDelivery()) {
+                        const auto* path = static_cast<const char*>(payload->Data);
+                        if (IsImageFile(std::filesystem::path(path))) {
+                            const std::filesystem::path fullPath = std::filesystem::path(path).lexically_normal();
+                            DragAndDropTextureOnViewport(*LDDrift::CORE_PTR, fullPath);
+                        }
+                    }
+                }
+                ImGui::EndDragDropTarget();
             }
         }
         ImGui::PopID();
@@ -600,7 +630,9 @@ namespace
         ImGui::SetNextItemWidth(310.0f);
         ImGui::InputTextWithHint("##EntityName", "Entity name", state.createEntityName, sizeof(state.createEntityName));
 
-        const char* primitiveNames[] = {"Rectangle", "Circle (polygon mesh)", "Line (filled quad)", "Regular polygon"};
+        const char* primitiveNames[] = {
+            "Rectangle", "Circle (polygon mesh)", "Line (filled quad)", "Regular polygon"
+        };
         ImGui::SetNextItemWidth(220.0f);
         ImGui::Combo("Primitive", &state.createPrimitive, primitiveNames, IM_ARRAYSIZE(primitiveNames));
 
@@ -614,12 +646,13 @@ namespace
             ImGui::DragFloat("Length", &state.lineLength, 1.0f, 1.0f, 10000.0f, "%.1f");
             ImGui::DragFloat("Width", &state.lineWidth, 0.5f, 0.1f, 1000.0f, "%.1f");
             ImGui::TextDisabled("The current Geometry component requires at least three vertices.");
-        } else {
+        } else if (state.createPrimitive == 3) {
             ImGui::DragInt("Sides", &state.polygonSides, 1.0f, 3, 128);
             ImGui::DragFloat("Radius", &state.primitiveRadius, 1.0f, 1.0f, 10000.0f, "%.1f");
         }
 
-        ImGui::ColorEdit4("Fill color", state.createColor, ImGuiColorEditFlags_AlphaBar);
+        if (state.createPrimitive != 1)
+            ImGui::ColorEdit4("Fill color", state.createColor, ImGuiColorEditFlags_AlphaBar);
         ImGui::Checkbox("Add collider", &state.createCollider);
         ImGui::Separator();
 
@@ -824,17 +857,17 @@ namespace
         }
     }
 
-    void TriangulateWithAlgorithm(std::pmr::vector<LDDrift::VecPos2D>& points, const LDDrift::CMP_Geometry* const geom,
+    void TriangulateWithAlgorithm(std::pmr::vector<LDDrift::VecPos2D>& points, const float& thickness,
                                   const LDDrift::JoinLineType& jlt) {
-        if (geom != nullptr) {
+        if (!points.empty()) {
             if (jlt == LDDrift::JoinLineType::Miter) {
-                points = LDDrift::Triangulation_S::MiterTriangulation(*geom);
+                points = LDDrift::Triangulation_S::MiterTriangulation(points, thickness);
                 return;
             } else if (jlt == LDDrift::JoinLineType::Round) {
-                points = LDDrift::Triangulation_S::RoundTriangulation(*geom);
+                points = LDDrift::Triangulation_S::RoundTriangulation(points, thickness);
                 return;
             } else if (jlt == LDDrift::JoinLineType::Bevel) {
-                points = LDDrift::Triangulation_S::BevelTriangulation(*geom);
+                points = LDDrift::Triangulation_S::BevelTriangulation(points, thickness);
                 return;
             }
         }
@@ -889,7 +922,7 @@ namespace
                 points = currentStatus.transformConfig.value()->Calculate(points);
             }
             // triangulation
-            TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value(),
+            TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value()->GetThickness(),
                                      currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
             if (ValidStatus.hasRenderComponent) {
                 currentStatus.renderConfig.value()->SetPoints(points);
@@ -1848,6 +1881,7 @@ namespace
         core.FBO_system.BindFrameBuffer();
         glViewport(0, 0, static_cast<GLsizei>(state.viewportWindowSize.x),
                    static_cast<GLsizei>(state.viewportWindowSize.y));
+        glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         core.shape_render.SetViewMatrix(core.mainRenderer.UpdateViewMatrix());
         core.shape_render.render();

@@ -156,11 +156,20 @@ void LDDrift::ShapeRender::render() const {
 
     glUseProgram(program);
     glBindVertexArray(VAO);
+
+    glEnable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+    glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+    glClearStencil(0);
+
     for (const ReadShapeVertices& shape : howToReadShapeData) {
         if (shape.count <= 0)
             continue;
+        glClear(GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
     }
+    glDisable(GL_STENCIL_TEST);
 }
 
 void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) const {

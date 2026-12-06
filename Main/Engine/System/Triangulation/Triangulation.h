@@ -44,11 +44,11 @@ namespace LDDrift
         static std::pmr::vector<LDDrift::VecPos2D> TriangulateForConvexOrConcaveShapes(
             std::pmr::vector<LDDrift::VecPos2D> PointsOfActor);
         // This function clears the shape and removes the messages
-        static std::pmr::vector<LDDrift::VecPos2D> BevelTriangulation(const LDDrift::CMP_Geometry& geom);
+        static std::pmr::vector<LDDrift::VecPos2D> BevelTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
         // This function clears the shape and collects the messages
-        static std::pmr::vector<LDDrift::VecPos2D> RoundTriangulation(const LDDrift::CMP_Geometry& geom);
+        static std::pmr::vector<LDDrift::VecPos2D> RoundTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
         // This function clears the shapes and resets the messages
-        static std::pmr::vector<LDDrift::VecPos2D> MiterTriangulation(const LDDrift::CMP_Geometry& geom);
+        static std::pmr::vector<LDDrift::VecPos2D> MiterTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
     };
 }
 

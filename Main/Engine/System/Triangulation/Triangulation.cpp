@@ -102,12 +102,10 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::TriangulateForConv
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation(const LDDrift::CMP_Geometry& geom) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     // extract data from geometry component
-    const std::pmr::vector<LDDrift::VecPos2D> points = geom.GetPoints();
     const std::size_t pointCount = points.size();
-    const float thick = geom.GetThickness();
-    const float HalfThick = thick / 2;
+    const float HalfThick = Thick / 2;
     // end extract section
     std::pmr::vector<LDDrift::VecPos2D> result;
     // Creating holes in the shape
@@ -115,7 +113,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
         const LDDrift::VecPos2D& p0 = points[point];
         const LDDrift::VecPos2D& p1 = points[(point + 1) % pointCount];
 
-        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, thick);
+        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, Thick);
 
         for (std::size_t lineGeomPoint = 0; lineGeomPoint < LINE_GEOMETRY_POINT_COUNT; ++lineGeomPoint) {
             result.push_back(lineGeom.GetPoint(lineGeomPoint));
@@ -155,7 +153,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(const LDDrift::CMP_Geometry& geom) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     const auto GetLineIntersection = [](
         const VecPos2D& A,
         const VecPos2D& V1,
@@ -174,10 +172,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         return A + (V1 * t);
     };
     // extract data from geometry component
-    const std::pmr::vector<LDDrift::VecPos2D> points = geom.GetPoints();
     const std::size_t pointCount = points.size();
-    const float thick = geom.GetThickness();
-    const float HalfThick = thick / 2;
+    const float HalfThick = Thick / 2;
     // end extract section
     std::pmr::vector<LDDrift::VecPos2D> result;
     // Creating holes in the shape
@@ -185,7 +181,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         const LDDrift::VecPos2D& p0 = points[point];
         const LDDrift::VecPos2D& p1 = points[(point + 1) % pointCount];
 
-        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, thick);
+        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, Thick);
 
         for (std::size_t lineGeomPoint = 0; lineGeomPoint < LINE_GEOMETRY_POINT_COUNT; ++lineGeomPoint) {
             result.push_back(lineGeom.GetPoint(lineGeomPoint));
@@ -253,12 +249,10 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::CreateCircle(
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation(const LDDrift::CMP_Geometry& geom) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     // extract data from geometry component
-    const std::pmr::vector<LDDrift::VecPos2D> points = geom.GetPoints();
     const std::size_t pointCount = points.size();
-    const float thick = geom.GetThickness();
-    const float HalfThick = thick / 2;
+    const float HalfThick = Thick / 2;
     // end extract section
     std::pmr::vector<LDDrift::VecPos2D> result;
     // Creating holes in the shape
@@ -266,7 +260,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation
         const LDDrift::VecPos2D& p0 = points[point];
         const LDDrift::VecPos2D& p1 = points[(point + 1) % pointCount];
 
-        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, thick);
+        CMP_Geometry lineGeom = LDDrift::func::CreateLineGeometry(p0, p1, Thick);
 
         for (std::size_t lineGeomPoint = 0; lineGeomPoint < LINE_GEOMETRY_POINT_COUNT; ++lineGeomPoint) {
             result.push_back(lineGeom.GetPoint(lineGeomPoint));

@@ -120,7 +120,6 @@ void LDDrift::Core::RunEngineFrame() {
     LDDrift::input::Mouse::GetMouseInputEvent();
     LDDrift::GUI::BeginRenderGUI();
     LDDrift::Core::CameraController();
-    window.ClearBuffer();
     shape_render.render();
     textureRender.Render();
     gui.EndRenderGUI();

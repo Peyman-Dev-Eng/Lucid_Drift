@@ -98,11 +98,11 @@ void LDDrift::Scene::CreateActor(const AddActorInfo& add_actor_info) {
         if (geoComponent.value().joinLineType != LDDrift::JoinLineType::Null) {
             if (const LDDrift::JoinLineType jlt = geoComponent.value().joinLineType;
                 jlt == LDDrift::JoinLineType::Bevel) {
-                points = LDDrift::Triangulation_S::BevelTriangulation(*mainGeometryComponentPtr);
+                points = LDDrift::Triangulation_S::BevelTriangulation(points, mainGeometryComponentPtr->GetThickness());
             } else if (jlt == LDDrift::JoinLineType::Miter) {
-                points = LDDrift::Triangulation_S::MiterTriangulation(*mainGeometryComponentPtr);
+                points = LDDrift::Triangulation_S::MiterTriangulation(points, mainGeometryComponentPtr->GetThickness());
             } else if (jlt == LDDrift::JoinLineType::Round) {
-                points = LDDrift::Triangulation_S::RoundTriangulation(*mainGeometryComponentPtr);
+                points = LDDrift::Triangulation_S::RoundTriangulation(points, mainGeometryComponentPtr->GetThickness());
             }
         } else {
             points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
@@ -210,11 +210,11 @@ void LDDrift::Scene::UpdateEntityOfScene(const std::string& ActorName) {
         points = trmComp->Calculate(points);
         if (geoComp->IsEnableJoinLineAlgorithm()) {
             if (geoComp->GetJoinLineAlgorithm() == LDDrift::JoinLineType::Bevel) {
-                points = LDDrift::Triangulation_S::BevelTriangulation(*geoComp);
+                points = LDDrift::Triangulation_S::BevelTriangulation(points, geoComp->GetThickness());
             } else if (geoComp->GetJoinLineAlgorithm() == LDDrift::JoinLineType::Miter) {
-                points = LDDrift::Triangulation_S::MiterTriangulation(*geoComp);
+                points = LDDrift::Triangulation_S::MiterTriangulation(points, geoComp->GetThickness());
             } else if (geoComp->GetJoinLineAlgorithm() == LDDrift::JoinLineType::Round) {
-                points = LDDrift::Triangulation_S::RoundTriangulation(*geoComp);
+                points = LDDrift::Triangulation_S::RoundTriangulation(points, geoComp->GetThickness());
             }
         } else {
             points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);

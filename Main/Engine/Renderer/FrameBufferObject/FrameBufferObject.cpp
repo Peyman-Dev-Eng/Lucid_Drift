@@ -38,6 +38,25 @@ bool LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsiz
     glGenFramebuffers(1, &FBO);
     glBindFramebuffer(GL_FRAMEBUFFER, FBO);
 
+    GLuint stencilAttachment = 0;
+
+    glGenRenderbuffers(1, &stencilAttachment);
+    glBindRenderbuffer(GL_RENDERBUFFER, stencilAttachment);
+
+    glRenderbufferStorage(
+        GL_RENDERBUFFER,
+        GL_DEPTH24_STENCIL8,
+        FBOWidth,
+        FBOHeight
+    );
+
+    glFramebufferRenderbuffer(
+        GL_FRAMEBUFFER,
+        GL_DEPTH_STENCIL_ATTACHMENT,
+        GL_RENDERBUFFER,
+        stencilAttachment
+    );
+
     // generate texture
     glGenTextures(1, &Texture);
     glBindTexture(GL_TEXTURE_2D, Texture);
