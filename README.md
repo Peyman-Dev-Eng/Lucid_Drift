@@ -347,6 +347,8 @@ in [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 
 ---
 
+![Lucid Drift Preview](docs/gifs/preview.gif)
+
 <div align="center">
 
 ### 🌊 Lucid Drift
