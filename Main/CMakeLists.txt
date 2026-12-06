@@ -462,6 +462,8 @@ add_library(Engine SHARED
         Engine/Components/GeometryComponent/CMP_Geometry.h
         Engine/Components/RenderComponent/CMP_Render.cpp
         Engine/Components/RenderComponent/CMP_Render.h
+        Engine/Renderer/FrameBufferObject/FrameBufferObject.cpp
+        Engine/Renderer/FrameBufferObject/FrameBufferObject.h
 )
 
 target_include_directories(Engine PUBLIC

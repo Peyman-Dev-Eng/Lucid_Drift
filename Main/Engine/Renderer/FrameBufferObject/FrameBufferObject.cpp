@@ -1,0 +1,75 @@
+//
+// Created by Develepment on 12/6/26.
+//
+
+#include "FrameBufferObject.h"
+
+#include <fmt/base.h>
+
+#include "Logger.h"
+
+LDDrift::FrameBufferObject::FrameBufferObject() = default;
+
+LDDrift::FrameBufferObject::~FrameBufferObject() = default;
+
+void LDDrift::FrameBufferObject::BindFrameBuffer() {
+    glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+    glViewport(0, 0, FBOWidth, FBOHeight);
+}
+
+
+GLuint LDDrift::FrameBufferObject::GetFinalTexture() const {
+    return Texture;
+}
+
+void LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsizei initHeight) {
+    if (initWidth <= 0 || initHeight <= 0) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, FRAME_BUFFER_OBJECT_RENDERER_SYSTEM,
+                                  Log(
+                                      "initWidth or initHeight input for generate texture output in frame biffer object system is not available",
+                                      LogType::HasZeroValueVariable));
+        return;
+    }
+
+    FBOWidth = initWidth;
+    FBOHeight = initHeight;
+
+    // generate frame buffer
+    glGenFramebuffers(1, &FBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+
+    // generate texture
+    glGenTextures(1, &Texture);
+    glBindTexture(GL_TEXTURE_2D, Texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, FBOWidth, FBOHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+
+    // send texture to frame buffer
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, Texture, 0);
+
+    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (status != GL_FRAMEBUFFER_COMPLETE) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, FRAME_BUFFER_OBJECT_RENDERER_SYSTEM,
+                                  Log("frame buffer status is not completed", LogType::FrameBufferObjectNotCompleted));
+    }
+}
+
+void LDDrift::FrameBufferObject::Resize(const GLsizei width, const GLsizei height) {
+    if (width <= 0 || height <= 0) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, FRAME_BUFFER_OBJECT_RENDERER_SYSTEM,
+                                  Log(
+                                      "initWidth or initHeight input for generate texture output in frame biffer object system is not available",
+                                      LogType::HasZeroValueVariable));
+        return;
+    }
+
+    FBOWidth = width;
+    FBOHeight = height;
+
+    glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+    glBindTexture(GL_TEXTURE_2D, Texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, FBOWidth, FBOHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+}
