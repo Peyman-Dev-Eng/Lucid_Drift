@@ -15,6 +15,23 @@
 #define DEBUG "DEBUG"
 #define ERROR "ERROR"
 #define WARNING "WARNING"
+#define ENGINE_PROGRAM "Engine"
+#define OPENGL_PROGRAM "OpenGL"
+#define IMGUI_PROGRAM "ImGui"
+#define SHAPE_RENDER_SYSTEM "Shape Render System"
+#define TEXTURE_RENDER_SYSTEM "Texture Render System"
+#define GRAPHIC_USER_INTERFACE_SYSTEM "GUI System"
+#define SCENE_SYSTEM "Scene System"
+#define SCENE_MANAGER_SYSTEM "Scene Manager System"
+#define CAMERA_SYSTEM "Camera System"
+#define COMPILE_SYSTEM "Compile System"
+#define CORE_SYSTEM "Core System"
+#define INPUT_SYSTEM "Input System"
+#define SCENE_ANIMATION_SYSTEM "Scene Animation System"
+#define WINDOW_SYSTEM "Window System"
+#define CODE_PATHFINDER_SYSTEM "Code Path Finder System"
+#define ENTITY_COMPONENT_SYSTEM "Entity Component System"
+#define FRAME_BUFFER_OBJECT_RENDERER_SYSTEM "Frame Buffer Object System"
 #include <string>
 #include <chrono>
 #include <filesystem>
@@ -84,6 +101,16 @@ namespace LDDrift
         ResultSearchComponentSucceeded,
         FoundEntityFailed,
         FoundEntitySucceeded,
+        RemoveEntityFromRenderListFailed,
+        RemoveEntityFromRenderListSucceeded,
+        RemoveDataFromGPUBuffer,
+        AddEntityToRenderListFailed,
+        AddEntityToRenderListSucceeded,
+        NotAvailableCustomizeFrameBufferObject,
+        AvailableCustomizeFrameBufferObject,
+        HasZeroValueVariable,
+        FrameBufferObjectNotCompleted,
+        FrameBufferObjectCompleted,
     };
 
     class Log final
