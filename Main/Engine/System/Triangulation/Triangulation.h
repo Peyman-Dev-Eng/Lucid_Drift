@@ -32,6 +32,7 @@ namespace LDDrift
     class Triangulation_S final
     {
     private:
+        static std::pmr::vector<LDDrift::VecPos2D> CreateCircle(const LDDrift::VecPos2D& center, const float radius, const int pointCount = 40);
         static bool Polygon_CCW(const std::pmr::vector<LDDrift::VecPos2D>& geom);
         static bool Polygon_CW(const std::pmr::vector<LDDrift::VecPos2D>& geom);
 

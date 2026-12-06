@@ -156,6 +156,23 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(const LDDrift::CMP_Geometry& geom) {
+    const auto GetLineIntersection = [](
+        const VecPos2D& A,
+        const VecPos2D& V1,
+        const VecPos2D& B,
+        const VecPos2D& V2
+    ) -> VecPos2D
+    {
+        const float denominator = func::CrossProduct(V1, V2);
+
+        if (std::abs(denominator) < 1e-6f)
+            return A;
+
+        const float t =
+            func::CrossProduct(B - A, V2) / denominator;
+
+        return A + (V1 * t);
+    };
     // extract data from geometry component
     const std::pmr::vector<LDDrift::VecPos2D> points = geom.GetPoints();
     const std::size_t pointCount = points.size();
@@ -200,17 +217,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         const VecPos2D Point_1_Line_2 = (P10 + (NORMAL_2 * (HalfThick * side)));
         const VecPos2D Point_2_Line_2 = (P01 + (NORMAL_2 * (HalfThick * side)));
 
-        PointMath::EquationOfaLine line1;
-
-        line1.a = PointMath::GetLineSlope(Point_1_Line_1, Point_2_Line_1);
-        line1.b = PointMath::GetVerticalIntercept(Point_1_Line_1, Point_2_Line_1);
-
-        PointMath::EquationOfaLine line2;
-
-        line2.a = PointMath::GetLineSlope(Point_1_Line_2, Point_2_Line_2);
-        line2.b = PointMath::GetVerticalIntercept(Point_1_Line_2, Point_2_Line_2);
-
-        const VecPos2D intersect = GetIntersectPointWithLines(line1, line2);
+        const VecPos2D intersect = GetLineIntersection(Point_2_Line_1, VectorLine_1, Point_1_Line_2, VectorLine_2);
 
         result.push_back(Point_2_Line_1);
         result.push_back(Point_1_Line_2);
@@ -219,6 +226,29 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         result.push_back(Point_2_Line_1);
         result.push_back(Point_1_Line_2);
         result.push_back(intersect);
+    }
+    return result;
+}
+
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::CreateCircle(
+    const LDDrift::VecPos2D& center, const float radius, const int pointCount) {
+    std::pmr::vector<LDDrift::VecPos2D> result;
+    const float angleValueToUpdate = 360.0f / static_cast<float>(pointCount);
+    float angle = 0;
+    for (std::size_t counter = 0; counter < pointCount; ++counter) {
+        const float rad = angle * std::numbers::pi_v<float> / 180.0f;
+        const float x = center.X + radius * std::cos(rad);
+        const float y = center.Y + radius * std::sin(rad);
+
+        const float rad2 = (angle + angleValueToUpdate) * std::numbers::pi_v<float> / 180.0f;
+        const float x2 = center.X + radius * std::cos(rad2);
+        const float y2 = center.Y + radius * std::sin(rad2);
+
+        angle += angleValueToUpdate;
+
+        result.push_back(center);
+        result.push_back({x, y});
+        result.push_back({x2, y2});
     }
     return result;
 }
@@ -242,22 +272,11 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation
             result.push_back(lineGeom.GetPoint(lineGeomPoint));
         }
     }
-    constexpr float AngleValueToUpdate = 360.0f / 15;
-    float angle = 0.0f;
-    for (std::size_t point = 0; point < pointCount; ++point) {
-        const float rad1 = angle * std::numbers::pi_v<float> / 180.0f;
-        const float rad2 = (angle + AngleValueToUpdate) * std::numbers::pi_v<float> / 180.0f;
-        const float x1 = points[point].X + HalfThick * std::cos(rad1);
-        const float y1 = points[point].Y + HalfThick * std::sin(rad1);
-
-        const float x2 = points[point].X + HalfThick * std::cos(rad2);
-        const float y2 = points[point].Y + HalfThick * std::sin(rad2);
-
-        result.push_back(LDDrift::VecPos2D{x1, y1});
-        result.push_back(LDDrift::VecPos2D{x2, y2});
-        result.push_back(points[point]);
-
-        angle += (AngleValueToUpdate * 2);
+    for (const auto& point : points) {
+        auto circlePoints = CreateCircle(point, HalfThick);
+        for (const auto& circlePoint : circlePoints) {
+            result.push_back(circlePoint);
+        }
     }
     return result;
 }
