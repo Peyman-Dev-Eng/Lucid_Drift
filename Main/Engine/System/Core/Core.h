@@ -40,6 +40,7 @@
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
 
 #include "Compile.h"
+#include "Renderer/FrameBufferObject/FrameBufferObject.h"
 #include "SubSystems/ID_Generator/IDGenerator.h"
 
 namespace LDDrift
@@ -75,6 +76,7 @@ namespace LDDrift
         LDDrift::SceneManager sceneManager;
         LDDrift::IDGenerator idGenerator;
         LDDrift::SceneAnimation sceneAnimation;
+        LDDrift::FrameBufferObject FBO_system;
 
         // functions
         explicit Core();

@@ -65,8 +65,9 @@ GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
         glGetShaderInfoLog(shader, logLength, nullptr, log.data());
         glDeleteShader(shader);
         throw std::runtime_error(
-            std::string(type == GL_VERTEX_SHADER ? "Vertex shader compilation failed: "
-                                                   : "Fragment shader compilation failed: ") + log.data()
+            std::string(type == GL_VERTEX_SHADER
+                            ? "Vertex shader compilation failed: "
+                            : "Fragment shader compilation failed: ") + log.data()
         );
     }
 
@@ -210,8 +211,8 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
     if (HasInsufficientCapacity(dataSize)) {
         const GLsizeiptr requiredCapacity = BufferSize + dataSize;
         const GLsizeiptr doubledCapacity = BufferCapacity > std::numeric_limits<GLsizeiptr>::max() / 2
-            ? std::numeric_limits<GLsizeiptr>::max()
-            : BufferCapacity * 2;
+                                               ? std::numeric_limits<GLsizeiptr>::max()
+                                               : BufferCapacity * 2;
         const GLsizeiptr newCapacity = std::max(doubledCapacity, requiredCapacity);
         if (newCapacity < requiredCapacity)
             throw std::length_error("Unable to grow the OpenGL render buffer to the required size.");
@@ -250,6 +251,9 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
 
     BufferSize += dataSize;
     indexOfFirstVertexInVertexArray += static_cast<GLint>(glVertexCount);
+    LDDrift::Logger::DebugLog("Engine", SHAPE_RENDER_SYSTEM,
+                              Log("successfully add entity to shape render system",
+                                  LogType::AddEntityToRenderListSucceeded));
 }
 
 void LDDrift::ShapeRender::DeleteBuffer() {
@@ -266,6 +270,8 @@ void LDDrift::ShapeRender::DeleteBuffer() {
     howToReadShapeData.clear();
     BufferSize = 0;
     indexOfFirstVertexInVertexArray = 0;
+    LDDrift::Logger::DebugLog("Engine", "Shape Render System",
+                              Log("Clear GPU Buffer Data", LogType::RemoveDataFromGPUBuffer));
 }
 
 void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
@@ -309,6 +315,9 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
         BufferSize -= removed.Size;
         indexOfFirstVertexInVertexArray -= static_cast<GLint>(removed.count);
         howToReadShapeData.erase(howToReadShapeData.begin() + static_cast<std::ptrdiff_t>(removeIndex));
+        LDDrift::Logger::DebugLog("Engine", "Shape Render System",
+                                  Log("successfully remove entity from render list",
+                                      LogType::RemoveEntityFromRenderListSucceeded));
         return;
     }
 }

@@ -140,10 +140,7 @@ void LDDrift::Core::RunGameFrame() {
         input::Keyboard::GetKeyInputEvent();
         input::Mouse::GetMouseInputEvent();
         GUI::BeginRenderGUI();
-        window.ClearBuffer();
         EngineAPI::tick(LDDrift::func::GetDeltaTime());
-        shape_render.render();
-        textureRender.Render();
         gui.EndRenderGUI();
         window.Update();
         input::Keyboard::Update();

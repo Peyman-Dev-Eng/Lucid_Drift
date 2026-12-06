@@ -203,7 +203,7 @@ bool LDDrift::CMP_Geometry::IsEnableJoinLineAlgorithm() const noexcept {
 
 LDDrift::JoinLineType LDDrift::CMP_Geometry::GetJoinLineAlgorithm() const {
     if (IsEnableJoinLineAlgorithm() == false) {
-        throw LDDrift::Except("Engine", "Geometry Component", "not found join line algorithm for geometry");
+        return LDDrift::JoinLineType::Null;
     }
     return geom.JoinLineAlgorithm.value();
 }

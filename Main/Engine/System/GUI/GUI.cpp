@@ -47,6 +47,8 @@
 #include <utility>
 #include <vector>
 
+#include "System/Scene/Scene.h"
+
 namespace
 {
     constexpr std::string_view RootWindowName = "##LucidDriftEditorRoot";
@@ -57,7 +59,16 @@ namespace
     constexpr std::string_view BuildWindowName = "Build";
     constexpr std::string_view SceneWindowName = "Scenes";
     constexpr std::string_view CodeEditorWindowName = "Code Editor";
+    constexpr std::string_view ViewportWindowName = "Viewport";
     constexpr std::size_t NoDocument = std::numeric_limits<std::size_t>::max();
+
+    struct ActorInValidStatus
+    {
+        bool hasGeometryComponent = false;
+        bool hasTransformComponent = false;
+        bool hasColliderComponent = false;
+        bool hasRenderComponent = false;
+    };
 
     struct ProjectNode
     {
@@ -436,13 +447,14 @@ namespace
         ImGui::End();
     }
 
-    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const float width, const float height) {
-        const float halfWidth = width * 0.5f;
-        const float halfHeight = height * 0.5f;
-        return {
-            {-halfWidth, -halfHeight}, {halfWidth, -halfHeight},
-            {halfWidth, halfHeight}, {-halfWidth, halfHeight}
-        };
+    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const LDDrift::VecPos2D& LeftUp_Point,
+                                                                     const float width, const float height) {
+        std::pmr::vector<LDDrift::VecPos2D> points;
+        points.push_back(LeftUp_Point);
+        points.push_back(LDDrift::VecPos2D{LeftUp_Point.X + width, LeftUp_Point.Y});
+        points.push_back(LDDrift::VecPos2D{LeftUp_Point.X + width, LeftUp_Point.Y - height});
+        points.push_back(LDDrift::VecPos2D{LeftUp_Point.X, LeftUp_Point.Y - height});
+        return points;
     }
 
     [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRegularPolygon(const float radius,
@@ -492,7 +504,8 @@ namespace
         std::pmr::vector<LDDrift::VecPos2D> points;
         switch (state.createPrimitive) {
         case 0:
-            points = BuildRectangle(state.rectangleWidth, state.rectangleHeight);
+            points = BuildRectangle(LDDrift::VecPos2D{state.rectangleLeftUpPoint[0], state.rectangleLeftUpPoint[1]},
+                                    state.rectangleWidth, state.rectangleHeight);
             break;
         case 1:
             points = BuildRegularPolygon(state.primitiveRadius, 32);
@@ -811,6 +824,23 @@ namespace
         }
     }
 
+    void TriangulateWithAlgorithm(std::pmr::vector<LDDrift::VecPos2D>& points, const LDDrift::CMP_Geometry* const geom,
+                                  const LDDrift::JoinLineType& jlt) {
+        if (geom != nullptr) {
+            if (jlt == LDDrift::JoinLineType::Miter) {
+                points = LDDrift::Triangulation_S::MiterTriangulation(*geom);
+                return;
+            } else if (jlt == LDDrift::JoinLineType::Round) {
+                points = LDDrift::Triangulation_S::RoundTriangulation(*geom);
+                return;
+            } else if (jlt == LDDrift::JoinLineType::Bevel) {
+                points = LDDrift::Triangulation_S::BevelTriangulation(*geom);
+                return;
+            }
+        }
+        points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
+    }
+
     [[nodiscard]] int JoinTypeToIndex(const LDDrift::JoinLineType joinType) {
         switch (joinType) {
         case LDDrift::JoinLineType::Miter: return 0;
@@ -821,30 +851,53 @@ namespace
         return 0;
     }
 
+    ActorInValidStatus CheckValidActorStatus(const LDDrift::Scene::ActorInfo& actorInfo) {
+        ActorInValidStatus status;
+        // first condition
+        if (actorInfo.geometryConfig.has_value() &&
+            actorInfo.geometryConfig.value() != nullptr)
+            status.hasGeometryComponent = true;
+        // second condition
+        if (actorInfo.colliderConfig.has_value() &&
+            actorInfo.colliderConfig.value() != nullptr)
+            status.hasColliderComponent = true;
+        // thurid condition
+        if (actorInfo.renderConfig.has_value() &&
+            actorInfo.renderConfig.value() != nullptr)
+            status.hasRenderComponent = true;
+        // fourth condition
+        if (actorInfo.transformConfig.has_value() &&
+            actorInfo.transformConfig.value() != nullptr)
+            status.hasTransformComponent = true;
+        return status;
+    }
+
     void RefreshEntityRender(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
         const auto entityID = scene.FindActorID(entityName);
         if (!entityID.has_value())
             return;
 
-        const LDDrift::Scene::ActorInfo before = scene.GetActor(entityName);
-        if (!before.geometryConfig.has_value() || !before.transformConfig.has_value() ||
-            !before.renderConfig.has_value() || before.geometryConfig.value() == nullptr ||
-            before.transformConfig.value() == nullptr || before.renderConfig.value() == nullptr)
-            return;
-
-        const bool shouldRender = before.renderConfig.value()->GetActive();
+        const auto currentStatus = scene.GetActor(entityName);
+        const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
         core.shape_render.RemoveActor(entityID.value());
-        scene.UpdateEntityOfScene(entityName);
-
-        const LDDrift::Scene::ActorInfo after = scene.GetActor(entityName);
-        if (after.colliderConfig.has_value() && after.colliderConfig.value() != nullptr) {
-            const std::pmr::vector<LDDrift::VecPos2D> transformedPoints =
-                after.transformConfig.value()->Calculate(after.geometryConfig.value()->GetPoints());
-            after.colliderConfig.value()->Load(transformedPoints);
+        if (ValidStatus.hasGeometryComponent) {
+            if (ValidStatus.hasColliderComponent) {
+                currentStatus.colliderConfig.value()->Load(currentStatus.geometryConfig.value()->GetPoints());
+            }
+            auto points = currentStatus.geometryConfig.value()->GetPoints();
+            if (ValidStatus.hasTransformComponent) {
+                points = currentStatus.transformConfig.value()->Calculate(points);
+            }
+            // triangulation
+            TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value(),
+                                     currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
+            if (ValidStatus.hasRenderComponent) {
+                currentStatus.renderConfig.value()->SetPoints(points);
+                currentStatus.renderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
+                if (currentStatus.renderConfig.value()->GetActive())
+                    core.shape_render.AddActor(currentStatus.renderConfig.value());
+            }
         }
-
-        if (shouldRender && after.renderConfig.has_value() && after.renderConfig.value() != nullptr)
-            core.shape_render.AddActor(after.renderConfig.value());
     }
 
     void RemoveEntity(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
@@ -902,7 +955,7 @@ namespace
                     }
 
                     float scaleValues[2] = {x, y};
-                    if (ImGui::DragFloat2("Scale", scaleValues, 0.01f, -1000.0f, 1000.0f, "%.3f")) {
+                    if (ImGui::DragFloat2("Scale", scaleValues, 0.01f, 0.1f, 1000.0f, "%.3f")) {
                         transform->SetScale({.x = scaleValues[0], .y = scaleValues[1]});
                         componentChanged = true;
                     }
@@ -1604,6 +1657,7 @@ namespace
         }
 
         if (ImGui::BeginMenu("View")) {
+            ImGui::MenuItem("Viewport", nullptr, &state.showViewport);
             ImGui::MenuItem("Project", nullptr, &state.showProject);
             ImGui::MenuItem("Hierarchy", nullptr, &state.showHierarchy);
             ImGui::MenuItem("Inspector", nullptr, &state.showInspector);
@@ -1743,10 +1797,82 @@ namespace
             ImGui::EndPopup();
         }
     }
+
+    bool IsValidWindowSize(float Size[2]) {
+        return Size[0] != 0.0f && Size[1] != 0.0f;
+    }
+
+    template <typename StateT>
+    void DrawViewport(StateT& state, LDDrift::Core& core) {
+        if (!state.showViewport) return;
+        ImGui::SetNextWindowDockID(state.centralDockNode, ImGuiCond_FirstUseEver);
+        if (!ImGui::Begin(ViewportWindowName.data())) {
+            ImGui::End();
+            return;
+        }
+        state.viewportWindowSize = ImGui::GetContentRegionAvail();
+        core.window.SetViewportSize(state.viewportWindowSize.x, state.viewportWindowSize.y);
+        if (state.viewportWindowSize.x <= 0.0f || state.viewportWindowSize.y <= 0.0f) {
+            ImGui::End();
+            return;
+        }
+        GLint previousDrawFramebuffer = 0;
+        GLint previousReadFramebuffer = 0;
+        GLint previousTexture = 0;
+        GLint previousViewport[4] = {};
+
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDrawFramebuffer);
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFramebuffer);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+        glGetIntegerv(GL_VIEWPORT, previousViewport);
+
+        if (!state.FrameBufferObjectInitialized) {
+            state.FrameBufferObjectInitialized =
+                core.FBO_system.Initialize(
+                    static_cast<GLsizei>(state.viewportWindowSize.x),
+                    static_cast<GLsizei>(state.viewportWindowSize.y)
+                );
+        }
+
+        if (state.FrameBufferObjectInitialized == false) {
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
+            glBindTexture(GL_TEXTURE_2D, previousTexture);
+
+            ImGui::TextDisabled("Could not initialize the viewport. Check the engine log for details.");
+            ImGui::End();
+            return;
+        }
+
+        core.FBO_system.Resize(state.viewportWindowSize.x, state.viewportWindowSize.y);
+        core.FBO_system.BindFrameBuffer();
+        glViewport(0, 0, static_cast<GLsizei>(state.viewportWindowSize.x),
+                   static_cast<GLsizei>(state.viewportWindowSize.y));
+        glClear(GL_COLOR_BUFFER_BIT);
+        core.shape_render.SetViewMatrix(core.mainRenderer.UpdateViewMatrix());
+        core.shape_render.render();
+        core.textureRender.Render();
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
+
+        glBindTexture(GL_TEXTURE_2D, previousTexture);
+
+        glViewport(
+            previousViewport[0],
+            previousViewport[1],
+            previousViewport[2],
+            previousViewport[3]
+        );
+        ImGui::Image(core.FBO_system.GetFinalTexture(), state.viewportWindowSize,
+                     ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        ImGui::End();
+    }
 }
 
 struct LDDrift::GUI::State
 {
+    bool FrameBufferObjectInitialized = false;
+    bool showViewport = true;
     bool showProject = true;
     bool showHierarchy = true;
     bool showInspector = true;
@@ -1786,9 +1912,12 @@ struct LDDrift::GUI::State
     float rectangleWidth = 120.0f;
     float rectangleHeight = 80.0f;
     float primitiveRadius = 60.0f;
+    float centerCirclePosition[3] = {0.0f, 0.0f, 0.0f};
     float lineLength = 150.0f;
     float lineWidth = 8.0f;
     float createColor[4] = {0.25f, 0.65f, 0.80f, 1.0f};
+    float rectangleLeftUpPoint[3]{0.0f, 0.0f, 0.0f};
+    ImVec2 viewportWindowSize = {0.0f, 0.0f};
 
     std::string statusMessage;
     std::chrono::steady_clock::time_point statusTimestamp{};
@@ -1962,6 +2091,7 @@ void LDDrift::GUI::DrawEditor() {
     DrawExitPopup(editorState, *this, *core);
     ImGui::End();
 
+    DrawViewport(editorState, *core);
     DrawProjectPanel(editorState, *this, projectWatchTower);
     DrawHierarchyPanel(editorState, *core);
     DrawInspectorPanel(editorState, *this, *core);
