@@ -159,12 +159,13 @@ void LDDrift::Core::EngineHandler() {
     //userProjectSetting.SetSettings(this);
 }
 
-void LDDrift::Core::End() const {
+void LDDrift::Core::End() {
     //Write_Read_UserProjectSetting.WriteSettingsOfUserProject();
     std::cout.rdbuf(oldC_outBuf);
     LDDrift::input::Keyboard::Destroy();
     LDDrift::input::Mouse::Destroy();
     LDDrift::EngineAPI::DestroyEngineAPI();
+    FBO_system.Free();
     window.DestroyWindow();
 }
 

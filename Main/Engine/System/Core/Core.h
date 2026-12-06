@@ -82,7 +82,7 @@ namespace LDDrift
         explicit Core();
         void Begin();
         void EngineHandler();
-        void End() const;
+        void End();
         ~Core();
     }; // class Core
     inline LDDrift::Core* CORE_PTR = nullptr;

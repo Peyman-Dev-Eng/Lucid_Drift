@@ -80,3 +80,16 @@ void LDDrift::FrameBufferObject::Resize(const GLsizei width, const GLsizei heigh
     glBindTexture(GL_TEXTURE_2D, Texture);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, FBOWidth, FBOHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 }
+
+void LDDrift::FrameBufferObject::Free() {
+    if (FBO != 0) {
+        glDeleteFramebuffers(1, &FBO);
+    }
+    if (Texture != 0) {
+        glDeleteTextures(1, &Texture);
+    }
+    Initialized = false;
+    FBOWidth = 0;
+    FBOHeight = 0;
+    FBO = 0;
+}
