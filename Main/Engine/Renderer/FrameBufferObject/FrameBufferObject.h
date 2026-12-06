@@ -19,12 +19,14 @@ namespace LDDrift
         GLsizei FBOWidth = 0;
         GLsizei FBOHeight = 0;
 
+        bool Initialized = false;
+
     public:
         FrameBufferObject();
         ~FrameBufferObject();
-        void Initialize(const GLsizei initWidth, const GLsizei initHeight);
+        bool Initialize(const GLsizei initWidth, const GLsizei initHeight);
         void Resize(const GLsizei width, const GLsizei height);
-        void BindFrameBuffer();
+        void BindFrameBuffer() const;
         [[nodiscard]] GLuint GetFinalTexture() const;
         void Free();
     };

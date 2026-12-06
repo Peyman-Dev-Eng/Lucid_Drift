@@ -12,9 +12,8 @@ LDDrift::FrameBufferObject::FrameBufferObject() = default;
 
 LDDrift::FrameBufferObject::~FrameBufferObject() = default;
 
-void LDDrift::FrameBufferObject::BindFrameBuffer() {
+void LDDrift::FrameBufferObject::BindFrameBuffer() const {
     glBindFramebuffer(GL_FRAMEBUFFER, FBO);
-    glViewport(0, 0, FBOWidth, FBOHeight);
 }
 
 
@@ -22,13 +21,14 @@ GLuint LDDrift::FrameBufferObject::GetFinalTexture() const {
     return Texture;
 }
 
-void LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsizei initHeight) {
+bool LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsizei initHeight) {
+    if (Initialized) return true;
     if (initWidth <= 0 || initHeight <= 0) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, FRAME_BUFFER_OBJECT_RENDERER_SYSTEM,
                                   Log(
                                       "initWidth or initHeight input for generate texture output in frame biffer object system is not available",
                                       LogType::HasZeroValueVariable));
-        return;
+        return false;
     }
 
     FBOWidth = initWidth;
@@ -54,7 +54,10 @@ void LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsiz
     if (status != GL_FRAMEBUFFER_COMPLETE) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, FRAME_BUFFER_OBJECT_RENDERER_SYSTEM,
                                   Log("frame buffer status is not completed", LogType::FrameBufferObjectNotCompleted));
+        return false;
     }
+    Initialized = true;
+    return Initialized;
 }
 
 void LDDrift::FrameBufferObject::Resize(const GLsizei width, const GLsizei height) {
@@ -63,6 +66,10 @@ void LDDrift::FrameBufferObject::Resize(const GLsizei width, const GLsizei heigh
                                   Log(
                                       "initWidth or initHeight input for generate texture output in frame biffer object system is not available",
                                       LogType::HasZeroValueVariable));
+        return;
+    }
+
+    if (width == FBOWidth && height == FBOHeight) {
         return;
     }
 
