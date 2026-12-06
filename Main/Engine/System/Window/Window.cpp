@@ -242,3 +242,13 @@ GLFWwindow* LDDrift::Window::GetWindow() const {
 LDDrift::Window::~Window() {
     this->DestroyWindow();
 }
+
+void LDDrift::Window::SetViewportSize(const LDDrift::VecPos2D& size) {
+    settings.viewPortWidth = size.X;
+    settings.viewPortHeight = size.Y;
+}
+
+void LDDrift::Window::SetViewportSize(const int width, const int height) {
+    settings.viewPortWidth = width;
+    settings.viewPortHeight = height;
+}

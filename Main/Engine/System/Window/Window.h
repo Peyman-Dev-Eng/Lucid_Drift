@@ -75,6 +75,8 @@ namespace LDDrift
 
     public:
         Window();
+        void SetViewportSize(const LDDrift::VecPos2D& size);
+        void SetViewportSize(int width, int height);
         void SetCorePTR(LDDrift::Core* core_ptr);
         void SetRendererPTR(LDDrift::ShapeRender*);
         void CreateWindow();
