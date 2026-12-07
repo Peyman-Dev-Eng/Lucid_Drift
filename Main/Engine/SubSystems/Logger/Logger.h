@@ -121,6 +121,8 @@ namespace LDDrift
         UseAntiAliasingSucceeded,
         FrameBufferObjectInitializedFailed,
         FrameBufferObjectInitializedSucceeded,
+        RemoveEntityFailed,
+        RemoveEntitySucceeded,
     };
 
     class Log final
