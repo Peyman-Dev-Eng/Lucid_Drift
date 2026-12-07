@@ -33,6 +33,7 @@
 #define ENTITY_COMPONENT_SYSTEM "Entity Component System"
 #define FRAME_BUFFER_OBJECT_RENDERER_SYSTEM "Frame Buffer Object System"
 #define TEXTURE_COMPONENT "Texture Component"
+#define TEXTURE_RENDER_COMPONENT "Texture Render Component"
 #include <string>
 #include <chrono>
 #include <filesystem>
@@ -114,6 +115,12 @@ namespace LDDrift
         FrameBufferObjectCompleted,
         FilePathHasNotBeenDetected,
         FilePathHasBeenDetected,
+        AntiAliasingEnabled,
+        AntiAliasingDisabled,
+        UseAntiAliasingFailed,
+        UseAntiAliasingSucceeded,
+        FrameBufferObjectInitializedFailed,
+        FrameBufferObjectInitializedSucceeded,
     };
 
     class Log final
