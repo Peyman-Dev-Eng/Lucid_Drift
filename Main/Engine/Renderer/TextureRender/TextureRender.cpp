@@ -65,11 +65,11 @@ void LDDrift::TextureRender::SetFragmentShaderSource() {
     FragmentShaderSource =
         "#version 460 core\n"
         "in vec2 outColor;\n"
-        "uniform sampler2D texture_S;\n"
+        "uniform sampler2D texture_Sampler;\n"
         "out vec4 fragColor;\n"
         "uniform float colorMultiplier;\n"
         "void main() {\n"
-        "    vec4 texColor = texture(texture_S, outColor);\n"
+        "    vec4 texColor = texture(texture_Sampler, outColor);\n"
         "    fragColor = vec4(texColor.rgb * colorMultiplier, texColor.a);\n"
         "}";
 }
@@ -189,7 +189,7 @@ void LDDrift::TextureRender::Render() const {
         glUseProgram(program);
         textures[_texture].texture->LoadTexture();
         SetColorMultiplier(textures[_texture].texture->GetColorMultiplierOfTexture());
-        glUniform1i(glGetUniformLocation(program, "texture_S"), 0);
+        glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
         glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), textures[_texture].use_U_VIEW_PROJECTION);
         glBindVertexArray(VAO);
         glDrawArrays(GL_TRIANGLE_FAN,

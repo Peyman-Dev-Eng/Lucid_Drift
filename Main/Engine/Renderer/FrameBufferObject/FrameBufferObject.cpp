@@ -353,10 +353,7 @@ void LDDrift::FrameBufferObject::Resolve() const {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, MSAAFBO);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, FBO);
 
-    glBlitFramebuffer(
-        0, 0, FBOWidth, FBOHeight,
-        0, 0, FBOWidth, FBOHeight,
-        GL_COLOR_BUFFER_BIT,
-        GL_NEAREST
-    );
+    glBlitFramebuffer(0, 0, FBOWidth, FBOHeight,
+                      0, 0, FBOWidth, FBOHeight,
+                      GL_COLOR_BUFFER_BIT,GL_NEAREST);
 }
