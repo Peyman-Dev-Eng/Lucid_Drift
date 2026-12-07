@@ -32,6 +32,7 @@
 #define CODE_PATHFINDER_SYSTEM "Code Path Finder System"
 #define ENTITY_COMPONENT_SYSTEM "Entity Component System"
 #define FRAME_BUFFER_OBJECT_RENDERER_SYSTEM "Frame Buffer Object System"
+#define TEXTURE_COMPONENT "Texture Component"
 #include <string>
 #include <chrono>
 #include <filesystem>
@@ -111,6 +112,8 @@ namespace LDDrift
         HasZeroValueVariable,
         FrameBufferObjectNotCompleted,
         FrameBufferObjectCompleted,
+        FilePathHasNotBeenDetected,
+        FilePathHasBeenDetected,
     };
 
     class Log final
