@@ -3,8 +3,9 @@
 #include <filesystem>
 #include <stdfloat>
 #include <string>
-
+#include <vector>
 #include "../../EngineLibraries/VecPosition2D/VecPos2D.h"
+#include "Components/TextureComponent/CMP_Texture.h"
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -30,6 +31,7 @@ namespace LDDrift
         float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
         LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
                                                  const float thickness);
+        std::pmr::vector<LDDrift::VecPos2D> GenerateTextureData(const std::pmr::vector<LDDrift::TextureVertex>& Data);
     }
 
     namespace PointMath

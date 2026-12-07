@@ -134,3 +134,11 @@ LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationO
 
     return intersection;
 }
+
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::func::GenerateTextureData(const std::pmr::vector<LDDrift::TextureVertex>& Data) {
+    std::pmr::vector<LDDrift::VecPos2D> ResultData;
+    for (const auto& Vertex : Data) {
+        ResultData.push_back(LDDrift::VecPos2D{Vertex.x, Vertex.y});
+    }
+    return ResultData;
+}
