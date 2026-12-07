@@ -347,7 +347,7 @@ namespace
                 ImGui::InputTextWithHint("##ProjectSearch", "Filter files...", state.projectSearch,
                                          sizeof(state.projectSearch));
 
-                ImGui::SetNextItemWidth(-ImGui::GetFrameHeightWithSpacing() - 6.0f);
+                ImGui::SetNextItemWidth(-ImGui::GetFrameHeightWithSpacing() - 40.0f);
                 ImGui::InputTextWithHint("##NewProjectFile", "Create file (e.g. src/player.cpp)",
                                          state.newFileName, sizeof(state.newFileName));
                 ImGui::SameLine();
@@ -1986,6 +1986,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.IniFilename = "imgui.ini";
     io.ConfigWindowsMoveFromTitleBarOnly = true;
 
     if (!ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true)) {
