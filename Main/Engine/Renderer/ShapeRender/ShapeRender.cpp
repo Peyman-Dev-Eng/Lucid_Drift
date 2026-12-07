@@ -78,7 +78,7 @@ GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
     return shader;
 }
 
-void LDDrift::ShapeRender::ConfigureVertexAttributes() {
+void LDDrift::ShapeRender::ConfigureVertexAttributes() const {
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
@@ -124,7 +124,7 @@ void LDDrift::ShapeRender::Initialize() {
     if (linkStatus != GL_TRUE) {
         GLint logLength = 0;
         glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
-        std::vector<GLchar> log(static_cast<std::size_t>(std::max(logLength, 1)), '\0');
+        std::vector log(static_cast<std::size_t>(std::max(logLength, 1)), '\0');
         glGetProgramInfoLog(program, logLength, nullptr, log.data());
         glDeleteProgram(program);
         glDeleteShader(VertexShader);
@@ -170,6 +170,7 @@ void LDDrift::ShapeRender::render() const {
     for (const ReadShapeVertices& shape : howToReadShapeData) {
         if (shape.count <= 0)
             continue;
+        glUniform1i(glGetUniformLocation(program, "useUViewProjection"), shape.useViewProjection);
         glClear(GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
     }
@@ -194,10 +195,11 @@ bool LDDrift::ShapeRender::HasInsufficientCapacity(const GLsizeiptr requiredSize
 
 void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
     if (RenderComponent == nullptr)
-        throw std::invalid_argument("ShapeRender::AddActor received a null Render component.");
+        throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                              "ShapeRender::AddActor received a null Render component.");
 
     const auto [id, vertices] = RenderComponent->GetRenderData();
-    if (FindActorWithId(id))
+    if (FindActorWithId(id) != -1)
         return;
     if (vertices.empty())
         return;
@@ -206,7 +208,7 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
 
     constexpr std::size_t floatsPerVertex = 7;
     const std::size_t vertexCount = vertices.size() / floatsPerVertex;
-    const std::size_t maxGLSize = static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max());
+    constexpr std::size_t maxGLSize = static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max());
     if (vertices.size() > maxGLSize / sizeof(float))
         throw std::length_error("Render data exceeds the OpenGL buffer size range.");
     if (vertexCount > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()))
@@ -255,6 +257,7 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
 
     const GLsizei glVertexCount = static_cast<GLsizei>(vertexCount);
     howToReadShapeData.push_back({
+        .useViewProjection = RenderComponent->isViewProjectionActive(),
         .id = id,
         .Offset = BufferSize,
         .Size = dataSize,
@@ -335,11 +338,19 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
     }
 }
 
-bool LDDrift::ShapeRender::FindActorWithId(const std::uint64_t& id) const {
-    return std::ranges::any_of(howToReadShapeData, [id](const ReadShapeVertices& record)
-    {
-        return record.id == id;
-    });
+int LDDrift::ShapeRender::FindActorWithId(const std::uint64_t& id) const {
+    for (int pos = 0; pos < howToReadShapeData.size(); ++pos) {
+        if (howToReadShapeData[pos].id == id) {
+            return pos;
+        }
+    }
+    return -1;
+}
+
+void LDDrift::ShapeRender::ValidateViewProjection(const std::uint64_t ActorID, const int status) {
+    const int FoundResult = FindActorWithId(ActorID);
+    if (FoundResult == -1) return;
+    howToReadShapeData[FoundResult].useViewProjection = status;
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;

@@ -42,6 +42,7 @@ namespace LDDrift
     private:
         struct ReadShapeVertices
         {
+            int useViewProjection = 1;
             std::uint64_t id;
             GLsizeiptr Offset;
             GLsizeiptr Size;
@@ -64,9 +65,9 @@ namespace LDDrift
         GLint indexOfFirstVertexInVertexArray = 0;
 
     private: // functions
-        [[nodiscard]] bool FindActorWithId(const std::uint64_t& ID) const;
+        [[nodiscard]] int FindActorWithId(const std::uint64_t& ID) const;
         [[nodiscard]] bool HasInsufficientCapacity(GLsizeiptr requiredSize) const;
-        void ConfigureVertexAttributes();
+        void ConfigureVertexAttributes() const;
         void SetFragmentShaderSource();
         void SetVertexShaderSource();
         static GLuint Compile(GLenum type, const char* source);
@@ -76,6 +77,7 @@ namespace LDDrift
         [[nodiscard]] bool FullStorage_VRAM_GPU() const;
         void Initialize();
         void AddActor(const CMP_Render* const RenderComponent);
+        void ValidateViewProjection(const std::uint64_t ActorID, const int status);
         void RemoveActor(const std::uint64_t& ActorID);
         void SetViewMatrix(const glm::mat4& view_projection) const;
         void render() const;
