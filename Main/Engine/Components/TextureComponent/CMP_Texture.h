@@ -11,10 +11,35 @@
 
 #ifndef LUCID_DRIFT_CMP_TEXTURE_H
 #define LUCID_DRIFT_CMP_TEXTURE_H
+#include <vector>
+#include <SubSystems/image_reader/ImageReader.h>
+#include "VecPos2D.h"
+#include "Actors/Texture/Texture.h"
 
 namespace LDDrift
 {
-    class CMP_Texture {};
+    struct TextureVertex
+    {
+        float x, y;
+        float u, v;
+    };
+
+    class CMP_Texture
+    {
+    private:
+        std::optional<std::filesystem::path> ImagePath = std::nullopt;
+        ImageReader imageReader;
+        std::pmr::vector<TextureVertex> data;
+
+    public:
+        CMP_Texture();
+        ~CMP_Texture();
+        void Load(const std::filesystem::path& ImagePath_);
+        void BuildTexturePosition(const LDDrift::VecPos2D& ImageTopLeftPoint);
+        [[nodiscard]] std::pmr::vector<TextureVertex> GetData() const;
+        [[nodiscard]] std::optional<std::filesystem::path> GetLoadedImagePath() const;
+        [[nodiscard]] bool isLoaded() const noexcept;
+    };
 }
 
 #endif
