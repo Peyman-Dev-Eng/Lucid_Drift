@@ -538,7 +538,7 @@ namespace
                                     state.rectangleWidth, state.rectangleHeight);
             break;
         case 1:
-            points = BuildRegularPolygon(state.primitiveRadius, 32);
+            points = BuildRegularPolygon(state.primitiveRadius, 64);
             break;
         case 2:
             {
@@ -641,7 +641,7 @@ namespace
             ImGui::DragFloat("Height", &state.rectangleHeight, 1.0f, 1.0f, 10000.0f, "%.1f");
         } else if (state.createPrimitive == 1) {
             ImGui::DragFloat("Radius", &state.primitiveRadius, 1.0f, 1.0f, 10000.0f, "%.1f");
-            ImGui::TextDisabled("A circle is represented by a 32-vertex convex polygon.");
+            ImGui::TextDisabled("A circle is represented by a 64-vertex convex polygon.");
         } else if (state.createPrimitive == 2) {
             ImGui::DragFloat("Length", &state.lineLength, 1.0f, 1.0f, 10000.0f, "%.1f");
             ImGui::DragFloat("Width", &state.lineWidth, 0.5f, 0.1f, 1000.0f, "%.1f");
@@ -1045,8 +1045,8 @@ namespace
                         componentChanged = true;
                     }
                     if (strokeEnabled) {
-                        if (ImGui::DragFloat("Thickness", &strokeThickness, 0.1f, 0.1f, 500.0f, "%.2f")) {
-                            geometry->EnableThickness(std::max(strokeThickness, 0.1f));
+                        if (ImGui::DragFloat("Thickness", &strokeThickness, 0.1f, 1.0f, 500.0f, "%.2f")) {
+                            geometry->EnableThickness(std::max(strokeThickness, 1.0f));
                             componentChanged = true;
                         }
                         const char* joins[] = {"Miter", "Round", "Bevel"};
@@ -1080,11 +1080,11 @@ namespace
                         const auto entityID = scene->FindActorID(entityName);
                         if (entityID.has_value()) {
                             if (visible) {
-                                render->Activate();
+                                render->ActivateRender();
                                 core.shape_render.AddActor(render);
                             } else {
                                 core.shape_render.RemoveActor(entityID.value());
-                                render->Deactivate();
+                                render->DeactivateRender();
                             }
                         }
                     }
@@ -1859,6 +1859,9 @@ namespace
         glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
         glGetIntegerv(GL_VIEWPORT, previousViewport);
 
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
+
         if (!state.FrameBufferObjectInitialized) {
             state.FrameBufferObjectInitialized =
                 core.FBO_system.Initialize(
@@ -1868,8 +1871,6 @@ namespace
         }
 
         if (state.FrameBufferObjectInitialized == false) {
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
             glBindTexture(GL_TEXTURE_2D, previousTexture);
 
             ImGui::TextDisabled("Could not initialize the viewport. Check the engine log for details.");
@@ -1886,6 +1887,7 @@ namespace
         core.shape_render.SetViewMatrix(core.mainRenderer.UpdateViewMatrix());
         core.shape_render.render();
         core.textureRender.Render();
+        core.FBO_system.Resolve();
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
 
