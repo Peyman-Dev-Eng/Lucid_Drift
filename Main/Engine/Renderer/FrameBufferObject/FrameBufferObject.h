@@ -24,6 +24,10 @@ namespace LDDrift
     class FrameBufferObject final
     {
     private:
+        GLuint MSAADepthStencil = 0;
+        const GLsizei Samples = 4;
+        GLuint MSAAFBO;
+        GLuint MSAATexture;
         GLuint FBO;
         GLuint Texture;
 
@@ -38,6 +42,7 @@ namespace LDDrift
         bool Initialize(const GLsizei initWidth, const GLsizei initHeight);
         void Resize(const GLsizei width, const GLsizei height);
         void BindFrameBuffer() const;
+        void Resolve() const;
         [[nodiscard]] GLuint GetFinalTexture() const;
         void Free();
     };
