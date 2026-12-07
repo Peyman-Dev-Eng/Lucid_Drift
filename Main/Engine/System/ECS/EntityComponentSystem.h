@@ -30,6 +30,14 @@ namespace LDDrift
         ~FoundEntityFailed() override = default;
     };
 
+    struct ViewEntityComponents
+    {
+        std::optional<std::pmr::vector<LDDrift::CMP_Collider*>> Colliders = std::nullopt;
+        std::optional<std::pmr::vector<LDDrift::CMP_Transform*>> Transforms = std::nullopt;
+        std::optional<std::pmr::vector<LDDrift::CMP_Render*>> Renders = std::nullopt;
+        std::optional<std::pmr::vector<LDDrift::CMP_Geometry*>> Geometries = std::nullopt;
+    };
+
     class EntityComponentSystem
     {
     private:
@@ -42,15 +50,6 @@ namespace LDDrift
             std::optional<std::uint32_t> TransformComponentIndex;
             std::optional<std::uint32_t> GeometryComponentIndex;
             std::optional<std::uint32_t> RenderComponentIndex;
-        };
-
-    public:
-        struct ViewEntityComponents
-        {
-            std::optional<std::pmr::vector<LDDrift::CMP_Collider*>> Colliders = std::nullopt;
-            std::optional<std::pmr::vector<LDDrift::CMP_Transform*>> Transforms = std::nullopt;
-            std::optional<std::pmr::vector<LDDrift::CMP_Render*>> Renders = std::nullopt;
-            std::optional<std::pmr::vector<LDDrift::CMP_Geometry*>> Geometries = std::nullopt;
         };
 
     private:
@@ -115,6 +114,7 @@ namespace LDDrift
             if (!found.has_value()) { // check not found entity
                 return false;
             }
+            std::string ComponentStringName;
             if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
                 if (entities[found.value()].ColliderComponentIndex.has_value()) {
                     return false;
@@ -122,6 +122,7 @@ namespace LDDrift
                 const std::uint32_t CreateComponentInIndex = colliders.size();
                 colliders.emplace_back();
                 entities[found.value()].ColliderComponentIndex = CreateComponentInIndex;
+                ComponentStringName = "Collider Component";
             } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
                 if (entities[found.value()].TransformComponentIndex.has_value()) {
                     return false;
@@ -129,6 +130,7 @@ namespace LDDrift
                 const std::uint32_t CreateComponentInIndex = transforms.size();
                 transforms.emplace_back();
                 entities[found.value()].TransformComponentIndex = CreateComponentInIndex;
+                ComponentStringName = "Transform Component";
             } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
                 if (entities[found.value()].GeometryComponentIndex.has_value()) {
                     return false;
@@ -136,6 +138,7 @@ namespace LDDrift
                 const std::uint32_t CreateComponentInIndex = geometries.size();
                 geometries.emplace_back();
                 entities[found.value()].GeometryComponentIndex = CreateComponentInIndex;
+                ComponentStringName = "Geometry Component";
             } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Render>) {
                 if (entities[found.value()].RenderComponentIndex.has_value()) {
                     return false;
@@ -144,9 +147,13 @@ namespace LDDrift
                 renders.emplace_back();
                 entities[found.value()].RenderComponentIndex = CreateComponentInIndex;
                 renders[CreateComponentInIndex].SetID(entity);
+                ComponentStringName = "Render Component";
             }
-            Logger::DebugLog("Engine", "ECS", LDDrift::Log("succeeded entity created: " + std::to_string(entity),
-                                                           LDDrift::LogType::AddComponentSucceeded));
+            Logger::DebugLog("Engine", "ECS",
+                             LDDrift::Log(
+                                 "succeeded add component to entity - target component: "
+                                 + ComponentStringName + " - entity: " + std::to_string(entity),
+                                 LDDrift::LogType::AddComponentSucceeded));
             return true;
         }
 

@@ -18,7 +18,12 @@ LDDrift::EntityComponentSystem::~EntityComponentSystem() = default;
 
 void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool useCollider,
                                                const bool useTransform, const bool useGeometry) {
-    if (FoundEntity(entity)) return;
+    if (FoundEntity(entity)) {
+        LDDrift::Logger::WarningLog(ENGINE_PROGRAM, ENTITY_COMPONENT_SYSTEM,
+                                    Log("can not create entity because founded entity - ID: " + std::to_string(entity),
+                                        LogType::CreateNewActorFailed));
+        return;
+    }
     ComponentRegistry newComponentRegistry{
         .entity = entity, .ColliderComponentIndex = std::nullopt, .TransformComponentIndex = std::nullopt
     };
@@ -34,6 +39,8 @@ void LDDrift::EntityComponentSystem::AddEntity(const Entity& entity, const bool 
         geometries.emplace_back();
         newComponentRegistry.GeometryComponentIndex = geometries.size() - 1;
     }
+    LDDrift::Logger::DebugLog(ENGINE_PROGRAM, ENTITY_COMPONENT_SYSTEM,
+                              Log("succeeded create entity into ECS", LogType::CreateNewActorSucceeded));
     entities.push_back(newComponentRegistry);
 }
 
@@ -85,12 +92,14 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         entities.erase(entities.begin() + result.value());
         // deactivate id and use for next actor
         CORE_PTR->idGenerator.DeactivateID(entity);
+        LDDrift::Logger::DebugLog(ENGINE_PROGRAM, ENTITY_COMPONENT_SYSTEM,
+                                  Log("Remove entity: " + std::to_string(entity), LogType::RemoveEntitySucceeded));
         return true;
     }
     return false;
 }
 
-LDDrift::EntityComponentSystem::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
+LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
     std::pmr::vector<CMP_Render*> RENDER_COMPONENTS;
     RENDER_COMPONENTS.reserve(renders.size());
     for (auto& render_cmp : renders) {
