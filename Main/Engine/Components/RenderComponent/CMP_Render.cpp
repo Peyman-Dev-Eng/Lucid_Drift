@@ -40,7 +40,7 @@ void LDDrift::CMP_Render::SetColors(const LDDrift::VecCol& color) {
     }
 }
 
-LDDrift::CMP_Render::RenderData LDDrift::CMP_Render::GetRenderData() const noexcept {
+LDDrift::RenderData LDDrift::CMP_Render::GetRenderData() const noexcept {
     return RenderData{.Id = ID_ACTOR, .VERTICES = vertices};
 }
 
@@ -48,14 +48,26 @@ void LDDrift::CMP_Render::SetID(const std::uint64_t& ActorID) {
     ID_ACTOR = ActorID;
 }
 
-void LDDrift::CMP_Render::Activate() {
+void LDDrift::CMP_Render::ActivateRender() {
     Active = true;
 }
 
-void LDDrift::CMP_Render::Deactivate() {
+void LDDrift::CMP_Render::DeactivateRender() {
     Active = false;
 }
 
 bool LDDrift::CMP_Render::GetActive() const noexcept {
     return Active;
+}
+
+void LDDrift::CMP_Render::ActivateViewProjection() {
+    use_U_VIEW_PROJECTION = 1;
+}
+
+void LDDrift::CMP_Render::DeactivateViewProjection() {
+    use_U_VIEW_PROJECTION = 0;
+}
+
+int LDDrift::CMP_Render::isViewProjectionActive() const noexcept {
+    return use_U_VIEW_PROJECTION;
 }

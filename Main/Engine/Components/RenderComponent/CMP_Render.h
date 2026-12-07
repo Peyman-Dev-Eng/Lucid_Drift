@@ -17,16 +17,17 @@
 
 namespace LDDrift
 {
-    class CMP_Render
+    struct RenderData
     {
-    public:
-        struct RenderData
-        {
-            std::uint64_t Id;
-            std::pmr::vector<float> VERTICES;
-        };
+        std::uint64_t Id;
+        std::pmr::vector<float> VERTICES;
+    };
+
+    class CMP_Render final
+    {
     private:
         bool Active = true;
+        int use_U_VIEW_PROJECTION = 1;
         std::uint64_t ID_ACTOR;
         std::pmr::vector<float> vertices;
         float ColorMultiplierOnRenderColorActor = 1.0f;
@@ -35,11 +36,15 @@ namespace LDDrift
         CMP_Render();
         ~CMP_Render();
         void SetID(const std::uint64_t& ActorID);
-        void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f); // This function is called first.
+        void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f);
+        // This function is called first.
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& points); // Second stage of this function
         void SetColors(const VecCol& color); // Step three of this is a function
-        void Activate();
-        void Deactivate();
+        void ActivateRender();
+        void DeactivateRender();
+        void ActivateViewProjection();
+        void DeactivateViewProjection();
+        [[nodiscard]] int isViewProjectionActive() const noexcept;
         [[nodiscard]] bool GetActive() const noexcept;
         [[nodiscard]] RenderData GetRenderData() const noexcept;
     };
