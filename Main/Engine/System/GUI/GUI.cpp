@@ -16,7 +16,7 @@
 #include "System/Scene/Scene.h"
 #include "System/SceneManager/MainSceneManager/SceneManager.h"
 #include "Components/GeometryComponent/CMP_Geometry.h"
-#include "Components/RenderComponent/CMP_Render.h"
+#include "Components/SRenderComponent/CMP_SRender.h"
 #include "Components/TransComponent/CMP_Transform.h"
 #include "Components/ColliderComponent/CMP_Collider.h"
 #include "SubSystems/ProjectExplorer/ProjectWatchTower.h"
@@ -1077,7 +1077,7 @@ namespace
 
                 if (renderConfig.has_value() && renderConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Render", ImGuiTreeNodeFlags_DefaultOpen)) {
-                    LDDrift::CMP_Render* const render = renderConfig.value();
+                    LDDrift::CMP_SRender* const render = renderConfig.value();
                     bool visible = render->GetActive();
                     if (ImGui::Checkbox("Visible", &visible)) {
                         const auto entityID = scene->FindActorID(entityName);
