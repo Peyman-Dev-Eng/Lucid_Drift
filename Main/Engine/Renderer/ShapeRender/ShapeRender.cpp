@@ -27,14 +27,19 @@ void LDDrift::ShapeRender::SetVertexShaderSource() {
     layout (location = 1) in vec4 aColor;
     uniform int useUViewProjection;
     uniform mat4 uViewProjection;
-
+    uniform vec2 viewportSize;
     out vec4 outColor;
 
     void main() {
         if (useUViewProjection == 1) {
             gl_Position = uViewProjection * vec4(aPos, 1.0);
         } else {
-            gl_Position = vec4(aPos, 1.0);
+            float HalfWidth = viewportSize.x / 2.0;
+            float HalfHeight = viewportSize.y / 2.0;
+            vec2 RPosition;
+            RPosition.x = (aPos.x - HalfWidth) / HalfWidth;
+            RPosition.y = (aPos.y - HalfHeight) / HalfHeight;
+            gl_Position = vec4(RPosition, 0.0, 1.0);
         }
         outColor = aColor;
     }
@@ -161,6 +166,8 @@ void LDDrift::ShapeRender::render() const {
     glUseProgram(program);
     glBindVertexArray(VAO);
 
+    const LDDrift::VecPos2D ViewportSize = CORE_PTR->window.GetViewportSize();
+    glUniform2f(glGetUniformLocation(program, "viewportSize"), ViewportSize.X, ViewportSize.Y);
     glEnable(GL_STENCIL_TEST);
     glStencilMask(0xFF);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
@@ -267,9 +274,6 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
 
     BufferSize += dataSize;
     indexOfFirstVertexInVertexArray += static_cast<GLint>(glVertexCount);
-    LDDrift::Logger::DebugLog("Engine", SHAPE_RENDER_SYSTEM,
-                              Log("successfully add entity to shape render system",
-                                  LogType::AddEntityToRenderListSucceeded));
 }
 
 void LDDrift::ShapeRender::DeleteBuffer() {
@@ -331,9 +335,6 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
         BufferSize -= removed.Size;
         indexOfFirstVertexInVertexArray -= static_cast<GLint>(removed.count);
         howToReadShapeData.erase(howToReadShapeData.begin() + static_cast<std::ptrdiff_t>(removeIndex));
-        LDDrift::Logger::DebugLog("Engine", "Shape Render System",
-                                  Log("successfully remove entity from render list",
-                                      LogType::RemoveEntityFromRenderListSucceeded));
         return;
     }
 }
