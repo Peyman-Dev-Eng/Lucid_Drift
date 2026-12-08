@@ -9,7 +9,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
-#include "/home/Develepment/CLionProjects/Lucid_Drift/glad/include/glad/glad.h"
+#include "/home/Development/CLionProjects/Lucid_Drift/glad/include/glad/glad.h"
 #include <GLFW/glfw3.h>
 #include "../Components/GeometryComponent/CMP_Geometry.h"
 
