@@ -91,7 +91,7 @@ bool LDDrift::FrameBufferObject::Initialize(const GLsizei initWidth, const GLsiz
     );
 
     // Multisample Depth + Stencil
-    glGenRenderbuffers(1, &stencilAttachment);
+    glGenRenderbuffers(1, &MSAADepthStencil);
 
     glBindRenderbuffer(GL_RENDERBUFFER, stencilAttachment);
 

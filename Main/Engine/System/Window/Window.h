@@ -52,6 +52,7 @@ namespace LDDrift
     private:
         struct Settings
         {
+            LDDrift::VecPos2D WindowResolution;
             int viewPortWidth, viewPortHeight;
             int pos_x, pos_y;
             int width, height;
@@ -98,6 +99,7 @@ namespace LDDrift
         [[nodiscard]] int GetHeight() const;
         [[nodiscard]] GLFWwindow* GetWindow() const;
         static void FrameBufferSizeCallback(GLFWwindow* window, int width, int height);
+        const LDDrift::VecPos2D& GetWindowResolution() const;
         void Update();
         [[nodiscard]] bool ScreenIsOpen() const;
         ~Window();

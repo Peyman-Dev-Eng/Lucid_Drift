@@ -32,6 +32,7 @@ LDDrift::Window::Window() : s_renderer(nullptr) {
     settings.FillColorScreen = {0.0f, 0.0f, 0.0f, 1.0f};
     this->monitor = glfwGetPrimaryMonitor();
     mode = glfwGetVideoMode(monitor);
+    settings.WindowResolution = LDDrift::VecPos2D{static_cast<float>(mode->width), static_cast<float>(mode->height)};
 }
 
 void LDDrift::Window::SetCorePTR(LDDrift::Core* core_ptr) {
@@ -260,4 +261,8 @@ void LDDrift::Window::SetViewportSize(const LDDrift::VecPos2D& size) {
 void LDDrift::Window::SetViewportSize(const int width, const int height) {
     settings.viewPortWidth = width;
     settings.viewPortHeight = height;
+}
+
+const LDDrift::VecPos2D& LDDrift::Window::GetWindowResolution() const {
+    return settings.WindowResolution;
 }

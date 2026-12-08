@@ -312,18 +312,6 @@ namespace
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                     gui.OpenDocument(node.path);
             }
-            if (ImGui::BeginDragDropTarget()) {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LD_ASSET_IMAGE")) {
-                    if (payload->IsDelivery()) {
-                        const auto* path = static_cast<const char*>(payload->Data);
-                        if (IsImageFile(std::filesystem::path(path))) {
-                            const std::filesystem::path fullPath = std::filesystem::path(path).lexically_normal();
-                            DragAndDropTextureOnViewport(*LDDrift::CORE_PTR, fullPath);
-                        }
-                    }
-                }
-                ImGui::EndDragDropTarget();
-            }
         }
         ImGui::PopID();
     }
@@ -1101,7 +1089,8 @@ namespace
                             } else if (RenderOn == 1) {
                                 render->ActivateViewProjection();
                             }
-                            core.shape_render.ValidateViewProjection(EntityID.value(), render->isViewProjectionActive());
+                            core.shape_render.ValidateViewProjection(EntityID.value(),
+                                                                     render->isViewProjectionActive());
                         }
                     }
                     ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
@@ -1859,9 +1848,9 @@ namespace
             ImGui::End();
             return;
         }
-        state.viewportWindowSize = ImGui::GetContentRegionAvail();
-        core.window.SetViewportSize(state.viewportWindowSize.x, state.viewportWindowSize.y);
-        if (state.viewportWindowSize.x <= 0.0f || state.viewportWindowSize.y <= 0.0f) {
+        const auto viewportSize = ImGui::GetWindowSize();
+        core.window.SetViewportSize(viewportSize.x, viewportSize.y);
+        if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f) {
             ImGui::End();
             return;
         }
@@ -1881,8 +1870,8 @@ namespace
         if (!state.FrameBufferObjectInitialized) {
             state.FrameBufferObjectInitialized =
                 core.FBO_system.Initialize(
-                    static_cast<GLsizei>(state.viewportWindowSize.x),
-                    static_cast<GLsizei>(state.viewportWindowSize.y)
+                    static_cast<GLsizei>(viewportSize.x),
+                    static_cast<GLsizei>(viewportSize.y)
                 );
         }
 
@@ -1894,10 +1883,10 @@ namespace
             return;
         }
 
-        core.FBO_system.Resize(state.viewportWindowSize.x, state.viewportWindowSize.y);
+        core.FBO_system.Resize(viewportSize.x, viewportSize.y);
         core.FBO_system.BindFrameBuffer();
-        glViewport(0, 0, static_cast<GLsizei>(state.viewportWindowSize.x),
-                   static_cast<GLsizei>(state.viewportWindowSize.y));
+        glViewport(0, 0, static_cast<GLsizei>(viewportSize.x),
+                   static_cast<GLsizei>(viewportSize.y));
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         core.shape_render.SetViewMatrix(core.mainRenderer.UpdateViewMatrix());
@@ -1915,7 +1904,7 @@ namespace
             previousViewport[2],
             previousViewport[3]
         );
-        ImGui::Image(core.FBO_system.GetFinalTexture(), state.viewportWindowSize,
+        ImGui::Image(core.FBO_system.GetFinalTexture(), viewportSize,
                      ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
         ImGui::End();
     }
@@ -1969,7 +1958,6 @@ struct LDDrift::GUI::State
     float lineWidth = 8.0f;
     float createColor[4] = {0.25f, 0.65f, 0.80f, 1.0f};
     float rectangleLeftUpPoint[3]{0.0f, 0.0f, 0.0f};
-    ImVec2 viewportWindowSize = {0.0f, 0.0f};
 
     std::string statusMessage;
     std::chrono::steady_clock::time_point statusTimestamp{};
