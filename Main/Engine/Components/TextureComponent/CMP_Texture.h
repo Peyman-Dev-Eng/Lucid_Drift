@@ -36,6 +36,7 @@ namespace LDDrift
         ~CMP_Texture();
         void Load(const std::filesystem::path& ImagePath_);
         void BuildTexturePosition(const LDDrift::VecPos2D& ImageTopLeftPoint);
+        [[nodiscard]] LDDrift::Image GetImageData() const;
         [[nodiscard]] std::pmr::vector<TextureVertex> GetData() const;
         [[nodiscard]] std::optional<std::filesystem::path> GetLoadedImagePath() const;
         [[nodiscard]] bool isLoaded() const noexcept;

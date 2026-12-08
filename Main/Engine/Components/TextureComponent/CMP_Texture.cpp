@@ -99,3 +99,7 @@ void LDDrift::CMP_Texture::BuildTexturePosition(const LDDrift::VecPos2D& ImageTo
     data[Vertex4].v = 0;
     // end : vertex 4
 }
+
+LDDrift::Image LDDrift::CMP_Texture::GetImageData() const {
+    return imageReader.GetImage();
+}
