@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/Engine/System/Physics/Physic.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

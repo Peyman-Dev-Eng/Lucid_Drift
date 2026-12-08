@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui_tables.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

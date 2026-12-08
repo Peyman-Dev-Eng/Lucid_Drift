@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/Engine/Components/ColliderComponent/CMP_Collider.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

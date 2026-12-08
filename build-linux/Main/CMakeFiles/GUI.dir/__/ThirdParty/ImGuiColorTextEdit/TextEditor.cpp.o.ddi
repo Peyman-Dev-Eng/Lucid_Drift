@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/GUI.dir/__/ThirdParty/ImGuiColorTextEdit/TextEditor.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

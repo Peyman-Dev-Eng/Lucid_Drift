@@ -1,0 +1,1670 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "Main/libEngine.so"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries",
+			"target_include_directories",
+			"target_sources"
+		],
+		"files" : 
+		[
+			"Main/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 354,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 488,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 522,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 524,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 479,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 510,
+				"parent" : 0
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 514,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 11
+	},
+	"compileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "ASSERT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ANGLE::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "glfw::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "SHAPE_DATA::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PWT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "FUNCTIONS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "GUI::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "TRM::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "COMP::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ENG_API::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "CODE_PATHFINDER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "WRSS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "IMAGE_READER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "stb_image::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VEC_POS_3D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "logger::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "exc::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "glm::glm::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 4,
+			"id" : "nlohmann_json::nlohmann_json::@e4405d0c4cf2df57c995"
+		}
+	],
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -fPIC -fdiagnostics-color=always"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"define" : "Engine_EXPORTS"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../glad/include"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui/backends"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/API"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/ErrorException"
+				},
+				{
+					"backtrace" : 6,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/cgltf"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Assertion"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition2D"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/GUI"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/Angle"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/ShapeData"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/ProjectExplorer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/Functions"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Transformer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/GraphicalUserInterfaceWindowHandler"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/WR_SettingSystem"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/ImGuiColorTextEdit"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/Compilation"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Logger"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/CodePathfinder"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/stb"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/image_reader"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition3D"
+				}
+			],
+			"language" : "C",
+			"sourceIndexes" : 
+			[
+				0,
+				64
+			]
+		},
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -std=gnu++23 -fPIC -fdiagnostics-color=always"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"define" : "Engine_EXPORTS"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../glad/include"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui/backends"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/API"
+				},
+				{
+					"backtrace" : 5,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/ErrorException"
+				},
+				{
+					"backtrace" : 6,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/cgltf"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Assertion"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition2D"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/GUI"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/Angle"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/ShapeData"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/ProjectExplorer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/Functions"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Transformer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/GraphicalUserInterfaceWindowHandler"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/WR_SettingSystem"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/ImGuiColorTextEdit"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/Compilation"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Logger"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/CodePathfinder"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/stb"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/image_reader"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition3D"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					4
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				1,
+				3,
+				5,
+				7,
+				9,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				20,
+				22,
+				25,
+				26,
+				28,
+				30,
+				32,
+				34,
+				36,
+				38,
+				40,
+				42,
+				44,
+				46,
+				48,
+				50,
+				52,
+				54,
+				56,
+				58,
+				60,
+				62
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "ASSERT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ANGLE::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ENG_API::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "WRSS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "CODE_PATHFINDER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "IMAGE_READER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VEC_POS_3D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "logger::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "exc::@e4405d0c4cf2df57c995"
+		}
+	],
+	"id" : "Engine::@e4405d0c4cf2df57c995",
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "ASSERT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ANGLE::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "glfw::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "SHAPE_DATA::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PWT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "FUNCTIONS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "GUI::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "TRM::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "COMP::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ENG_API::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "CODE_PATHFINDER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "WRSS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "IMAGE_READER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "stb_image::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VEC_POS_3D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "logger::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "exc::@e4405d0c4cf2df57c995"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "ASSERT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ANGLE::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "glfw::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "SHAPE_DATA::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PWT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "FUNCTIONS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "GUI::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "TRM::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "COMP::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ENG_API::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "CODE_PATHFINDER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "WRSS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "IMAGE_READER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "stb_image::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VEC_POS_3D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "logger::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "exc::@e4405d0c4cf2df57c995"
+		}
+	],
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "-shared",
+				"role" : "flags"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libASSERT.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVECTORS2D.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libANGLE.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVecColor.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "/usr/lib/libglfw.so.3.5",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libSHAPE_DATA.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libPWT.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libFUNCTIONS.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libGUI.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libTRM.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libCOMP.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libENG_API.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libCODE_PATHFINDER.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libWRSS.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libIMAGE_READER.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVEC_POS_3D.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/liblogger.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libexc.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 3,
+				"fragment" : "/usr/lib/libglm.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVECTORS2D.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libSHAPE_DATA.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libPWT.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libFUNCTIONS.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libGUI.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libTRM.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libCOMP.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVECTORS2D.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libSHAPE_DATA.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libPWT.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libFUNCTIONS.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libGUI.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libTRM.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libCOMP.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libIMAGE_READER.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libANGLE.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libCODE_PATHFINDER.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libVecColor.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/liblogger.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libexc.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "Main/libASSERT.a",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"linkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "ASSERT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ANGLE::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "glfw::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "SHAPE_DATA::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PWT::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "FUNCTIONS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "GUI::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "TRM::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "COMP::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ENG_API::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "CODE_PATHFINDER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "WRSS::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "IMAGE_READER::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "stb_image::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VEC_POS_3D::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "logger::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "exc::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "glm::glm::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 4,
+			"id" : "nlohmann_json::nlohmann_json::@e4405d0c4cf2df57c995"
+		}
+	],
+	"name" : "Engine",
+	"nameOnDisk" : "libEngine.so",
+	"paths" : 
+	{
+		"build" : "Main",
+		"source" : "Main"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				3,
+				5,
+				7,
+				9,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				20,
+				22,
+				25,
+				26,
+				28,
+				30,
+				32,
+				34,
+				36,
+				38,
+				40,
+				42,
+				44,
+				46,
+				48,
+				50,
+				52,
+				54,
+				56,
+				58,
+				60,
+				62,
+				64
+			]
+		},
+		{
+			"name" : "Header Files",
+			"sourceIndexes" : 
+			[
+				2,
+				4,
+				6,
+				8,
+				10,
+				19,
+				21,
+				23,
+				24,
+				27,
+				29,
+				31,
+				33,
+				35,
+				37,
+				39,
+				41,
+				43,
+				45,
+				47,
+				49,
+				51,
+				53,
+				55,
+				57,
+				59,
+				61,
+				63
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "glad.c",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Input/input.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Input/input.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Window/Window.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Window/Window.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Renderer/ShapeRender/ShapeRender.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Renderer/ShapeRender/ShapeRender.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Triangulation/Triangulation.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Triangulation/Triangulation.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/SubSystems/PointHitTesting/PointHitTesting.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/SubSystems/PointHitTesting/PointHitTesting.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/imgui.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/imgui_draw.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/imgui_tables.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/imgui_widgets.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/imgui_demo.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/backends/imgui_impl_glfw.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "ThirdParty/imgui/backends/imgui_impl_opengl3.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/GUI/GUI.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/GUI/GUI.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Core/Core.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Core/Core.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Scene/Scene.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Scene/Scene.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/API/EngineAPI.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/API/EngineAPI.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Camera/Camera.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Camera/Camera.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Actors/Texture/Texture.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Actors/Texture/Texture.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Renderer/TextureRender/TextureRender.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Renderer/TextureRender/TextureRender.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Renderer/Communicator/MainRenderer.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Renderer/Communicator/MainRenderer.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/SceneManager/MainSceneManager/SceneManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/SceneManager/MainSceneManager/SceneManager.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/EngineLibraries/VecPosition3D/VecPos3D.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/EngineLibraries/VecPosition3D/VecPos3D.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/SubSystems/Logger/Logger.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/SubSystems/Logger/Logger.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/ECS/EntityComponentSystem.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/ECS/EntityComponentSystem.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/System/Physics/Physic.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/System/Physics/Physic.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/ColliderComponent/CMP_Collider.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/ColliderComponent/CMP_Collider.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/TransComponent/CMP_Transform.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/TransComponent/CMP_Transform.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/SubSystems/ID_Generator/IDGenerator.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/SubSystems/ID_Generator/IDGenerator.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/GeometryComponent/CMP_Geometry.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/GeometryComponent/CMP_Geometry.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/SRenderComponent/CMP_SRender.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/SRenderComponent/CMP_SRender.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Renderer/FrameBufferObject/FrameBufferObject.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Renderer/FrameBufferObject/FrameBufferObject.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/TextureComponent/CMP_Texture.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/TextureComponent/CMP_Texture.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 1,
+			"path" : "Main/Engine/Components/TRenderComponent/CMP_TRender.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Main/Engine/Components/TRenderComponent/CMP_TRender.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 7,
+			"backtraces" : 
+			[
+				7
+			],
+			"compileGroupIndex" : 0,
+			"path" : "ThirdParty/cgltf/loader.c",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "SHARED_LIBRARY"
+}

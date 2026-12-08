@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/Engine/System/Scene/Scene.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

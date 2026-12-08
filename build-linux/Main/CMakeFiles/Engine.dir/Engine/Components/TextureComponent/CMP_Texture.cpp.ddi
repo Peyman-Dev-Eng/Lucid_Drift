@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/Engine/Components/TextureComponent/CMP_Texture.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

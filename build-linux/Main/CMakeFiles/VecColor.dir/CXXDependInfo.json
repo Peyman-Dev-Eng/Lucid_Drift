@@ -1,0 +1,30 @@
+{
+	"bmi-installation" : null,
+	"compiler-frontend-variant" : "GNU",
+	"compiler-id" : "GNU",
+	"compiler-simulate-id" : "",
+	"config" : "Debug",
+	"cxx-modules" : {},
+	"database-info" : null,
+	"dir-cur-bld" : "/home/Development/CLionProjects/Lucid_Drift/build-linux/Main",
+	"dir-cur-src" : "/home/Development/CLionProjects/Lucid_Drift/Main",
+	"dir-top-bld" : "/home/Development/CLionProjects/Lucid_Drift/build-linux",
+	"dir-top-src" : "/home/Development/CLionProjects/Lucid_Drift",
+	"exports" : [],
+	"forward-modules-from-target-dirs" : [],
+	"include-dirs" : 
+	[
+		"/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor"
+	],
+	"language" : "CXX",
+	"linked-target-dirs" : [],
+	"module-dir" : "/home/Development/CLionProjects/Lucid_Drift/build-linux/Main/CMakeFiles/VecColor.dir",
+	"sources" : 
+	{
+		"Main/CMakeFiles/VecColor.dir/EngineLibraries/VecColor/VecCol.cpp.o" : 
+		{
+			"language" : "CXX",
+			"source" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor/VecCol.cpp"
+		}
+	}
+}

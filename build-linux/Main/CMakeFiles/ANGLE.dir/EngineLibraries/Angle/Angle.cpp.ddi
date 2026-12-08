@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/ANGLE.dir/EngineLibraries/Angle/Angle.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

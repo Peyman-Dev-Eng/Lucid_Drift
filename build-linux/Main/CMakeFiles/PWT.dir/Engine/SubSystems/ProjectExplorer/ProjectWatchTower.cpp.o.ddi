@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/PWT.dir/Engine/SubSystems/ProjectExplorer/ProjectWatchTower.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

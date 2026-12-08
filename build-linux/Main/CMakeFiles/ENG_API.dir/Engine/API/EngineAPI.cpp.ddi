@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/ENG_API.dir/Engine/API/EngineAPI.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

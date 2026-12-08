@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/VECTORS2D.dir/EngineLibraries/VecPosition2D/VecPos2D.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

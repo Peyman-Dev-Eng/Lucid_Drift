@@ -1,0 +1,51 @@
+{
+	"bmi-installation" : null,
+	"compiler-frontend-variant" : "GNU",
+	"compiler-id" : "GNU",
+	"compiler-simulate-id" : "",
+	"config" : "Debug",
+	"cxx-modules" : {},
+	"database-info" : null,
+	"dir-cur-bld" : "/home/Development/CLionProjects/Lucid_Drift/build-windows/Main",
+	"dir-cur-src" : "/home/Development/CLionProjects/Lucid_Drift/Main",
+	"dir-top-bld" : "/home/Development/CLionProjects/Lucid_Drift/build-windows",
+	"dir-top-src" : "/home/Development/CLionProjects/Lucid_Drift",
+	"exports" : [],
+	"forward-modules-from-target-dirs" : [],
+	"include-dirs" : 
+	[
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/WR_SettingSystem",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition2D",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/ProjectExplorer",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Assertion",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/Functions",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/../glad/include",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/GUI",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui/backends",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/Angle",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/ShapeData",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Transformer",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/GraphicalUserInterfaceWindowHandler",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/ImGuiColorTextEdit",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/Compilation",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Logger",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/CodePathfinder",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/ErrorException",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/stb",
+		"/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/image_reader"
+	],
+	"language" : "CXX",
+	"linked-target-dirs" : [],
+	"module-dir" : "/home/Development/CLionProjects/Lucid_Drift/build-windows/Main/CMakeFiles/WRSS.dir",
+	"sources" : 
+	{
+		"Main/CMakeFiles/WRSS.dir/Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp.o" : 
+		{
+			"language" : "CXX",
+			"source" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp"
+		}
+	}
+}

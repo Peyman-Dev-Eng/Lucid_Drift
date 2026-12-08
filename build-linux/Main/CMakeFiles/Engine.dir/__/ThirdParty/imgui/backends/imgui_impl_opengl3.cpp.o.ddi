@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

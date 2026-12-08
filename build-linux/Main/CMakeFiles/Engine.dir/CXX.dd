@@ -1,0 +1,69 @@
+ninja_dyndep_version = 1.0
+build Main/CMakeFiles/Engine.dir/Engine/System/Input/input.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Window/Window.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Renderer/ShapeRender/ShapeRender.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Triangulation/Triangulation.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/SubSystems/PointHitTesting/PointHitTesting.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui_draw.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui_tables.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui_widgets.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/imgui_demo.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/backends/imgui_impl_glfw.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/__/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/GUI/GUI.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Core/Core.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Scene/Scene.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/API/EngineAPI.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Camera/Camera.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Actors/Texture/Texture.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Renderer/TextureRender/TextureRender.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Renderer/Communicator/MainRenderer.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/SceneManager/MainSceneManager/SceneManager.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/EngineLibraries/VecPosition3D/VecPos3D.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/SubSystems/Logger/Logger.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/ECS/EntityComponentSystem.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/System/Physics/Physic.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Components/ColliderComponent/CMP_Collider.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Components/TransComponent/CMP_Transform.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/SubSystems/ID_Generator/IDGenerator.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Components/GeometryComponent/CMP_Geometry.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Components/SRenderComponent/CMP_SRender.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Renderer/FrameBufferObject/FrameBufferObject.cpp.o: dyndep
+
+build Main/CMakeFiles/Engine.dir/Engine/Components/TextureComponent/CMP_Texture.cpp.o: dyndep
+

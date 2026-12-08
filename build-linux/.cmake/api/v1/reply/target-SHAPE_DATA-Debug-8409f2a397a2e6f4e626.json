@@ -1,0 +1,249 @@
+{
+	"archive" : {},
+	"artifacts" : 
+	[
+		{
+			"path" : "Main/libSHAPE_DATA.a"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries",
+			"target_include_directories"
+		],
+		"files" : 
+		[
+			"Main/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 83,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 91,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 87,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 11
+	},
+	"compileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		}
+	],
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -std=gnu++23 -fPIC -fdiagnostics-color=always"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 3,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/ShapeData"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecColor"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/VecPosition2D"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../glad/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/GUI"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui/backends"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Assertion"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/EngineLibraries/Angle"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/ProjectExplorer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/Functions"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Transformer"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/GraphicalUserInterfaceWindowHandler"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/imgui"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/WR_SettingSystem"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/ImGuiColorTextEdit"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/Compilation"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/Logger"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/System/CodePathfinder"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/ErrorException"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/../ThirdParty/stb"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/Development/CLionProjects/Lucid_Drift/Main/Engine/SubSystems/image_reader"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					1
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"id" : "PWT::@e4405d0c4cf2df57c995"
+		}
+	],
+	"id" : "SHAPE_DATA::@e4405d0c4cf2df57c995",
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		}
+	],
+	"linkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "VecColor::@e4405d0c4cf2df57c995"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "VECTORS2D::@e4405d0c4cf2df57c995"
+		}
+	],
+	"name" : "SHAPE_DATA",
+	"nameOnDisk" : "libSHAPE_DATA.a",
+	"paths" : 
+	{
+		"build" : "Main",
+		"source" : "Main"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Main/EngineLibraries/ShapeData/GeomData.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "STATIC_LIBRARY"
+}

@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/SHAPE_DATA.dir/EngineLibraries/ShapeData/GeomData.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

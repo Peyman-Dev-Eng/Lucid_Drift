@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/Engine.dir/Engine/SubSystems/ID_Generator/IDGenerator.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}

@@ -1,0 +1,11 @@
+{
+"rules": [
+{
+"primary-output": "Main/CMakeFiles/COMP.dir/Engine/System/Compilation/Compile.cpp.o",
+"requires": [
+]
+}
+],
+"version": 0,
+"revision": 0
+}
