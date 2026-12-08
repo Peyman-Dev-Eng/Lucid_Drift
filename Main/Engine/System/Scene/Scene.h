@@ -135,7 +135,7 @@ namespace LDDrift
         void CreateActor(const AddActorInfo& add_actor_info);
         void RemoveActor(const std::string& nameActor);
         ActorInfo GetActor(const std::string& nameActor);
-        bool FoundActor(const std::uint64_t& id) const;
+        [[nodiscard]] bool FoundActor(const std::uint64_t& id) const;
         std::optional<std::uint64_t> FindActorID(const std::string& InputNameActor);
         [[nodiscard]] bool FoundedActor(const std::string& nameActor) const noexcept;
         void UpdateEntitiesOfScene(const float& MultiplierValue);
