@@ -9,10 +9,60 @@
 // See the LICENSE file for the full license text.
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
-//
-// Created by Development on 12/8/26.
-//
-
 #include "CMP_TRender.h"
 
-namespace LDDrift {} // LDDrift
+LDDrift::CMP_TRender::CMP_TRender() = default;
+
+LDDrift::CMP_TRender::~CMP_TRender() = default;
+
+void LDDrift::CMP_TRender::ActivateRender() {
+    Activated = true;
+}
+
+void LDDrift::CMP_TRender::DeactivateRender() {
+    Activated = false;
+}
+
+bool LDDrift::CMP_TRender::GetActivateRenderStatus() const {
+    return Activated;
+}
+
+void LDDrift::CMP_TRender::ActivateViewProjection() {
+    UseUViewProjection = 1;
+}
+
+void LDDrift::CMP_TRender::DeactivateViewProjection() {
+    UseUViewProjection = 0;
+}
+
+int LDDrift::CMP_TRender::GetViewProjectionUsageStatus() const {
+    return UseUViewProjection;
+}
+
+void LDDrift::CMP_TRender::SetData(const std::pmr::vector<LDDrift::TextureVertex>& Data) {
+    GLB_assert(Data.size() == 4)
+    std::size_t index = 0;
+    for (const auto& dt : Data) {
+        TextureData[index * 4 + 0] = dt.x;
+        TextureData[index * 4 + 1] = dt.y;
+        TextureData[index * 4 + 2] = dt.u;
+        TextureData[index * 4 + 3] = dt.v;
+        ++index;
+    }
+}
+
+void LDDrift::CMP_TRender::SetColorMultiplier(const LDDrift::VecCol& ColorMultiplier_) {
+    ColorMultiplier = ColorMultiplier_;
+}
+
+LDDrift::TextureRenderData LDDrift::CMP_TRender::GetRenderData() const {
+    return TextureRenderData{.ID = Texture_ID, .OpenGLRenderData = TextureData};
+}
+
+void LDDrift::CMP_TRender::SetID(const std::uint64_t& ActorID) {
+    Texture_ID = ActorID;
+}
+
+const LDDrift::VecCol& LDDrift::CMP_TRender::GetColorMultiplier() const {
+    return ColorMultiplier;
+}

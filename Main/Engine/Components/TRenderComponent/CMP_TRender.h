@@ -11,10 +11,48 @@
 
 #ifndef LUCID_DRIFT_CMP_H
 #define LUCID_DRIFT_CMP_H
+#include "VecCol.h"
+#include <array>
+#include <vector>
+
+#include "VecPos2D.h"
+#include "Components/TextureComponent/CMP_Texture.h"
 
 namespace LDDrift
 {
-    class CMP_TRender {};
+    using ArrayTextureData = std::array<float, 16>;
+    struct TextureRenderData
+    {
+        std::uint64_t ID;
+        ArrayTextureData OpenGLRenderData;
+        unsigned char* TexturePixels;
+        int Width, Height;
+        int Channels;
+    };
+    class CMP_TRender
+    {
+    private:
+        bool Activated = true;
+        int UseUViewProjection = 1;
+        std::uint64_t Texture_ID;
+        LDDrift::VecCol ColorMultiplier{1.0f,1.0f,1.0f,1.0f};
+        ArrayTextureData TextureData; // texture position and texture coordinates
+
+    public:
+        CMP_TRender();
+        ~CMP_TRender();
+        void SetID(const std::uint64_t& ActorID);
+        void ActivateRender();
+        void DeactivateRender();
+        [[nodiscard]] bool GetActivateRenderStatus() const;
+        void ActivateViewProjection();
+        void DeactivateViewProjection();
+        [[nodiscard]] int GetViewProjectionUsageStatus() const;
+        void SetData(const std::pmr::vector<LDDrift::TextureVertex>& Data);
+        void SetColorMultiplier(const LDDrift::VecCol& ColorMultiplier_);
+        [[nodiscard]] const LDDrift::VecCol& GetColorMultiplier() const;
+        [[nodiscard]] TextureRenderData GetRenderData() const;
+    };
 }
 
 #endif
