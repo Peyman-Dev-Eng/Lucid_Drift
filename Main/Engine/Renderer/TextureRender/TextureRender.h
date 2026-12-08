@@ -11,7 +11,8 @@
 
 #ifndef LUCID_DRIFT_TEXTURE_RENDER_H
 #define LUCID_DRIFT_TEXTURE_RENDER_H
-#include <Actors/Texture/Texture.h>
+#include <Components/TRenderComponent/CMP_TRender.h>
+#include <glad/glad.h>
 #include <set>
 #include <algorithm>
 #include <VecPos2D.h>
@@ -27,13 +28,41 @@ namespace LDDrift
     class TextureRender final
     {
     private: // functions
-        bool findTexture(const LDDrift::Actors::Texture* texture) const;
+        [[nodiscard]] std::optional<std::size_t> FindTextureWithID(const std::uint64_t TextureID) const;
+        static void LoadTextureOnGPU(GLuint* TEXTURE, const int CHANNELS, const int WIDTH, const int HEIGHT, const unsigned char* const PIXELS);
         void SetVertexShaderSource();
         void SetFragmentShaderSource();
         static GLuint Compile(GLenum type, const char* const shaderSource);
-        void ReloadHowToReadDataFromGPU();
+        [[nodiscard]] bool HasAvailableSize(const GLsizeiptr size) const;
+
+    private: // to render
+
+        struct FreeBufferRegion
+        {
+            GLsizeiptr Offset;
+            GLsizeiptr Size;
+        };
+
+        struct HowToReadTextureDataFromGPUAndRender
+        {
+            LDDrift::VecCol ColorMUL{1.0f, 1.0f, 1.0f, 1.0f};
+            int UseUViewProjection = 1;
+            std::uint64_t EngineID;
+            GLuint OpenGL_ID = 0;
+            GLsizeiptr Offset;
+            GLsizeiptr Size;
+            GLint start;
+            GLsizei count;
+        };
+
+        LDDrift::Core* core = nullptr;
 
     private: // OpenGL
+        std::pmr::vector<FreeBufferRegion> FreeBufferRegions;
+        std::pmr::vector<HowToReadTextureDataFromGPUAndRender> HowToReadTextureData;
+        GLint indexOfFirstVertexInVertexArray = 0;
+        GLsizeiptr BufferSize = 0;
+        GLsizeiptr BufferCapacity = 0;
         const char* VertexShaderSource = "";
         const char* FragmentShaderSource = "";
         GLuint VAO = 0, VBO = 0;
@@ -41,38 +70,15 @@ namespace LDDrift
         GLuint VertexShader = 0;
         GLuint program = 0;
 
-        struct readDataFrom_GPU
-        {
-            std::size_t start;
-            std::size_t count;
-        };
-
-        std::pmr::vector<readDataFrom_GPU> howToReadDataFromGPU;
-        std::size_t lastIndexForStart = 0; // save last index for set next start index of texture
-
-    private: // to render
-        struct TEXTURE
-        {
-            int use_U_VIEW_PROJECTION;
-            LDDrift::Actors::Texture* texture;
-        };
-
-        LDDrift::Core* core = nullptr;
-        std::pmr::vector<TEXTURE> textures;
-
     public:
         TextureRender();
         ~TextureRender();
-        void ReloadFromTextures();
-        void DeleteTextures();
-        void SetColorMultiplier(float colorMultiplier) const;
         void SetCorePTR(LDDrift::Core* core_ptr);
         void Initialize();
-        void RemoveTexture(const LDDrift::Actors::Texture* texture);
+        void SetViewMatrix(const glm::mat4& view_matrix) const;
+        void AddTexture(const CMP_TRender* const RenderComponent);
+        void RemoveTexture(const std::uint64_t TextureID);
         void Render() const;
-        void AddTexture(LDDrift::Actors::Texture* texture, const int& use_UVP);
-        void SendToGPU();
-        void SetViewMatrix(const glm::mat4& u_viewProjectionMatrix) const;
     };
 }
 

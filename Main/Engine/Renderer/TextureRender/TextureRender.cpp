@@ -34,15 +34,6 @@ GLuint LDDrift::TextureRender::Compile(const GLenum type, const char* const shad
     return shader;
 }
 
-bool LDDrift::TextureRender::findTexture(const LDDrift::Actors::Texture* texture) const {
-    for (const auto [use_U_VIEW_PROJECTION, _texture] : textures) {
-        if (_texture == texture) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void LDDrift::TextureRender::SetVertexShaderSource() {
     VertexShaderSource =
         "#version 460 core\n"
@@ -51,11 +42,17 @@ void LDDrift::TextureRender::SetVertexShaderSource() {
         "out vec2 outColor;\n"
         "uniform int use_VIEW_PROJECTION;\n" // 0 = false | 1 = true
         "uniform mat4 U_VIEW_PROJECTION;\n"
+        "uniform vec2 viewportSize;\n"
         "void main() {\n"
         "    if (use_VIEW_PROJECTION == 1) {\n"
         "        gl_Position = U_VIEW_PROJECTION * vec4(position, 0.0, 1.0);\n"
         "    } else {\n"
-        "        gl_Position = vec4(position, 0.0, 1.0);\n"
+        "        float HalfWidth = viewportSize.x / 2.0;\n"
+        "        float HalfHeight = viewportSize.y / 2.0;\n"
+        "        vec2 RPosition;"
+        "        RPosition.x = (position.x - HalfWidth) / HalfWidth;\n"
+        "        RPosition.y = (position.y - HalfHeight) / HalfHeight;\n"
+        "        gl_Position = vec4(RPosition, 0.0, 1.0);\n"
         "    }"
         "    outColor = texCoord;\n"
         "}";
@@ -67,16 +64,19 @@ void LDDrift::TextureRender::SetFragmentShaderSource() {
         "in vec2 outColor;\n"
         "uniform sampler2D texture_Sampler;\n"
         "out vec4 fragColor;\n"
-        "uniform float colorMultiplier;\n"
+        "uniform vec4 colorMultiplier;\n"
         "void main() {\n"
         "    vec4 texColor = texture(texture_Sampler, outColor);\n"
-        "    fragColor = vec4(texColor.rgb * colorMultiplier, texColor.a);\n"
+        "    fragColor = vec4(texColor.rgb * colorMultiplier.rgb, texColor.a);\n"
         "}";
 }
 
 void LDDrift::TextureRender::Initialize() {
     SetVertexShaderSource();
     SetFragmentShaderSource();
+
+    BufferSize = 0;
+    BufferCapacity = 10 * 1024 * 1024;
 
     try {
         VertexShader = Compile(GL_VERTEX_SHADER, VertexShaderSource);
@@ -86,7 +86,7 @@ void LDDrift::TextureRender::Initialize() {
         char yesOrNo = '.';
         while (yesOrNo != 'y' && yesOrNo != 'Y' && yesOrNo != 'n' && yesOrNo != 'N') {
             std::cerr <<
-                "Do you want to continue? (Under these conditions, the rendering system might not function correctly or as you intend.) (y/n): ";
+                "Do you want to continue? (Under these conditions, the texture rendering system might not function correctly or as you intend.) (y/n): ";
             std::cin >> yesOrNo;
             if (yesOrNo == 'n' || yesOrNo == 'N') {
                 std::cerr << "we are sorry!" << std::endl;
@@ -103,7 +103,7 @@ void LDDrift::TextureRender::Initialize() {
         char yesOrNo = '.';
         while (yesOrNo != 'y' && yesOrNo != 'Y' && yesOrNo != 'n' && yesOrNo != 'N') {
             std::cerr <<
-                "Do you want to continue? (Under these conditions, the rendering system might not function correctly or as you intend.) (y/n): ";
+                "Do you want to continue? (Under these conditions, the texture rendering system might not function correctly or as you intend.) (y/n): ";
             std::cin >> yesOrNo;
             if (yesOrNo == 'n' || yesOrNo == 'N') {
                 std::cerr << "we are sorry!" << std::endl;
@@ -142,100 +142,167 @@ void LDDrift::TextureRender::Initialize() {
     const glm::mat4 viewProjection = core->camera.GetProjectionMatrix(viewPortSize.X, viewPortSize.Y) *
         core->camera.GetViewMatrix();
     glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
-}
 
-void LDDrift::TextureRender::AddTexture(LDDrift::Actors::Texture* texture, const int& use_UVP) {
-    if (!findTexture(texture)) {
-        textures.push_back({.use_U_VIEW_PROJECTION = use_UVP, .texture = texture});
-        const std::size_t textureDataSize = texture->GetTextureCoordinates().size() / 4;
-        howToReadDataFromGPU.push_back(readDataFrom_GPU{.start = lastIndexForStart, .count = textureDataSize});
-        lastIndexForStart += textureDataSize;
-    }
-}
+    glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
 
-void LDDrift::TextureRender::SendToGPU() {
-    std::pmr::vector<float> vertices;
-    for (const auto [use_U_VIEW_PROJECTION, texture] : textures) {
-        vertices.insert(vertices.end(), texture->GetTextureCoordinates().begin(),
-                        texture->GetTextureCoordinates().end());
-    }
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizei>(vertices.size() * sizeof(float)), vertices.data(),
-                 GL_DYNAMIC_DRAW);
-
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
-    glEnableVertexAttribArray(0);
-
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+
+    glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
-}
-
-void LDDrift::TextureRender::RemoveTexture(const LDDrift::Actors::Texture* texture) {
-    for (auto Index = 0; Index < textures.size(); ++Index) {
-        if (textures[Index].texture == texture) {
-            textures.erase(textures.begin() + Index);
-            howToReadDataFromGPU.erase(howToReadDataFromGPU.begin() + Index);
-            ReloadHowToReadDataFromGPU();
-            break;
-        }
-    }
-}
-
-void LDDrift::TextureRender::Render() const {
-    const std::size_t howToReadDataFromGPU_SIZE = howToReadDataFromGPU.size();
-    for (std::size_t _texture = 0; _texture < howToReadDataFromGPU_SIZE; ++_texture) {
-        glUseProgram(program);
-        textures[_texture].texture->LoadTexture();
-        SetColorMultiplier(textures[_texture].texture->GetColorMultiplierOfTexture());
-        glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
-        glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), textures[_texture].use_U_VIEW_PROJECTION);
-        glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLE_FAN,
-                     static_cast<int>(howToReadDataFromGPU[_texture].start),
-                     static_cast<int>(howToReadDataFromGPU[_texture].count));
-    }
 }
 
 void LDDrift::TextureRender::SetCorePTR(LDDrift::Core* core_ptr) {
     core = core_ptr;
 }
 
-void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& u_viewProjectionMatrix) const {
+bool LDDrift::TextureRender::HasAvailableSize(const GLsizeiptr size) const {
+    if ((BufferSize + size) < BufferCapacity) {
+        return true;
+    }
+    return false;
+}
+
+void LDDrift::TextureRender::LoadTextureOnGPU(GLuint* TEXTURE, const int CHANNELS,
+                                              const int WIDTH, const int HEIGHT,
+                                              const unsigned char* const PIXELS) {
+    // generate texture on v_ram
+    glGenTextures(1, TEXTURE);
+    // bind texture 2d on v_ram
+    glBindTexture(GL_TEXTURE_2D, *TEXTURE);
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    if (CHANNELS == 1) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, WIDTH, HEIGHT,
+                     0, GL_RED, GL_UNSIGNED_BYTE, PIXELS);
+    } else if (CHANNELS == 3) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, WIDTH, HEIGHT,
+                     0, GL_RGB, GL_UNSIGNED_BYTE, PIXELS);
+    } else if (CHANNELS == 4) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, WIDTH, HEIGHT,
+                     0, GL_RGBA, GL_UNSIGNED_BYTE, PIXELS);
+    } else {
+        throw std::runtime_error("Unsupported image channels");
+    }
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+}
+
+void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent) {
+    if (RenderComponent == nullptr) return;
+    HowToReadTextureDataFromGPUAndRender TextureData;
+    const LDDrift::TextureRenderData RenderData = RenderComponent->GetRenderData();
+    LoadTextureOnGPU(&TextureData.OpenGL_ID, RenderData.Channels, RenderData.Width, RenderData.Height,
+                     RenderData.TexturePixels);
+    TextureData.ColorMUL = RenderComponent->GetColorMultiplier();
+    TextureData.EngineID = RenderData.ID;
+    TextureData.UseUViewProjection = RenderComponent->GetViewProjectionUsageStatus();
+    constexpr GLsizeiptr DataSize_Bytes = static_cast<GLsizeiptr>(RenderData.OpenGLRenderData.size() * sizeof(float));
+    if (!HasAvailableSize(DataSize_Bytes)) {
+        GLuint NewVBO = 0;
+        const GLsizeiptr NewCapacity = std::ranges::max(BufferCapacity * 2, BufferCapacity + DataSize_Bytes);
+        glGenBuffers(1, &NewVBO);
+        glBindBuffer(GL_COPY_READ_BUFFER, VBO);
+        glBindBuffer(GL_COPY_WRITE_BUFFER, NewVBO);
+        glBufferData(GL_COPY_WRITE_BUFFER, NewCapacity, nullptr, GL_DYNAMIC_DRAW);
+        if (BufferSize > 0)
+            glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER,
+                                0, 0, BufferSize);
+        const GLuint OLD_VBO = VBO;
+        VBO = NewVBO;
+        BufferCapacity = NewCapacity;
+        glDeleteBuffers(1, &OLD_VBO);
+
+        glBindVertexArray(VAO);
+        glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+
+        glEnableVertexAttribArray(0);
+        glEnableVertexAttribArray(1);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    if (FreeBufferRegions.empty()) {
+        glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize_Bytes, RenderData.OpenGLRenderData.data());
+    } else {
+        glBufferSubData(GL_ARRAY_BUFFER, FreeBufferRegions[0].Offset, DataSize_Bytes,
+                        RenderData.OpenGLRenderData.data());
+    }
+    constexpr int FloatPerVertex = 4;
+    constexpr std::size_t vertCount = RenderData.OpenGLRenderData.size() / FloatPerVertex;
+    TextureData.Offset = BufferSize;
+    TextureData.Size = DataSize_Bytes;
+    TextureData.start = indexOfFirstVertexInVertexArray;
+    TextureData.count = static_cast<GLsizei>(vertCount);
+
+    BufferSize += DataSize_Bytes;
+    indexOfFirstVertexInVertexArray += static_cast<GLint>(vertCount);
+
+    HowToReadTextureData.push_back(TextureData);
+}
+
+void LDDrift::TextureRender::Render() const {
     glUseProgram(program);
-    glUniformMatrix4fv(glGetUniformLocation(program, "U_VIEW_PROJECTION"), 1, GL_FALSE,
-                       value_ptr(u_viewProjectionMatrix));
-}
-
-void LDDrift::TextureRender::SetColorMultiplier(const float colorMultiplier) const {
-    glUseProgram(program);
-    glUniform1f(glGetUniformLocation(program, "colorMultiplier"), std::clamp(static_cast<float>(colorMultiplier), 0.0f, 1.0f));
-}
-
-void LDDrift::TextureRender::DeleteTextures() {
-    textures.clear();
-    howToReadDataFromGPU.clear();
-    lastIndexForStart = 0;
-    SendToGPU();
-}
-
-void LDDrift::TextureRender::ReloadFromTextures() {
-    lastIndexForStart = 0;
-    howToReadDataFromGPU.clear();
-    for (const auto& [useViewProjection, texture] : textures) {
-        const std::size_t textureSize = texture->GetTextureCoordinates().size() / 4;
-        howToReadDataFromGPU.push_back({.start = lastIndexForStart, .count = textureSize});
-        lastIndexForStart += textureSize;
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    const LDDrift::VecPos2D viewportSize = core->window.GetViewportSize();
+    glUniform2f(glGetUniformLocation(program, "viewportSize"), viewportSize.X, viewportSize.Y);
+    for (const auto& TextureData : HowToReadTextureData) {
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, TextureData.OpenGL_ID);
+        glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
+        glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
+        glDrawArrays(GL_TRIANGLE_FAN, TextureData.start, TextureData.count);
     }
 }
 
-void LDDrift::TextureRender::ReloadHowToReadDataFromGPU() {
-    constexpr int firstIndex = 0;
-    howToReadDataFromGPU[firstIndex].start = 0;
-    const std::size_t howToReadDataFromGPU_SIZE = howToReadDataFromGPU.size();
-    for (std::size_t index = 1; index < howToReadDataFromGPU_SIZE; ++index) {
-        howToReadDataFromGPU[index].start = (howToReadDataFromGPU[index - 1].start +
-            howToReadDataFromGPU[index - 1].count);
+void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& view_matrix) const {
+    glUseProgram(program);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glUniformMatrix4fv(glGetUniformLocation(program, "U_VIEW_PROJECTION"), 1, GL_FALSE, value_ptr(view_matrix));
+}
+
+void LDDrift::TextureRender::RemoveTexture(const std::uint64_t TextureID) {
+    const auto FoundResult = FindTextureWithID(TextureID);
+    if (!FoundResult.has_value()) {
+        return;
     }
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    const auto FoundResult_DifferenceVectorIteratorType =
+        static_cast<std::pmr::vector<HowToReadTextureDataFromGPUAndRender>::difference_type>(FoundResult.value());
+    glDeleteTextures(1, &HowToReadTextureData[FoundResult.value()].OpenGL_ID);
+    core->idGenerator.DeactivateID(TextureID);
+    const GLsizeiptr RemovedOffset = HowToReadTextureData[FoundResult.value()].Offset;
+    const GLsizeiptr RemovedSize = HowToReadTextureData[FoundResult.value()].Size;
+    HowToReadTextureData.erase(HowToReadTextureData.begin() + FoundResult_DifferenceVectorIteratorType);
+    constexpr float ClearValue = 0.0f;
+    glClearBufferSubData(GL_ARRAY_BUFFER, GL_R32F, RemovedOffset, RemovedSize,
+                         GL_RED,GL_FLOAT, &ClearValue);
+    FreeBufferRegions.push_back(FreeBufferRegion{.Offset = RemovedOffset, .Size = RemovedSize});
+}
+
+std::optional<std::size_t> LDDrift::TextureRender::FindTextureWithID(const std::uint64_t TextureID) const {
+    std::size_t index = 0;
+    for (const auto& texture : HowToReadTextureData) {
+        if (texture.EngineID == TextureID) {
+            return index;
+        }
+        ++index;
+    }
+    return std::nullopt;
 }
