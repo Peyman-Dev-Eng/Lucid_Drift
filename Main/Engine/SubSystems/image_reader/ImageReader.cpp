@@ -32,7 +32,7 @@ void LDDrift::ImageReader::LoadImage(const std::filesystem::path& imagePath, con
     CanFree = true;
 }
 
-const LDDrift::ImageReader::Image& LDDrift::ImageReader::GetImage() const { return image; }
+const LDDrift::Image& LDDrift::ImageReader::GetImage() const { return image; }
 
 void LDDrift::ImageReader::FreeImage() {
     if (CanFree) {
