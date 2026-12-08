@@ -1094,12 +1094,15 @@ namespace
                     constexpr const char* Options[] = {"Render On Display", "Render On World"};
                     int RenderOn = render->isViewProjectionActive() ? 1 : 0;
                     if (ImGui::Combo("Rendering", &RenderOn, Options, IM_COUNTOF(Options))) {
-                        if (RenderOn == 0) {
-                            render->DeactivateViewProjection();
-                        } else if (RenderOn == 1) {
-                            render->ActivateViewProjection();
+                        const auto EntityID = scene->FindActorID(entityName);
+                        if (EntityID.has_value()) {
+                            if (RenderOn == 0) {
+                                render->DeactivateViewProjection();
+                            } else if (RenderOn == 1) {
+                                render->ActivateViewProjection();
+                            }
+                            core.shape_render.ValidateViewProjection(EntityID.value(), render->isViewProjectionActive());
                         }
-                        componentChanged = true;
                     }
                     ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
                 }
