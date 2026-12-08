@@ -55,7 +55,7 @@ namespace LDDrift
         std::optional<CMP_Transform*> transformConfig = std::nullopt;
         std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
         std::optional<CMP_Collider*> colliderConfig = std::nullopt;
-        std::optional<CMP_Render*> renderConfig = std::nullopt;
+        std::optional<CMP_SRender*> renderConfig = std::nullopt;
     };
 
     class Scene
@@ -104,7 +104,7 @@ namespace LDDrift
             std::optional<CMP_Transform*> transformConfig = std::nullopt;
             std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
             std::optional<CMP_Collider*> colliderConfig = std::nullopt;
-            std::optional<CMP_Render*> renderConfig = std::nullopt;
+            std::optional<CMP_SRender*> renderConfig = std::nullopt;
         };
 
         struct ActorRecord
@@ -139,7 +139,7 @@ namespace LDDrift
         [[nodiscard]] bool FoundedActor(const std::string& nameActor) const noexcept;
         void UpdateEntitiesOfScene(const float& MultiplierValue);
         void UpdateEntityOfScene(const std::string& ActorName);
-        std::pmr::vector<CMP_Render*> RenderComponents() noexcept;
+        std::pmr::vector<CMP_SRender*> RenderComponents() noexcept;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);
         [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;

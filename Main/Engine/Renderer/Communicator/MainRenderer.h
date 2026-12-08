@@ -16,7 +16,7 @@
 #include <GLFW/glfw3.h>
 #include "Actors/Texture/Texture.h"
 #include <vector>
-#include "Components/RenderComponent/CMP_Render.h"
+#include "Components/SRenderComponent/CMP_SRender.h"
 
 namespace LDDrift
 {
@@ -27,7 +27,7 @@ namespace LDDrift
     public :
         MainRenderer();
         ~MainRenderer();
-        static void StaticDrawer(const std::pmr::vector<CMP_Render*>& RenderComponents);
+        static void StaticDrawer(const std::pmr::vector<CMP_SRender*>& RenderComponents);
         static void StaticDrawer(const std::pmr::vector<LDDrift::Actors::Texture*>& textures);
         [[nodiscard]] glm::mat4 UpdateViewMatrix() const;
     };

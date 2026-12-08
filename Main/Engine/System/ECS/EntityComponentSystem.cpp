@@ -100,7 +100,7 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
 }
 
 LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
-    std::pmr::vector<CMP_Render*> RENDER_COMPONENTS;
+    std::pmr::vector<CMP_SRender*> RENDER_COMPONENTS;
     RENDER_COMPONENTS.reserve(renders.size());
     for (auto& render_cmp : renders) {
         RENDER_COMPONENTS.push_back(&render_cmp);
@@ -127,9 +127,9 @@ LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
     return view;
 }
 
-std::pmr::vector<LDDrift::CMP_Render*> LDDrift::EntityComponentSystem::GetRenderComponents() noexcept {
-    std::pmr::vector<CMP_Render*> render_components;
-    for (CMP_Render& render_cmp : renders) {
+std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::EntityComponentSystem::GetRenderComponents() noexcept {
+    std::pmr::vector<CMP_SRender*> render_components;
+    for (CMP_SRender& render_cmp : renders) {
         render_components.push_back(&render_cmp);
     }
     return render_components;

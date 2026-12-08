@@ -21,7 +21,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <System/Triangulation/Triangulation.h>
-#include "Components/RenderComponent/CMP_Render.h"
+#include "Components/SRenderComponent/CMP_SRender.h"
 
 #define LUCID_DRIFT_SHAPE_RENDER_AS_FILLED 1
 #define LUCID_DRIFT_SHAPE_RENDER_AS_OUTLINE 2
@@ -61,7 +61,6 @@ namespace LDDrift
         GLuint program{};
 
     private:
-        int WidthScreen{}, HeightScreen{};
         GLint indexOfFirstVertexInVertexArray = 0;
 
     private: // functions
@@ -76,7 +75,7 @@ namespace LDDrift
         ShapeRender();
         [[nodiscard]] bool FullStorage_VRAM_GPU() const;
         void Initialize();
-        void AddActor(const CMP_Render* const RenderComponent);
+        void AddActor(const CMP_SRender* const RenderComponent);
         void ValidateViewProjection(const std::uint64_t ActorID, const int status);
         void RemoveActor(const std::uint64_t& ActorID);
         void SetViewMatrix(const glm::mat4& view_projection) const;

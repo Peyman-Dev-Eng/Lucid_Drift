@@ -59,8 +59,8 @@ void LDDrift::Scene::ConfigActor_Type_G(const std::uint64_t& id,
 void LDDrift::Scene::ConfigActor_Type_R(const std::uint64_t& id,
                                         const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                         const LDDrift::VecCol& colors) {
-    entity_component_system.AddComponent<LDDrift::CMP_Render>(id);
-    LDDrift::CMP_Render* rndComponent = entity_component_system.GetComponent<LDDrift::CMP_Render>(id);
+    entity_component_system.AddComponent<LDDrift::CMP_SRender>(id);
+    LDDrift::CMP_SRender* rndComponent = entity_component_system.GetComponent<LDDrift::CMP_SRender>(id);
     rndComponent->SetColorMultiplierOnRenderColorActor();
     rndComponent->SetPoints(pointsPositons);
     rndComponent->SetColors(colors);
@@ -145,7 +145,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
                                                LDDrift::LogType::FindActorFailed));
     }
     try {
-        CMP_Render* rndComponent = entity_component_system.GetComponent<CMP_Render>(id.value());
+        CMP_SRender* rndComponent = entity_component_system.GetComponent<CMP_SRender>(id.value());
         info.renderConfig = rndComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
@@ -160,7 +160,7 @@ void LDDrift::Scene::UpdateEntitiesOfScene(const float& MultiplierValue) {
     entity_component_system.BuildRenderComponents(MultiplierValue);
 }
 
-std::pmr::vector<LDDrift::CMP_Render*> LDDrift::Scene::RenderComponents() noexcept {
+std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::Scene::RenderComponents() noexcept {
     return entity_component_system.GetRenderComponents();
 }
 
@@ -203,7 +203,7 @@ void LDDrift::Scene::UpdateEntityOfScene(const std::string& ActorName) {
     try {
         const LDDrift::CMP_Geometry* const geoComp = entity_component_system.GetComponent<CMP_Geometry>(id.value());
         const LDDrift::CMP_Transform* const trmComp = entity_component_system.GetComponent<CMP_Transform>(id.value());
-        LDDrift::CMP_Render* const rndComp = entity_component_system.GetComponent<CMP_Render>(id.value());
+        LDDrift::CMP_SRender* const rndComp = entity_component_system.GetComponent<CMP_SRender>(id.value());
         if (geoComp == nullptr || rndComp == nullptr) return;
 
         std::pmr::vector<LDDrift::VecPos2D> points = geoComp->GetPoints();

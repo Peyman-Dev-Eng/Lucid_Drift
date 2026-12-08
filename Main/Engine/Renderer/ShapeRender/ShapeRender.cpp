@@ -200,7 +200,7 @@ bool LDDrift::ShapeRender::HasInsufficientCapacity(const GLsizeiptr requiredSize
     return requiredSize > BufferCapacity - BufferSize;
 }
 
-void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
+void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     if (RenderComponent == nullptr)
         throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
                               "ShapeRender::AddActor received a null Render component.");
@@ -263,7 +263,7 @@ void LDDrift::ShapeRender::AddActor(const CMP_Render* const RenderComponent) {
     glBufferSubData(GL_ARRAY_BUFFER, BufferSize, dataSize, vertices.data());
 
     const GLsizei glVertexCount = static_cast<GLsizei>(vertexCount);
-    howToReadShapeData.push_back({
+    howToReadShapeData.push_back(ReadShapeVertices{
         .useViewProjection = RenderComponent->isViewProjectionActive(),
         .id = id,
         .Offset = BufferSize,

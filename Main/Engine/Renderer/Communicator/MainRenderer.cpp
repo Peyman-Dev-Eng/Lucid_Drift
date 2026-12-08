@@ -23,7 +23,7 @@ glm::mat4 LDDrift::MainRenderer::UpdateViewMatrix() const {
     return viewProjection;
 }
 
-void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_Render*>& RenderComponents) {
+void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_SRender*>& RenderComponents) {
     const char* const vertexShaderSource = R"(
     #version 460 core
     layout (location = 0) in vec3 aPos;
@@ -80,7 +80,7 @@ void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_Ren
     std::pmr::vector<float> vertices;
     std::size_t StartFromIndex = 0;
 
-    for (const CMP_Render* RenderComponent: RenderComponents) {
+    for (const CMP_SRender* RenderComponent: RenderComponents) {
         auto [Id, VERTICES] = RenderComponent->GetRenderData();
         const std::size_t vertexCount = VERTICES.size() / 7;
         vertices.insert(vertices.end(), VERTICES.begin(), VERTICES.end());
