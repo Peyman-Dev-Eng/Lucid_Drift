@@ -184,13 +184,16 @@ std::optional<std::uint64_t> LDDrift::Scene::FindActorID(const std::string& Inpu
     return std::nullopt;
 }
 
-void LDDrift::Scene::RemoveActor(const std::string& InputNameActor) {
-    if (FoundedActor(InputNameActor) == false) return;
-    std::size_t RemoveActorIndexFromActorRegistry_Vector = 0;
+void LDDrift::Scene::RemoveActor(const std::string& nameActor) {
+    const auto id = FindActorID(nameActor);
+    if (id.has_value() == false) return;
+    std::cerr << "Remove Actor Function Scene\n" << std::flush;
+    auto RemoveActorIndexFromActorRegistry_Vector = 0;
     for (const auto& [ActorName, ActorID] : ActorRegistry) {
-        if (ActorName == InputNameActor) {
+        if (ActorID == id.value()) {
             ActorRegistry.erase(ActorRegistry.begin() + RemoveActorIndexFromActorRegistry_Vector);
             entity_component_system.RemoveEntity(ActorID);
+            std::cerr << "founded entity for remove\n" << std::flush;
             return;
         }
         ++RemoveActorIndexFromActorRegistry_Vector;
@@ -225,4 +228,11 @@ void LDDrift::Scene::UpdateEntityOfScene(const std::string& ActorName) {
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene", LDDrift::Log(e.what(), LDDrift::LogType::FoundEntityFailed));
     }
+}
+
+bool LDDrift::Scene::FoundActor(const std::uint64_t& id) const {
+    for (const auto& [name, ID] : ActorRegistry) {
+        if (id == ID) return true;
+    }
+    return false;
 }
