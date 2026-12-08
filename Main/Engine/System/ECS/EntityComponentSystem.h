@@ -21,6 +21,9 @@
 #include "Components/SRenderComponent/CMP_SRender.h"
 #include <Logger.h>
 
+#include "Components/TextureComponent/CMP_Texture.h"
+#include "Components/TRenderComponent/CMP_TRender.h"
+
 namespace LDDrift
 {
     class FoundEntityFailed final : public std::runtime_error
@@ -28,14 +31,6 @@ namespace LDDrift
     public:
         explicit FoundEntityFailed(const char* message) : std::runtime_error(message) {}
         ~FoundEntityFailed() override = default;
-    };
-
-    struct ViewEntityComponents
-    {
-        std::optional<std::pmr::vector<LDDrift::CMP_Collider*>> Colliders = std::nullopt;
-        std::optional<std::pmr::vector<LDDrift::CMP_Transform*>> Transforms = std::nullopt;
-        std::optional<std::pmr::vector<LDDrift::CMP_SRender*>> Renders = std::nullopt;
-        std::optional<std::pmr::vector<LDDrift::CMP_Geometry*>> Geometries = std::nullopt;
     };
 
     class EntityComponentSystem
@@ -49,7 +44,9 @@ namespace LDDrift
             std::optional<std::uint32_t> ColliderComponentIndex;
             std::optional<std::uint32_t> TransformComponentIndex;
             std::optional<std::uint32_t> GeometryComponentIndex;
-            std::optional<std::uint32_t> RenderComponentIndex;
+            std::optional<std::uint32_t> ShapeRenderComponentIndex;
+            std::optional<std::uint32_t> TextureComponentIndex;
+            std::optional<std::uint32_t> TextureRenderComponentIndex;
         };
 
     private:
@@ -64,7 +61,9 @@ namespace LDDrift
         std::pmr::vector<LDDrift::CMP_Collider> colliders;
         std::pmr::vector<LDDrift::CMP_Transform> transforms;
         std::pmr::vector<LDDrift::CMP_Geometry> geometries;
-        std::pmr::vector<LDDrift::CMP_SRender> renders;
+        std::pmr::vector<LDDrift::CMP_SRender> shapeRenders;
+        std::pmr::vector<LDDrift::CMP_Texture> textures;
+        std::pmr::vector<LDDrift::CMP_TRender> textureRenders;
 
     private:
         [[nodiscard]] std::optional<std::uint32_t> FindEntity(const Entity& entity_code) const noexcept;
@@ -74,7 +73,6 @@ namespace LDDrift
         void AddEntity(const Entity& entity, const bool useCollider = false, const bool useTransform = false,
                        const bool useGeometry = false);
         bool RemoveEntity(const Entity& entity);
-        ViewEntityComponents View();
 
         template <typename ComponentType>
         ComponentType* GetComponent(const Entity& entity) {
@@ -96,9 +94,19 @@ namespace LDDrift
                         component = &geometries[geometryComponent.value()];
                     }
                 } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_SRender>) {
-                    if (const auto renderComponent = entities[found.value()].RenderComponentIndex; renderComponent.
-                        has_value()) {
-                        component = &renders[renderComponent.value()];
+                    if (const auto renderComponent = entities[found.value()].ShapeRenderComponentIndex;
+                        renderComponent.has_value()) {
+                        component = &shapeRenders[renderComponent.value()];
+                    }
+                } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Texture>) {
+                    if (const auto textureComponent = entities[found.value()].TextureComponentIndex;
+                        textureComponent.has_value()) {
+                        component = &textures[textureComponent.value()];
+                    }
+                } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_TRender>) {
+                    if (const auto textureRenderComponent = entities[found.value()].TextureRenderComponentIndex;
+                        textureRenderComponent.has_value()) {
+                        component = &textureRenders[textureRenderComponent.value()];
                     }
                 }
                 return component;
@@ -140,14 +148,30 @@ namespace LDDrift
                 entities[found.value()].GeometryComponentIndex = CreateComponentInIndex;
                 ComponentStringName = "Geometry Component";
             } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_SRender>) {
-                if (entities[found.value()].RenderComponentIndex.has_value()) {
+                if (entities[found.value()].ShapeRenderComponentIndex.has_value()) {
                     return false;
                 }
-                const std::uint32_t CreateComponentInIndex = renders.size();
-                renders.emplace_back();
-                entities[found.value()].RenderComponentIndex = CreateComponentInIndex;
-                renders[CreateComponentInIndex].SetID(entity);
-                ComponentStringName = "Render Component";
+                const std::uint32_t CreateComponentInIndex = shapeRenders.size();
+                shapeRenders.emplace_back();
+                entities[found.value()].ShapeRenderComponentIndex = CreateComponentInIndex;
+                shapeRenders[CreateComponentInIndex].SetID(entity);
+                ComponentStringName = "Shape Render Component";
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Texture>) {
+                if (entities[found.value()].TextureComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = textures.size();
+                textures.emplace_back();
+                entities[found.value()].TextureComponentIndex = CreateComponentInIndex;
+                ComponentStringName = "Texture Component";
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_TRender>) {
+                if (entities[found.value()].TransformComponentIndex.has_value()) {
+                    return false;
+                }
+                const std::uint32_t CreateComponentInIndex = textureRenders.size();
+                textureRenders.emplace_back();
+                entities[found.value()].TextureRenderComponentIndex = CreateComponentInIndex;
+                ComponentStringName = "Texture Render Component";
             }
             Logger::DebugLog("Engine", "ECS",
                              LDDrift::Log(

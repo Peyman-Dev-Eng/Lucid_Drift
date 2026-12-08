@@ -101,8 +101,8 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
 
 LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
     std::pmr::vector<CMP_SRender*> RENDER_COMPONENTS;
-    RENDER_COMPONENTS.reserve(renders.size());
-    for (auto& render_cmp : renders) {
+    RENDER_COMPONENTS.reserve(shapeRenders.size());
+    for (auto& render_cmp : shapeRenders) {
         RENDER_COMPONENTS.push_back(&render_cmp);
     }
     std::pmr::vector<CMP_Geometry*> GEOMETRY_COMPONENTS;
@@ -129,7 +129,7 @@ LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
 
 std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::EntityComponentSystem::GetRenderComponents() noexcept {
     std::pmr::vector<CMP_SRender*> render_components;
-    for (CMP_SRender& render_cmp : renders) {
+    for (CMP_SRender& render_cmp : shapeRenders) {
         render_components.push_back(&render_cmp);
     }
     return render_components;
@@ -140,12 +140,12 @@ void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMul
         if (entity.GeometryComponentIndex.has_value() == false) {
             continue;
         }
-        if (entity.RenderComponentIndex.has_value() == false) {
+        if (entity.ShapeRenderComponentIndex.has_value() == false) {
             continue;
         }
 
         const std::uint32_t GeometryComponentIndex = entity.GeometryComponentIndex.value();
-        const std::uint32_t RenderComponentIndex = entity.RenderComponentIndex.value();
+        const std::uint32_t RenderComponentIndex = entity.ShapeRenderComponentIndex.value();
 
         auto points = geometries[GeometryComponentIndex].GetPoints();
         if (entity.TransformComponentIndex.has_value()) {
@@ -170,10 +170,10 @@ void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMul
         } else {
             points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
         }
-        renders[RenderComponentIndex].SetID(entity.entity);
-        renders[RenderComponentIndex].SetColorMultiplierOnRenderColorActor(ColorMultiplier_OnActorColors);
-        renders[RenderComponentIndex].SetPoints(points);
-        renders[RenderComponentIndex].SetColors(geometries[GeometryComponentIndex].GetColors());
+        shapeRenders[RenderComponentIndex].SetID(entity.entity);
+        shapeRenders[RenderComponentIndex].SetColorMultiplierOnRenderColorActor(ColorMultiplier_OnActorColors);
+        shapeRenders[RenderComponentIndex].SetPoints(points);
+        shapeRenders[RenderComponentIndex].SetColors(geometries[GeometryComponentIndex].GetColors());
     }
 }
 
