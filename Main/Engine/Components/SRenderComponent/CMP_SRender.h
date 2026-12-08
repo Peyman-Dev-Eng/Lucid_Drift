@@ -23,7 +23,7 @@ namespace LDDrift
         std::pmr::vector<float> VERTICES;
     };
 
-    class CMP_Render final
+    class CMP_SRender final
     {
     private:
         bool Active = true;
@@ -33,8 +33,8 @@ namespace LDDrift
         float ColorMultiplierOnRenderColorActor = 1.0f;
 
     public:
-        CMP_Render();
-        ~CMP_Render();
+        CMP_SRender();
+        ~CMP_SRender();
         void SetID(const std::uint64_t& ActorID);
         void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f);
         // This function is called first.

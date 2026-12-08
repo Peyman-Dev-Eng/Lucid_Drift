@@ -462,8 +462,8 @@ add_library(Engine SHARED
         Engine/Components/GeometryComponent/CMP_Geometry.h
 
         # render component
-        Engine/Components/RenderComponent/CMP_Render.cpp
-        Engine/Components/RenderComponent/CMP_Render.h
+        Engine/Components/SRenderComponent/CMP_SRender.cpp
+        Engine/Components/SRenderComponent/CMP_SRender.h
 
         # frame buffer object - glfw - system
         Engine/Renderer/FrameBufferObject/FrameBufferObject.cpp
@@ -472,6 +472,8 @@ add_library(Engine SHARED
         # texture component
         Engine/Components/TextureComponent/CMP_Texture.cpp
         Engine/Components/TextureComponent/CMP_Texture.h
+        Engine/Components/TRenderComponent/CMP_TRender.cpp
+        Engine/Components/TRenderComponent/CMP_TRender.h
 )
 
 target_include_directories(Engine PUBLIC
