@@ -1,8 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/home/Development/CLionProjects/Lucid_Drift/build-linux/cmake_install.cmake",
-		"/home/Development/CLionProjects/Lucid_Drift/build-linux/Main/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

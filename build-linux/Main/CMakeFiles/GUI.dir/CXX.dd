@@ -1,5 +1,0 @@
-ninja_dyndep_version = 1.0
-build Main/CMakeFiles/GUI.dir/Engine/System/GUI/GUI.cpp.o: dyndep
-
-build Main/CMakeFiles/GUI.dir/__/ThirdParty/ImGuiColorTextEdit/TextEditor.cpp.o: dyndep
-

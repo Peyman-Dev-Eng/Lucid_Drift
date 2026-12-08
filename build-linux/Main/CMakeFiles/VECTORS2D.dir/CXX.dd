@@ -1,3 +1,0 @@
-ninja_dyndep_version = 1.0
-build Main/CMakeFiles/VECTORS2D.dir/EngineLibraries/VecPosition2D/VecPos2D.cpp.o: dyndep
-
