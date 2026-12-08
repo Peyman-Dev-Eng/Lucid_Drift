@@ -11,6 +11,7 @@
 
 #include "GUI.h"
 
+#include <cmath>
 #include "System/Core/Core.h"
 #include "System/Scene/Scene.h"
 #include "System/SceneManager/MainSceneManager/SceneManager.h"
@@ -128,7 +129,7 @@ namespace
 
         while (!iteratorError && iterator != end) {
             const std::filesystem::directory_entry entry = *iterator;
-            const std::filesystem::path childPath = entry.path();
+            const std::filesystem::path& childPath = entry.path();
             std::error_code childStatusError;
             const auto childStatus = entry.symlink_status(childStatusError);
 
@@ -245,7 +246,7 @@ namespace
     }
 
     template <typename StateT>
-    void SetStatus(StateT& state, std::string message) {
+    void SetStatus(StateT& state, const std::string& message) {
         state.statusMessage = std::move(message);
         state.statusTimestamp = std::chrono::steady_clock::now();
     }
@@ -256,8 +257,8 @@ namespace
         constexpr std::size_t size_typesArray = 2;
         const std::string stringPath = path.filename().string();
         bool imageFile = false;
-        for (std::size_t format = 0; format < size_typesArray; ++format) {
-            if (stringPath.find(Formats[format]) != std::string::npos) {
+        for (const auto& Format : Formats) {
+            if (stringPath.find(Format) != std::string::npos) {
                 imageFile = true;
                 break;
             }
@@ -863,10 +864,12 @@ namespace
             if (jlt == LDDrift::JoinLineType::Miter) {
                 points = LDDrift::Triangulation_S::MiterTriangulation(points, thickness);
                 return;
-            } else if (jlt == LDDrift::JoinLineType::Round) {
+            }
+            if (jlt == LDDrift::JoinLineType::Round) {
                 points = LDDrift::Triangulation_S::RoundTriangulation(points, thickness);
                 return;
-            } else if (jlt == LDDrift::JoinLineType::Bevel) {
+            }
+            if (jlt == LDDrift::JoinLineType::Bevel) {
                 points = LDDrift::Triangulation_S::BevelTriangulation(points, thickness);
                 return;
             }
@@ -1050,7 +1053,7 @@ namespace
                             componentChanged = true;
                         }
                         const char* joins[] = {"Miter", "Round", "Bevel"};
-                        if (ImGui::Combo("Join algorithm", &joinType, joins, IM_ARRAYSIZE(joins))) {
+                        if (ImGui::Combo("Join algorithm", &joinType, joins, IM_COUNTOF(joins))) {
                             geometry->EnableJoinLineAlgorithm(JoinTypeFromIndex(joinType));
                             componentChanged = true;
                         }
@@ -1087,6 +1090,16 @@ namespace
                                 render->DeactivateRender();
                             }
                         }
+                    }
+                    constexpr const char* Options[] = {"Render On Display", "Render On World"};
+                    int RenderOn = render->isViewProjectionActive() ? 1 : 0;
+                    if (ImGui::Combo("Rendering", &RenderOn, Options, IM_COUNTOF(Options))) {
+                        if (RenderOn == 0) {
+                            render->DeactivateViewProjection();
+                        } else if (RenderOn == 1) {
+                            render->ActivateViewProjection();
+                        }
+                        componentChanged = true;
                     }
                     ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
                 }
@@ -1986,7 +1999,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    io.IniFilename = "imgui.ini";
+    io.IniFilename = "/home/Development/CLionProjects/Lucid_Drift/imgui.ini";
     io.ConfigWindowsMoveFromTitleBarOnly = true;
 
     if (!ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true)) {
@@ -2158,5 +2171,7 @@ void LDDrift::GUI::Shutdown() noexcept {
 }
 
 LDDrift::GUI::~GUI() {
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGui::SaveIniSettingsToDisk(io.IniFilename);
     Shutdown();
 }
