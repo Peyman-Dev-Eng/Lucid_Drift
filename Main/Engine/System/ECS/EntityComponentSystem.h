@@ -54,6 +54,8 @@ namespace LDDrift
         friend class CMP_Transform;
         friend class CMP_Geometry;
         friend class CMP_SRender;
+        friend class CMP_Texture;
+        friend class CMP_TRender;
 
         std::pmr::vector<ComponentRegistry> entities;
 

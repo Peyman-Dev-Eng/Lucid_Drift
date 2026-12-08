@@ -99,34 +99,6 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
     return false;
 }
 
-LDDrift::ViewEntityComponents LDDrift::EntityComponentSystem::View() {
-    std::pmr::vector<CMP_SRender*> RENDER_COMPONENTS;
-    RENDER_COMPONENTS.reserve(shapeRenders.size());
-    for (auto& render_cmp : shapeRenders) {
-        RENDER_COMPONENTS.push_back(&render_cmp);
-    }
-    std::pmr::vector<CMP_Geometry*> GEOMETRY_COMPONENTS;
-    GEOMETRY_COMPONENTS.reserve(geometries.size());
-    for (auto& geometry_cmp : geometries) {
-        GEOMETRY_COMPONENTS.push_back(&geometry_cmp);
-    }
-    std::pmr::vector<CMP_Transform*> TRANSFORM_COMPONENTS;
-    TRANSFORM_COMPONENTS.reserve(transforms.size());
-    for (auto& transform_cmp : transforms) {
-        TRANSFORM_COMPONENTS.push_back(&transform_cmp);
-    }
-    std::pmr::vector<CMP_Collider*> COLLIDER_COMPONENTS;
-    COLLIDER_COMPONENTS.reserve(colliders.size());
-    for (auto& collider_cmp : colliders) {
-        COLLIDER_COMPONENTS.push_back(&collider_cmp);
-    }
-    ViewEntityComponents view{
-        .Colliders = std::move(COLLIDER_COMPONENTS), .Transforms = std::move(TRANSFORM_COMPONENTS),
-        .Renders = std::move(RENDER_COMPONENTS), .Geometries = std::move(GEOMETRY_COMPONENTS)
-    };
-    return view;
-}
-
 std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::EntityComponentSystem::GetRenderComponents() noexcept {
     std::pmr::vector<CMP_SRender*> render_components;
     for (CMP_SRender& render_cmp : shapeRenders) {
