@@ -222,7 +222,7 @@ void LDDrift::SceneManager::SendCurrentSceneDataToRendererSystem() const {
     const std::pmr::vector<std::string> actorNames = currentScene->GetActorNames();
     for (const auto& actorName : actorNames) {
         const auto actorInfo = currentScene->GetActor(actorName);
-        if (actorInfo.renderConfig.has_value() && actorInfo.renderConfig.value()->GetActive())
-            CORE_PTR->shape_render.AddActor(actorInfo.renderConfig.value());
+        if (actorInfo.sRenderConfig.has_value() && actorInfo.sRenderConfig.value()->GetActive())
+            CORE_PTR->shape_render.AddActor(actorInfo.sRenderConfig.value());
     }
 }
