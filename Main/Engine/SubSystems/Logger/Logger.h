@@ -15,9 +15,11 @@
 #define DEBUG "DEBUG"
 #define ERROR "ERROR"
 #define WARNING "WARNING"
+#define NULL_PROGRAM "NULL-PROGRAM"
 #define ENGINE_PROGRAM "Engine"
 #define OPENGL_PROGRAM "OpenGL"
 #define IMGUI_PROGRAM "ImGui"
+#define NULL_SYSTEM "NULL-SYSTEM"
 #define SHAPE_RENDER_SYSTEM "Shape Render System"
 #define TEXTURE_RENDER_SYSTEM "Texture Render System"
 #define GRAPHIC_USER_INTERFACE_SYSTEM "GUI System"
@@ -123,6 +125,8 @@ namespace LDDrift
         FrameBufferObjectInitializedSucceeded,
         RemoveEntityFailed,
         RemoveEntitySucceeded,
+        LoadTextureFailed,
+        LoadTextureSucceeded,
     };
 
     class Log final
