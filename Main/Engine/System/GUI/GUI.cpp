@@ -306,7 +306,14 @@ namespace
             }
         } else {
             const bool selected = state.selectedProjectFile == node.path;
-            const std::string label = std::string(IsSourceFile(node.path) ? "C++  " : "FILE  ") + node.name;
+            constexpr const char* header_ext = "H    ";
+            constexpr const char* cpp_ext = "C++  ";
+            const std::string label =
+                std::string(IsSourceFile(node.path)
+                                ? node.path.extension() == ".cpp"
+                                      ? cpp_ext
+                                      : header_ext
+                                : "FILE  ") + node.name;
             if (ImGui::Selectable(label.c_str(), selected, ImGuiSelectableFlags_SpanAvailWidth)) {
                 state.selectedProjectFile = node.path;
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
@@ -566,11 +573,11 @@ namespace
         geometry.joinLineType = LDDrift::JoinLineType::Null;
         actorInfo.geometryConfig = std::move(geometry);
 
-        LDDrift::Scene::RenderConfig render{};
+        LDDrift::Scene::SRenderConfig render{};
         render.colors = color;
         render.positions = points;
         render.ColorMultiplierOnRenderColorActor_ = 1.0f;
-        actorInfo.renderConfig = std::move(render);
+        actorInfo.sRenderConfig = std::move(render);
         if (state.createCollider) {
             LDDrift::Scene::ColliderConfig collider{};
             collider.points = points;
@@ -586,13 +593,13 @@ namespace
             }
 
             const LDDrift::Scene::ActorInfo created = scene->GetActor(entityName);
-            if (!created.renderConfig.has_value() || created.renderConfig.value() == nullptr) {
+            if (!created.sRenderConfig.has_value() || created.sRenderConfig.value() == nullptr) {
                 scene->RemoveActor(entityName);
                 SetStatus(state, "The entity was created without a Render component and was rolled back.");
                 return;
             }
 
-            core.shape_render.AddActor(created.renderConfig.value());
+            core.shape_render.AddActor(created.sRenderConfig.value());
         } catch (const std::exception& exception) {
             if (scene->FoundedActor(entityName))
                 scene->RemoveActor(entityName);
@@ -886,8 +893,8 @@ namespace
             actorInfo.colliderConfig.value() != nullptr)
             status.hasColliderComponent = true;
         // thurid condition
-        if (actorInfo.renderConfig.has_value() &&
-            actorInfo.renderConfig.value() != nullptr)
+        if (actorInfo.sRenderConfig.has_value() &&
+            actorInfo.sRenderConfig.value() != nullptr)
             status.hasRenderComponent = true;
         // fourth condition
         if (actorInfo.transformConfig.has_value() &&
@@ -916,10 +923,10 @@ namespace
             TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value()->GetThickness(),
                                      currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
             if (ValidStatus.hasRenderComponent) {
-                currentStatus.renderConfig.value()->SetPoints(points);
-                currentStatus.renderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
-                if (currentStatus.renderConfig.value()->GetActive())
-                    core.shape_render.AddActor(currentStatus.renderConfig.value());
+                currentStatus.sRenderConfig.value()->SetPoints(points);
+                currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
+                if (currentStatus.sRenderConfig.value()->GetActive())
+                    core.shape_render.AddActor(currentStatus.sRenderConfig.value());
             }
         }
     }
@@ -945,7 +952,9 @@ namespace
                 ImGui::TextWrapped("Select an entity in the Hierarchy panel to inspect its components.");
             } else {
                 const std::string entityName = state.selectedEntityName;
-                auto [transformConfig, geometryConfig, colliderConfig, renderConfig] = scene->GetActor(entityName);
+                auto [transformConfig, geometryConfig,
+                    colliderConfig, sRenderConfig,
+                    texConfig, tRndConfig] = scene->GetActor(entityName);
                 ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s", entityName.c_str());
                 ImGui::SameLine();
                 ImGui::TextDisabled("ENTITY");
@@ -1063,9 +1072,9 @@ namespace
                     ImGui::TextDisabled("Collider editing is not exposed by the current component API.");
                 }
 
-                if (renderConfig.has_value() && renderConfig.value() != nullptr &&
+                if (sRenderConfig.has_value() && sRenderConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Render", ImGuiTreeNodeFlags_DefaultOpen)) {
-                    LDDrift::CMP_SRender* const render = renderConfig.value();
+                    LDDrift::CMP_SRender* const render = sRenderConfig.value();
                     bool visible = render->GetActive();
                     if (ImGui::Checkbox("Visible", &visible)) {
                         const auto entityID = scene->FindActorID(entityName);
@@ -1848,7 +1857,7 @@ namespace
             ImGui::End();
             return;
         }
-        const auto viewportSize = ImGui::GetWindowSize();
+        const auto viewportSize = ImGui::GetContentRegionAvail();
         core.window.SetViewportSize(viewportSize.x, viewportSize.y);
         if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f) {
             ImGui::End();
