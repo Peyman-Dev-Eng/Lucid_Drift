@@ -35,7 +35,6 @@ namespace LDDrift
      */
     class Angle
     {
-    private:
     public:
         float angle{};
         Angle();
@@ -44,6 +43,7 @@ namespace LDDrift
         static float GetAngleRadians(float ANGLE);
         Angle& operator= (float ANGLE);
         Angle& operator= (const Angle& angle);
+        [[nodiscard]] float GetAngle() const;
         ~Angle();
     };
 }

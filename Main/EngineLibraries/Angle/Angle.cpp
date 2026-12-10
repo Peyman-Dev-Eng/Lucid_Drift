@@ -14,7 +14,7 @@
 LDDrift::Angle::Angle() = default;
 
 LDDrift::Angle::Angle(const float ANGLE) {
-    angle = ANGLE;
+    angle = static_cast<float>(static_cast<int>(ANGLE) % 360);
 }
 
 float LDDrift::Angle::GetAngleRadians() const {
@@ -22,17 +22,18 @@ float LDDrift::Angle::GetAngleRadians() const {
 }
 
 float LDDrift::Angle::GetAngleRadians(const float ANGLE) {
-    return static_cast<float>(ANGLE * std::numbers::pi_v<float> / 180.0);
+    return static_cast<float>(static_cast<float>(static_cast<int>(ANGLE) % 360) * std::numbers::pi_v<float> / 180.0);
 }
 
 LDDrift::Angle& LDDrift::Angle::operator=(const float ANGLE) {
-    this->angle = ANGLE;
+    this->angle = static_cast<float>(static_cast<int>(ANGLE) % 360);
     return *this;
 }
 
-LDDrift::Angle& LDDrift::Angle::operator=(const Angle& angle_) {
-    angle = angle_.angle;
-    return *this;
+LDDrift::Angle& LDDrift::Angle::operator=(const Angle& angle_) = default;
+
+float LDDrift::Angle::GetAngle() const {
+    return angle;
 }
 
 LDDrift::Angle::~Angle() = default;
