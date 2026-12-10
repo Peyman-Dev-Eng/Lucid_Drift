@@ -33,7 +33,7 @@ void LDDrift::Scene::ConfigActor_Type_T(const std::uint64_t& id, const LDDrift::
 void LDDrift::Scene::ConfigActor_Type_C(const std::uint64_t& id,
                                         const std::pmr::vector<LDDrift::VecPos2D>& pointsOfEntity) {
     entity_component_system.AddComponent<LDDrift::CMP_Collider>(id);
-    LDDrift::CMP_Collider* cldComponent = entity_component_system.GetComponent<LDDrift::CMP_Collider>(id);
+    LDDrift::CMP_Collider* const cldComponent = entity_component_system.GetComponent<LDDrift::CMP_Collider>(id);
     cldComponent->SetActive(true);
     cldComponent->Load(pointsOfEntity);
 }
@@ -45,7 +45,7 @@ void LDDrift::Scene::ConfigActor_Type_G(const std::uint64_t& id,
                                         const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                         const LDDrift::VecCol& colors) {
     entity_component_system.AddComponent<LDDrift::CMP_Geometry>(id);
-    LDDrift::CMP_Geometry* geoComponent = entity_component_system.GetComponent<LDDrift::CMP_Geometry>(id);
+    LDDrift::CMP_Geometry* const geoComponent = entity_component_system.GetComponent<LDDrift::CMP_Geometry>(id);
     if (joinLineType != LDDrift::JoinLineType::Null) geoComponent->EnableJoinLineAlgorithm(joinLineType);
     geoComponent->EnableThickness(thick);
     const std::size_t pointCount = pointsPositons.size();
@@ -56,14 +56,34 @@ void LDDrift::Scene::ConfigActor_Type_G(const std::uint64_t& id,
     }
 }
 
-void LDDrift::Scene::ConfigActor_Type_R(const std::uint64_t& id,
-                                        const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
-                                        const LDDrift::VecCol& colors) {
+void LDDrift::Scene::ConfigActor_Type_SHP_R(const std::uint64_t& id,
+                                            const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
+                                            const LDDrift::VecCol& colors) {
     entity_component_system.AddComponent<LDDrift::CMP_SRender>(id);
-    LDDrift::CMP_SRender* rndComponent = entity_component_system.GetComponent<LDDrift::CMP_SRender>(id);
+    LDDrift::CMP_SRender* const rndComponent = entity_component_system.GetComponent<LDDrift::CMP_SRender>(id);
     rndComponent->SetColorMultiplierOnRenderColorActor();
     rndComponent->SetPoints(pointsPositons);
     rndComponent->SetColors(colors);
+}
+
+void LDDrift::Scene::ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath,
+                                          const LDDrift::VecPos2D& Point) {
+    entity_component_system.AddComponent<CMP_Texture>(id);
+    LDDrift::CMP_Texture* const texComponent = entity_component_system.GetComponent<CMP_Texture>(id);
+    texComponent->Load(ImagePath);
+    texComponent->BuildTexturePosition(Point);
+}
+
+void LDDrift::Scene::ConfigActor_Type_TEX_R(const std::uint64_t& id,
+                                            const std::pmr::vector<LDDrift::TextureVertex>& TextureVertices,
+                                            const LDDrift::VecCol& Color) {
+    entity_component_system.AddComponent<CMP_TRender>(id);
+    LDDrift::CMP_TRender* const tRndComponent = entity_component_system.GetComponent<CMP_TRender>(id);
+    tRndComponent->ActivateRender();
+    tRndComponent->ActivateViewProjection();
+    tRndComponent->SetID(id);
+    tRndComponent->SetColorMultiplier(Color);
+    tRndComponent->SetData(TextureVertices);
 }
 
 // Main function to create actors
@@ -72,7 +92,9 @@ void LDDrift::Scene::CreateActor(const AddActorInfo& add_actor_info) {
     const auto& trmComponent = add_actor_info.transformConfig;
     const auto& cldComponent = add_actor_info.colliderConfig;
     const auto& geoComponent = add_actor_info.geometryConfig;
-    const auto& rndComponent = add_actor_info.renderConfig;
+    const auto& sRndComponent = add_actor_info.sRenderConfig;
+    const auto& tRndComponent = add_actor_info.tRenderConfig;
+    const auto& texComponent = add_actor_info.textureConfig;
 
     const std::uint64_t id = CORE_PTR->idGenerator.GenerateID();
 
@@ -88,26 +110,39 @@ void LDDrift::Scene::CreateActor(const AddActorInfo& add_actor_info) {
     if (trmComponent.has_value()) {
         ConfigActor_Type_T(id, trmComponent.value().rot, trmComponent.value().scl, trmComponent.value().trs);
     }
-    if (rndComponent.has_value()) {
-        std::pmr::vector<LDDrift::VecPos2D> points = geoComponent.value().positions;
-        const auto mainGeometryComponentPtr = entity_component_system.GetComponent<LDDrift::CMP_Geometry>(id);
-        if (trmComponent.has_value()) {
-            const auto mainTransformComponentPtr = entity_component_system.GetComponent<CMP_Transform>(id);
-            points = mainTransformComponentPtr->Calculate(points);
-        }
-        if (geoComponent.value().joinLineType != LDDrift::JoinLineType::Null) {
-            if (const LDDrift::JoinLineType jlt = geoComponent.value().joinLineType;
-                jlt == LDDrift::JoinLineType::Bevel) {
-                points = LDDrift::Triangulation_S::BevelTriangulation(points, mainGeometryComponentPtr->GetThickness());
-            } else if (jlt == LDDrift::JoinLineType::Miter) {
-                points = LDDrift::Triangulation_S::MiterTriangulation(points, mainGeometryComponentPtr->GetThickness());
-            } else if (jlt == LDDrift::JoinLineType::Round) {
-                points = LDDrift::Triangulation_S::RoundTriangulation(points, mainGeometryComponentPtr->GetThickness());
+    if (sRndComponent.has_value() || tRndComponent.has_value()) {
+        if (sRndComponent.has_value()) {
+            std::pmr::vector<LDDrift::VecPos2D> points = geoComponent.value().positions;
+            const auto mainGeometryComponentPtr = entity_component_system.GetComponent<CMP_Geometry>(id);
+            if (trmComponent.has_value()) {
+                const auto mainTransformComponentPtr = entity_component_system.GetComponent<CMP_Transform>(id);
+                points = mainTransformComponentPtr->Calculate(points);
             }
-        } else {
-            points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
+            if (geoComponent.value().joinLineType != LDDrift::JoinLineType::Null) {
+                if (const LDDrift::JoinLineType jlt = geoComponent.value().joinLineType;
+                    jlt == LDDrift::JoinLineType::Bevel) {
+                    points = LDDrift::Triangulation_S::BevelTriangulation(
+                        points, mainGeometryComponentPtr->GetThickness());
+                } else if (jlt == LDDrift::JoinLineType::Miter) {
+                    points = LDDrift::Triangulation_S::MiterTriangulation(
+                        points, mainGeometryComponentPtr->GetThickness());
+                } else if (jlt == LDDrift::JoinLineType::Round) {
+                    points = LDDrift::Triangulation_S::RoundTriangulation(
+                        points, mainGeometryComponentPtr->GetThickness());
+                }
+            } else {
+                points = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(points);
+            }
+            ConfigActor_Type_SHP_R(id, points, geoComponent.value().colors);
         }
-        ConfigActor_Type_R(id, points, geoComponent.value().colors);
+        if (tRndComponent.has_value()) {
+            std::pmr::vector<LDDrift::VecPos2D> points = geoComponent.value().positions;
+            if (trmComponent.has_value()) {
+                const auto mainTransformComponentPtr = entity_component_system.GetComponent<CMP_Transform>(id);
+                points = mainTransformComponentPtr->Calculate(points);
+            }
+            ConfigActor_Type_TEX_R(id, LDDrift::func::GenerateTextureData(points), tRndComponent.value().ColorMul);
+        }
     }
     ActorRegistry.push_back(ActorRecord{.name = add_actor_info.EntityName, .ID = id});
 }
@@ -146,7 +181,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_SRender* rndComponent = entity_component_system.GetComponent<CMP_SRender>(id.value());
-        info.renderConfig = rndComponent;
+        info.sRenderConfig = rndComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -165,8 +200,10 @@ std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::Scene::RenderComponents() noexc
 }
 
 bool LDDrift::Scene::FoundedActor(const std::string& nameActor) const noexcept {
-    const std::uint64_t id = IDGenerator::GenerateID(nameActor);
-    return entity_component_system.FoundEntity(id);
+    for (const auto& [name, ID] : ActorRegistry) {
+        if (name == nameActor) return true;
+    }
+    return false;
 }
 
 std::pmr::vector<std::string> LDDrift::Scene::GetActorNames() const {

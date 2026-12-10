@@ -83,11 +83,25 @@ namespace LDDrift
             LDDrift::JoinLineType joinLineType = LDDrift::JoinLineType::Null;
         };
 
-        struct RenderConfig
+        struct SRenderConfig
         {
             LDDrift::VecCol colors;
             std::pmr::vector<LDDrift::VecPos2D> positions;
             float ColorMultiplierOnRenderColorActor_;
+        };
+
+        struct TextureConfig
+        {
+            std::filesystem::path TexturePath = DEFAULT_TEXTURE_PATH;
+            LDDrift::VecPos2D TopLeftPointOfImage;
+        };
+
+        struct TRenderConfig
+        {
+            bool activeRenderComponent = true;
+            bool activeViewProjection = true;
+            LDDrift::VecCol ColorMul = {1.0f, 1.0f, 1.0f, 1.0f};
+            std::pmr::vector<LDDrift::TextureVertex> textureVertices;
         };
 
         struct AddActorInfo // Data structure for storing data that needs to be sent to required functions
@@ -96,7 +110,9 @@ namespace LDDrift
             std::optional<TransformConfig> transformConfig;
             std::optional<GeometryConfig> geometryConfig;
             std::optional<ColliderConfig> colliderConfig;
-            std::optional<RenderConfig> renderConfig;
+            std::optional<SRenderConfig> sRenderConfig;
+            std::optional<TRenderConfig> tRenderConfig;
+            std::optional<TextureConfig> textureConfig;
         };
 
         struct ActorInfo
@@ -104,7 +120,9 @@ namespace LDDrift
             std::optional<CMP_Transform*> transformConfig = std::nullopt;
             std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
             std::optional<CMP_Collider*> colliderConfig = std::nullopt;
-            std::optional<CMP_SRender*> renderConfig = std::nullopt;
+            std::optional<CMP_SRender*> sRenderConfig = std::nullopt;
+            std::optional<CMP_TRender*> tRenderConfig = std::nullopt;
+            std::optional<CMP_Texture*> textureConfig = std::nullopt;
         };
 
         struct ActorRecord
@@ -127,11 +145,17 @@ namespace LDDrift
         void ConfigActor_Type_G(const std::uint64_t& id, const float& thick, const LDDrift::JoinLineType& joinLineType,
                                 const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                 const LDDrift::VecCol& colors);
-        void ConfigActor_Type_R(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
-                                const LDDrift::VecCol& colors);
+        void ConfigActor_Type_SHP_R(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
+                                    const LDDrift::VecCol& colors);
+        void ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath,
+                                  const LDDrift::VecPos2D& Point);
+        void ConfigActor_Type_TEX_R(const std::uint64_t& id,
+                                    const std::pmr::vector<LDDrift::TextureVertex>& TextureVertices,
+                                    const LDDrift::VecCol& Color);
 
     public:
         Scene();
+        // Actor Settings
         void CreateActor(const AddActorInfo& add_actor_info);
         void RemoveActor(const std::string& nameActor);
         ActorInfo GetActor(const std::string& nameActor);
@@ -141,9 +165,9 @@ namespace LDDrift
         void UpdateEntitiesOfScene(const float& MultiplierValue);
         void UpdateEntityOfScene(const std::string& ActorName);
         std::pmr::vector<CMP_SRender*> RenderComponents() noexcept;
+        [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);
-        [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         ~Scene();
 
     private:
