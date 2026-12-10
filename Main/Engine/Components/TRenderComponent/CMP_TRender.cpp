@@ -10,6 +10,8 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "CMP_TRender.h"
+#include <cmath>
+#include <functions.h>
 
 LDDrift::CMP_TRender::CMP_TRender() = default;
 
@@ -39,15 +41,13 @@ int LDDrift::CMP_TRender::GetViewProjectionUsageStatus() const {
     return UseUViewProjection;
 }
 
-void LDDrift::CMP_TRender::SetData(const std::pmr::vector<LDDrift::TextureVertex>& Data) {
-    GLB_assert(Data.size() == 4)
-    std::size_t index = 0;
-    for (const auto& dt : Data) {
-        TextureData[index * 4 + 0] = dt.x;
-        TextureData[index * 4 + 1] = dt.y;
-        TextureData[index * 4 + 2] = dt.u;
-        TextureData[index * 4 + 3] = dt.v;
-        ++index;
+void LDDrift::CMP_TRender::SeMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data) {
+    const LDDrift::VecPos2D MaxPoint = LDDrift::func::GetMaxPoint(Data);
+    for (const auto& data : Data) {
+        TextureData.push_back(data.X);
+        TextureData.push_back(data.Y);
+        TextureData.push_back(data.X / MaxPoint.X);
+        TextureData.push_back(data.Y / MaxPoint.Y);
     }
 }
 
@@ -65,4 +65,10 @@ void LDDrift::CMP_TRender::SetID(const std::uint64_t& ActorID) {
 
 const LDDrift::VecCol& LDDrift::CMP_TRender::GetColorMultiplier() const {
     return ColorMultiplier;
+}
+
+void LDDrift::CMP_TRender::SetSubData(const int ImageWidth, const int ImageHeight, unsigned char* const ImagePixels) {
+    Width = ImageWidth;
+    Height = ImageHeight;
+    TexturePixels = ImagePixels;
 }

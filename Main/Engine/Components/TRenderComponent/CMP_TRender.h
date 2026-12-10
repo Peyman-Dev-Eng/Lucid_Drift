@@ -20,7 +20,7 @@
 
 namespace LDDrift
 {
-    using ArrayTextureData = std::array<float, 16>;
+    using ArrayTextureData = std::pmr::vector<float>;
     struct TextureRenderData
     {
         std::uint64_t ID;
@@ -33,6 +33,9 @@ namespace LDDrift
     {
     private:
         bool Activated = true;
+        int Width, Height;
+        int Channels;
+        unsigned char* TexturePixels;
         int UseUViewProjection = 1;
         std::uint64_t Texture_ID;
         LDDrift::VecCol ColorMultiplier{1.0f,1.0f,1.0f,1.0f};
@@ -48,7 +51,8 @@ namespace LDDrift
         void ActivateViewProjection();
         void DeactivateViewProjection();
         [[nodiscard]] int GetViewProjectionUsageStatus() const;
-        void SetData(const std::pmr::vector<LDDrift::TextureVertex>& Data);
+        void SeMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data);
+        void SetSubData(const int ImageWidth, const int ImageHeight, unsigned char* const ImagePixels);
         void SetColorMultiplier(const LDDrift::VecCol& ColorMultiplier_);
         [[nodiscard]] const LDDrift::VecCol& GetColorMultiplier() const;
         [[nodiscard]] TextureRenderData GetRenderData() const;
