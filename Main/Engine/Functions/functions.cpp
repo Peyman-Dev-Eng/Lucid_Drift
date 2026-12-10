@@ -134,3 +134,15 @@ LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationO
 
     return intersection;
 }
+LDDrift::VecPos2D LDDrift::func::GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data) {
+    LDDrift::VecPos2D ResultPoint = Data[0];
+    float max = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
+    for (std::size_t point = 0; point < Data.size(); ++point) {
+        const float value = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
+        if (value > max) {
+            max = value;
+            ResultPoint = Data[point];
+        }
+    }
+}
+
