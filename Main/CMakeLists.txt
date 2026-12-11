@@ -472,8 +472,14 @@ add_library(Engine SHARED
         # texture component
         Engine/Components/TextureComponent/CMP_Texture.cpp
         Engine/Components/TextureComponent/CMP_Texture.h
+
+        # texture render component
         Engine/Components/TRenderComponent/CMP_TRender.cpp
         Engine/Components/TRenderComponent/CMP_TRender.h
+
+        # automatic u, v texture detection - sub system
+        Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.cpp
+        Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.h
 )
 
 target_include_directories(Engine PUBLIC
