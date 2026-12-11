@@ -56,7 +56,10 @@ void LDDrift::CMP_TRender::SetColorMultiplier(const LDDrift::VecCol& ColorMultip
 }
 
 LDDrift::TextureRenderData LDDrift::CMP_TRender::GetRenderData() const {
-    return TextureRenderData{.ID = Texture_ID, .OpenGLRenderData = TextureData};
+    return TextureRenderData{
+        .ID_ = Texture_ID, .OpenGLRenderData_ = TextureData,
+        .TexturePixels_ = TexturePixels, .Width_ = Width, .Height_ = Height
+    };
 }
 
 void LDDrift::CMP_TRender::SetID(const std::uint64_t& ActorID) {

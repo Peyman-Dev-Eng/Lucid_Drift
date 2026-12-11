@@ -23,11 +23,11 @@ namespace LDDrift
     using ArrayTextureData = std::pmr::vector<float>;
     struct TextureRenderData
     {
-        std::uint64_t ID;
-        ArrayTextureData OpenGLRenderData;
-        unsigned char* TexturePixels;
-        int Width, Height;
-        int Channels;
+        std::uint64_t ID_;
+        ArrayTextureData OpenGLRenderData_;
+        unsigned char* TexturePixels_;
+        int Width_, Height_;
+        int Channels_;
     };
     class CMP_TRender
     {
