@@ -144,5 +144,6 @@ LDDrift::VecPos2D LDDrift::func::GetMaxPoint(const std::pmr::vector<LDDrift::Vec
             ResultPoint = Data[point];
         }
     }
+    return ResultPoint;
 }
 
