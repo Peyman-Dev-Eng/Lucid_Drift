@@ -167,7 +167,7 @@ namespace LDDrift
                 entities[found.value()].TextureComponentIndex = CreateComponentInIndex;
                 ComponentStringName = "Texture Component";
             } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_TRender>) {
-                if (entities[found.value()].TransformComponentIndex.has_value()) {
+                if (entities[found.value()].TextureRenderComponentIndex.has_value()) {
                     return false;
                 }
                 const std::uint32_t CreateComponentInIndex = textureRenders.size();
