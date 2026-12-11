@@ -102,7 +102,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::TriangulateForConv
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation(
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     // extract data from geometry component
     const std::size_t pointCount = points.size();
     const float HalfThick = Thick / 2;
@@ -153,7 +154,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     const auto GetLineIntersection = [](
         const VecPos2D& A,
         const VecPos2D& V1,
@@ -249,7 +251,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::CreateCircle(
     return result;
 }
 
-std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation(
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
     // extract data from geometry component
     const std::size_t pointCount = points.size();
     const float HalfThick = Thick / 2;
