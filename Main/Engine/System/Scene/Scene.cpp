@@ -71,11 +71,10 @@ void LDDrift::Scene::ConfigActor_Type_TEX(const std::uint64_t& id, const std::fi
     entity_component_system.AddComponent<CMP_Texture>(id);
     LDDrift::CMP_Texture* const texComponent = entity_component_system.GetComponent<CMP_Texture>(id);
     texComponent->Load(ImagePath);
-    texComponent->BuildTexturePosition(Point);
 }
 
 void LDDrift::Scene::ConfigActor_Type_TEX_R(const std::uint64_t& id,
-                                            const std::pmr::vector<LDDrift::TextureVertex>& TextureVertices,
+                                            const std::pmr::vector<LDDrift::VecPos2D>& TextureVertices,
                                             const LDDrift::VecCol& Color) {
     entity_component_system.AddComponent<CMP_TRender>(id);
     LDDrift::CMP_TRender* const tRndComponent = entity_component_system.GetComponent<CMP_TRender>(id);
@@ -83,7 +82,7 @@ void LDDrift::Scene::ConfigActor_Type_TEX_R(const std::uint64_t& id,
     tRndComponent->ActivateViewProjection();
     tRndComponent->SetID(id);
     tRndComponent->SetColorMultiplier(Color);
-    tRndComponent->SetData(TextureVertices);
+    tRndComponent->SeMainData(TextureVertices);
 }
 
 // Main function to create actors
@@ -141,7 +140,7 @@ void LDDrift::Scene::CreateActor(const AddActorInfo& add_actor_info) {
                 const auto mainTransformComponentPtr = entity_component_system.GetComponent<CMP_Transform>(id);
                 points = mainTransformComponentPtr->Calculate(points);
             }
-            ConfigActor_Type_TEX_R(id, LDDrift::func::GenerateTextureData(points), tRndComponent.value().ColorMul);
+            ConfigActor_Type_TEX_R(id, points, tRndComponent.value().ColorMul);
         }
     }
     ActorRegistry.push_back(ActorRecord{.name = add_actor_info.EntityName, .ID = id});
@@ -182,6 +181,22 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     try {
         CMP_SRender* rndComponent = entity_component_system.GetComponent<CMP_SRender>(id.value());
         info.sRenderConfig = rndComponent;
+    } catch (const LDDrift::FoundEntityFailed& e) {
+        LDDrift::Logger::ErrorLog("Engine", "Scene",
+                                  LDDrift::Log("can not find actor with name -> " + nameActor,
+                                               LDDrift::LogType::FindActorFailed));
+    }
+    try {
+        CMP_Texture* texComponent = entity_component_system.GetComponent<CMP_Texture>(id.value());
+        info.textureConfig = texComponent;
+    } catch (const LDDrift::FoundEntityFailed& e) {
+        LDDrift::Logger::ErrorLog("Engine", "Scene",
+                                  LDDrift::Log("can not find actor with name -> " + nameActor,
+                                               LDDrift::LogType::FindActorFailed));
+    }
+    try {
+        CMP_TRender* tRndComponent = entity_component_system.GetComponent<CMP_TRender>(id.value());
+        info.tRenderConfig = tRndComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,

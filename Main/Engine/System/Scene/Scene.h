@@ -101,7 +101,7 @@ namespace LDDrift
             bool activeRenderComponent = true;
             bool activeViewProjection = true;
             LDDrift::VecCol ColorMul = {1.0f, 1.0f, 1.0f, 1.0f};
-            std::pmr::vector<LDDrift::TextureVertex> textureVertices;
+            std::pmr::vector<LDDrift::VecPos2D> textureVertices;
         };
 
         struct AddActorInfo // Data structure for storing data that needs to be sent to required functions
@@ -150,12 +150,32 @@ namespace LDDrift
         void ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath,
                                   const LDDrift::VecPos2D& Point);
         void ConfigActor_Type_TEX_R(const std::uint64_t& id,
-                                    const std::pmr::vector<LDDrift::TextureVertex>& TextureVertices,
+                                    const std::pmr::vector<LDDrift::VecPos2D>& TextureVertices,
                                     const LDDrift::VecCol& Color);
 
     public:
         Scene();
         // Actor Settings
+        template <typename _cmpt>
+        bool IsUseComponentForActor(const std::uint64_t& id) {
+            for (const auto& [name, ID] : ActorRegistry) {
+                if (id == ID) {
+                    return entity_component_system.GetComponent<_cmpt>(id) != nullptr;
+                }
+            }
+            return false;
+        }
+
+        template <typename _cmpt>
+        bool IsUseComponentForActor(const std::string& nameActor) {
+            for (const auto& [name, ID] : ActorRegistry) {
+                if (name == nameActor) {
+                    return entity_component_system.GetComponent<_cmpt>(ID) != nullptr;
+                }
+            }
+            return false;
+        }
+
         void CreateActor(const AddActorInfo& add_actor_info);
         void RemoveActor(const std::string& nameActor);
         ActorInfo GetActor(const std::string& nameActor);
