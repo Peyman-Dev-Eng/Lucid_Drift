@@ -204,12 +204,19 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     if (RenderComponent == nullptr) return;
     HowToReadTextureDataFromGPUAndRender TextureData;
     const LDDrift::TextureRenderData RenderData = RenderComponent->GetRenderData();
-    LoadTextureOnGPU(&TextureData.OpenGL_ID, RenderData.Channels, RenderData.Width, RenderData.Height,
-                     RenderData.TexturePixels);
+    try {
+        LoadTextureOnGPU(&TextureData.OpenGL_ID, RenderData.Channels_, RenderData.Width_, RenderData.Height_,
+                         RenderData.TexturePixels_);
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
+                                  Log("Can not load Texture: Unsupported image channels", LogType::LoadImageFailed));
+    } catch (const std::exception& e) {
+        LDDrift::Logger::ErrorLog(NULL_PROGRAM, NULL_SYSTEM, Log(e.what(), LogType::Null));
+    }
     TextureData.ColorMUL = RenderComponent->GetColorMultiplier();
-    TextureData.EngineID = RenderData.ID;
+    TextureData.EngineID = RenderData.ID_;
     TextureData.UseUViewProjection = RenderComponent->GetViewProjectionUsageStatus();
-    constexpr GLsizeiptr DataSize_Bytes = static_cast<GLsizeiptr>(RenderData.OpenGLRenderData.size() * sizeof(float));
+    const GLsizeiptr DataSize_Bytes = static_cast<GLsizeiptr>(RenderData.OpenGLRenderData_.size() * sizeof(float));
     if (!HasAvailableSize(DataSize_Bytes)) {
         GLuint NewVBO = 0;
         const GLsizeiptr NewCapacity = std::ranges::max(BufferCapacity * 2, BufferCapacity + DataSize_Bytes);
@@ -236,13 +243,13 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     }
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     if (FreeBufferRegions.empty()) {
-        glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize_Bytes, RenderData.OpenGLRenderData.data());
+        glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize_Bytes, RenderData.OpenGLRenderData_.data());
     } else {
         glBufferSubData(GL_ARRAY_BUFFER, FreeBufferRegions[0].Offset, DataSize_Bytes,
-                        RenderData.OpenGLRenderData.data());
+                        RenderData.OpenGLRenderData_.data());
     }
     constexpr int FloatPerVertex = 4;
-    constexpr std::size_t vertCount = RenderData.OpenGLRenderData.size() / FloatPerVertex;
+    const std::size_t vertCount = RenderData.OpenGLRenderData_.size() / FloatPerVertex;
     TextureData.Offset = BufferSize;
     TextureData.Size = DataSize_Bytes;
     TextureData.start = indexOfFirstVertexInVertexArray;
