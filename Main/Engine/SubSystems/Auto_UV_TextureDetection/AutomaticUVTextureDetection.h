@@ -45,7 +45,7 @@ namespace LDDrift
     public:
         AutomaticUVTextureDetection();
         ~AutomaticUVTextureDetection();
-        static std::pmr::vector<UV_Struct> Detect(const LDDrift::CMP_Geometry& geometry,
+        static std::pmr::vector<UV_Struct> Detect(const std::pmr::vector<LDDrift::VecPos2D>& Data,
                                                   const AutomaticUVTextureDetectionAlgorithm& UVDetectionAlgorithm);
     };
 }

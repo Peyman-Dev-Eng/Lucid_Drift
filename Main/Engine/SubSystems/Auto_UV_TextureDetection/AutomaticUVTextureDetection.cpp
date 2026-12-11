@@ -108,15 +108,15 @@ void LDDrift::AutomaticUVTextureDetection::RadialUVDetectionAlgorithm(std::pmr::
 }
 
 std::pmr::vector<LDDrift::UV_Struct> LDDrift::AutomaticUVTextureDetection::Detect(
-    const LDDrift::CMP_Geometry& geometry,
+    const std::pmr::vector<LDDrift::VecPos2D>& Data,
     const AutomaticUVTextureDetectionAlgorithm& UVDetectionAlgorithm) {
     std::pmr::vector<UV_Struct> DetectedUVs;
     if (UVDetectionAlgorithm == AutomaticUVTextureDetectionAlgorithm::BoundingBox) {
-        BoundingBoxUVDetectionAlgorithm(DetectedUVs, geometry.GetPoints());
+        BoundingBoxUVDetectionAlgorithm(DetectedUVs, Data);
     } else if (UVDetectionAlgorithm == AutomaticUVTextureDetectionAlgorithm::CenterEpsilon) {
-        CenterEpsilonUVDetectionAlgorithm(DetectedUVs, geometry.GetPoints());
+        CenterEpsilonUVDetectionAlgorithm(DetectedUVs, Data);
     } else if (UVDetectionAlgorithm == AutomaticUVTextureDetectionAlgorithm::Radial) {
-        RadialUVDetectionAlgorithm(DetectedUVs, geometry.GetPoints());
+        RadialUVDetectionAlgorithm(DetectedUVs, Data);
     }
     return DetectedUVs;
 }
