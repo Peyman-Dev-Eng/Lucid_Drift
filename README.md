@@ -251,6 +251,12 @@ This is a conceptual view of the pipeline. Camera behavior, zoom, viewport conve
 
 These commands are a starting point for a Linux development environment. Confirm the dependencies against the CMake errors and the current build configuration.
 
+> **⚠️ Note: 64-bit Architecture Recommended**
+>
+> Lucid Drift is primarily developed and intended to run on **64-bit systems**. If you are using a **32-bit system**, you may encounter difficulties when compiling or running the engine. 
+>
+> Please be aware that I have **not personally tested or verified** this project on 32-bit environments. While I cannot confirm compatibility, I consider it **likely** that issues may arise in such setups. For the best experience, a 64-bit platform is strongly recommended.
+
 ### 1. Install the basic tools (Arch Linux)
 
 ```bash
