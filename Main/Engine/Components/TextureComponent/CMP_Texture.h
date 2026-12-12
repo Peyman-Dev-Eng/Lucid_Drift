@@ -24,6 +24,7 @@ namespace LDDrift
     private:
         std::optional<std::filesystem::path> ImagePath = std::nullopt;
         ImageReader imageReader;
+        std::pmr::vector<unsigned char> PixelsData;
         bool loaded = false;
 
     public:
@@ -33,7 +34,7 @@ namespace LDDrift
         [[nodiscard]] int GetImageWidth() const;
         [[nodiscard]] int GetImageHeight() const;
         [[nodiscard]] int GetImageChannels() const;
-        [[nodiscard]] unsigned char* GetImagePixels() const;
+        [[nodiscard]] const unsigned char* GetImagePixels() const;
         [[nodiscard]] std::optional<std::filesystem::path> GetLoadedImagePath() const;
         [[nodiscard]] bool isLoaded() const noexcept;
     };

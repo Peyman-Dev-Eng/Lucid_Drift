@@ -14,6 +14,8 @@
 #include "Except.h"
 #include "Logger.h"
 #include <cctype>
+#include <cstring>
+#include <memory>
 
 namespace
 {
@@ -49,6 +51,9 @@ void LDDrift::CMP_Texture::Load(const std::filesystem::path& ImagePath_) {
     if (CheckImageExtension(ImagePath_)) {
         ImagePath = ImagePath_;
         imageReader.LoadImage(ImagePath_);
+        const auto& image = imageReader.GetImage();
+        const std::size_t ImageSize = static_cast<std::size_t>(image.height) * image.width * image.channels;
+        PixelsData.assign(image.pixels, image.pixels + ImageSize);
         imageReader.FreeImage();
         loaded = true;
     }
@@ -72,12 +77,13 @@ int LDDrift::CMP_Texture::GetImageHeight() const {
     if (!loaded) return -1;
     return imageReader.GetImage().height;
 }
+
 int LDDrift::CMP_Texture::GetImageWidth() const {
     if (!loaded) return -1;
     return imageReader.GetImage().width;
 }
 
-unsigned char* LDDrift::CMP_Texture::GetImagePixels() const {
+const unsigned char* LDDrift::CMP_Texture::GetImagePixels() const {
     if (!loaded) return nullptr;
-    return imageReader.GetImage().pixels;
+    return PixelsData.data();
 }
