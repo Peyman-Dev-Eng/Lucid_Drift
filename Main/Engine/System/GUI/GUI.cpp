@@ -68,7 +68,9 @@ namespace
         bool hasGeometryComponent = false;
         bool hasTransformComponent = false;
         bool hasColliderComponent = false;
-        bool hasRenderComponent = false;
+        bool hasSRenderComponent = false;
+        bool hasTRenderComponent = false;
+        bool hasTextureComponent = false;
     };
 
     struct ProjectNode
@@ -266,8 +268,6 @@ namespace
         return imageFile;
     }
 
-    void DragAndDropTextureOnViewport(LDDrift::Core& core, const std::filesystem::path& path) {}
-
     template <typename StateT>
     void RefreshProjectTree(StateT& state, LDDrift::ProjectWatchTower* project) {
         state.projectRoot = {};
@@ -318,6 +318,13 @@ namespace
                 state.selectedProjectFile = node.path;
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                     gui.OpenDocument(node.path);
+            }
+            if (IsImageFile(node.path) && ImGui::BeginDragDropSource()) {
+                const std::string texturePath =
+                    LDDrift::CORE_PTR->projectWatchTower.GetProjectPath() / node.path.lexically_normal().string();
+                ImGui::SetDragDropPayload("LUCID_DRIFT_TEXTURE_PATH", texturePath.c_str(), texturePath.length() + 1);
+                ImGui::Text("Texture path: %s", texturePath.c_str());
+                ImGui::EndDragDropSource();
             }
         }
         ImGui::PopID();
@@ -583,6 +590,15 @@ namespace
             collider.points = points;
             actorInfo.colliderConfig = std::move(collider);
         }
+
+        LDDrift::Scene::TextureConfig textureConfig;
+        textureConfig.TopLeftPointOfImage = {0, 0};
+        textureConfig.TexturePath = DEFAULT_TEXTURE_PATH;
+        actorInfo.textureConfig = std::move(textureConfig);
+
+        LDDrift::Scene::TRenderConfig tRenderConfig{};
+        tRenderConfig.ColorMul = {1.0f, 1.0f, 1.0f, 1.0f};
+        actorInfo.tRenderConfig = std::move(tRenderConfig);
 
         try {
             scene->CreateActor(actorInfo);
@@ -895,38 +911,92 @@ namespace
         // thurid condition
         if (actorInfo.sRenderConfig.has_value() &&
             actorInfo.sRenderConfig.value() != nullptr)
-            status.hasRenderComponent = true;
+            status.hasSRenderComponent = true;
         // fourth condition
+        if (actorInfo.tRenderConfig.has_value() &&
+            actorInfo.tRenderConfig.value() != nullptr)
+            status.hasTRenderComponent = true;
+        // fifth condition
         if (actorInfo.transformConfig.has_value() &&
             actorInfo.transformConfig.value() != nullptr)
             status.hasTransformComponent = true;
+        // sixth condition
+        if (actorInfo.textureConfig.has_value() &&
+            actorInfo.textureConfig.value() != nullptr) {
+            status.hasTextureComponent = true;
+        }
         return status;
     }
 
-    void RefreshEntityRender(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
-        const auto entityID = scene.FindActorID(entityName);
+    LDDrift::AutomaticUVTextureDetectionAlgorithm TransformToAutomaticUVTextureDetectionAlgorithm(
+        const std::string& AlgorithmStringValue) {
+        if (AlgorithmStringValue == BOUNDING_BOX_STRING) {
+            return LDDrift::AutomaticUVTextureDetectionAlgorithm::BoundingBox;
+        } else if (AlgorithmStringValue == RADIAL_STRING) {
+            return LDDrift::AutomaticUVTextureDetectionAlgorithm::Radial;
+        } else if (AlgorithmStringValue == CENTER_EPSILON_STRING) {
+            return LDDrift::AutomaticUVTextureDetectionAlgorithm::CenterEpsilon;
+        }
+        return LDDrift::AutomaticUVTextureDetectionAlgorithm::Manual;
+    }
+
+    std::string TransformToString(const LDDrift::AutomaticUVTextureDetectionAlgorithm& algorithm) {
+        if (algorithm == LDDrift::AutomaticUVTextureDetectionAlgorithm::BoundingBox) {
+            return BOUNDING_BOX_STRING;
+        } else if (algorithm == LDDrift::AutomaticUVTextureDetectionAlgorithm::Radial) {
+            return RADIAL_STRING;
+        } else if (algorithm == LDDrift::AutomaticUVTextureDetectionAlgorithm::CenterEpsilon) {
+            return CENTER_EPSILON_STRING;
+        }
+        return MANUAL_STRING;
+    }
+
+    template <typename StateT>
+    void RefreshEntityRender(StateT& state, LDDrift::Core& core, const std::string& entityName) {
+        const auto scene = core.sceneManager.GetCurrentScene();
+        const auto entityID = scene->FindActorID(entityName);
         if (!entityID.has_value())
             return;
 
-        const auto currentStatus = scene.GetActor(entityName);
-        const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
-        core.shape_render.RemoveActor(entityID.value());
-        if (ValidStatus.hasGeometryComponent) {
-            if (ValidStatus.hasColliderComponent) {
-                currentStatus.colliderConfig.value()->Load(currentStatus.geometryConfig.value()->GetPoints());
+
+        const auto currentStatus = scene->GetActor(entityName);
+        if (currentStatus.sRenderConfig.has_value()) {
+            const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
+            core.shape_render.RemoveActor(entityID.value());
+            if (ValidStatus.hasGeometryComponent) {
+                auto points = currentStatus.geometryConfig.value()->GetPoints();
+                if (ValidStatus.hasTransformComponent) {
+                    points = currentStatus.transformConfig.value()->Calculate(points);
+                }
+                if (ValidStatus.hasColliderComponent) {
+                    currentStatus.colliderConfig.value()->Load(currentStatus.geometryConfig.value()->GetPoints());
+                }
+                // triangulation
+                TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value()->GetThickness(),
+                                         currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
+                if (ValidStatus.hasSRenderComponent) {
+                    currentStatus.sRenderConfig.value()->SetPoints(points);
+                    currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
+                    if (currentStatus.sRenderConfig.value()->GetActive())
+                        core.shape_render.AddActor(currentStatus.sRenderConfig.value());
+                }
             }
-            auto points = currentStatus.geometryConfig.value()->GetPoints();
-            if (ValidStatus.hasTransformComponent) {
+        } else if (currentStatus.tRenderConfig.has_value()) {
+            const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
+            if (ValidStatus.hasGeometryComponent) {
+                core.textureRender.RemoveTexture(entityID.value());
+                auto points = currentStatus.geometryConfig.value()->GetPoints();
                 points = currentStatus.transformConfig.value()->Calculate(points);
-            }
-            // triangulation
-            TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value()->GetThickness(),
-                                     currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
-            if (ValidStatus.hasRenderComponent) {
-                currentStatus.sRenderConfig.value()->SetPoints(points);
-                currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
-                if (currentStatus.sRenderConfig.value()->GetActive())
-                    core.shape_render.AddActor(currentStatus.sRenderConfig.value());
+                if (ValidStatus.hasColliderComponent)
+                    currentStatus.colliderConfig.value()->Load(points);
+                currentStatus.tRenderConfig.value()->SetMainData(
+                    points, TransformToAutomaticUVTextureDetectionAlgorithm(state.UV_DetectorAlgorithm));
+                currentStatus.tRenderConfig.value()->SetSubData(currentStatus.textureConfig.value()->GetImageWidth(),
+                                                                currentStatus.textureConfig.value()->GetImageHeight(),
+                                                                currentStatus.textureConfig.value()->GetImageChannels(),
+                                                                currentStatus.textureConfig.value()->GetImagePixels());
+                scene->RemoveComponentFromActor<LDDrift::CMP_SRender>(entityName);
+                core.textureRender.AddTexture(currentStatus.tRenderConfig.value());
             }
         }
     }
@@ -936,6 +1006,7 @@ namespace
         if (!entityID.has_value())
             return;
         core.shape_render.RemoveActor(entityID.value());
+        core.textureRender.RemoveTexture(entityID.value());
         scene.RemoveActor(entityName);
     }
 
@@ -954,7 +1025,7 @@ namespace
                 const std::string entityName = state.selectedEntityName;
                 auto [transformConfig, geometryConfig,
                     colliderConfig, sRenderConfig,
-                    texConfig, tRndConfig] = scene->GetActor(entityName);
+                    tRndConfig, texConfig] = scene->GetActor(entityName);
                 ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s", entityName.c_str());
                 ImGui::SameLine();
                 ImGui::TextDisabled("ENTITY");
@@ -982,9 +1053,14 @@ namespace
                         componentChanged = true;
                     }
 
-                    if (ImGui::DragFloat("Rotation", &rotation, 0.1f, -3600.0f, 3600.0f, "%.2f deg")) {
+                    if (ImGui::DragFloat("Rotation", &rotation, 1.0f, -361.0f, 361.0f, "%.2f deg")) {
                         transform->SetRotation(LDDrift::Angle{rotation});
-                        componentChanged = true;
+                        const std::uint64_t entityID = scene->FindActorID(entityName).value();
+                        core.textureRender.RemoveTexture(entityID);
+                        auto points = geometryConfig.value()->GetPoints();
+                        points = transform->Calculate(points);
+                        tRndConfig.value()->SetMainDataWithoutUVDetector(points);
+                        core.textureRender.AddTexture(tRndConfig.value());
                     }
 
                     float scaleValues[2] = {x, y};
@@ -1105,8 +1181,61 @@ namespace
                     ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
                 }
 
+                if (texConfig.has_value() && texConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    static bool Drag = false;
+                    if (Drag) {
+                        static int SelectedChoice = 0;
+                        constexpr const char* TextureUvDetectionAlgorithms[] = {
+                            "Bounding Box", "Center Epsilon", "Radial"
+                        };
+                        if (ImGui::Combo(
+                            "UV-Detection Algorithm##Use Algorithm for detect uv position from Auto UV Detect sub system",
+                            &SelectedChoice, TextureUvDetectionAlgorithms, IM_COUNTOF(TextureUvDetectionAlgorithms))) {
+                            state.UV_DetectorAlgorithm = TextureUvDetectionAlgorithms[SelectedChoice];
+                            componentChanged = true;
+                        }
+                    }
+                    ImDrawList* drawList = ImGui::GetWindowDrawList();
+                    const ImVec2 rectMin = ImGui::GetCursorScreenPos();
+                    constexpr ImVec2 rectSize(300.0f, 160.0f);
+                    const ImVec2 rectMax(rectMin.x + rectSize.x, rectMin.y + rectSize.y);
+                    ImGui::GetWindowDrawList()->AddRectFilled(rectMin, rectMax,IM_COL32(40, 40, 40, 255));
+                    ImGui::Dummy(rectSize);
+                    const char* message = "Drop Texture";
+                    const ImVec2 textSize = ImGui::CalcTextSize(message);
+                    // Calculate center position
+                    const ImVec2 textPos(
+                        rectMin.x + (rectMax.x - rectMin.x - textSize.x) * 0.5f,
+                        rectMin.y + (rectMax.y - rectMin.y - textSize.y) * 0.5f
+                    );
+                    // Draw text
+                    drawList->AddText(textPos,IM_COL32(180, 180, 180, 255), message);
+
+                    if (ImGui::BeginDragDropTarget()) {
+                        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LUCID_DRIFT_TEXTURE_PATH")) {
+                            const std::filesystem::path& TexturePath = static_cast<const char*>(payload->Data);
+                            core.shape_render.RemoveActor(scene->FindActorID(entityName).value());
+                            core.textureRender.RemoveTexture(scene->FindActorID(entityName).value());
+                            texConfig.value()->Load(TexturePath);
+                            auto points = geometryConfig.value()->GetPoints();
+                            points = transformConfig.value()->Calculate(points);
+                            if (colliderConfig.has_value() && colliderConfig.value() != nullptr)
+                                colliderConfig.value()->Load(points);
+                            tRndConfig.value()->SetMainData(points);
+                            tRndConfig.value()->SetSubData(texConfig.value()->GetImageWidth(),
+                                                           texConfig.value()->GetImageHeight(),
+                                                           texConfig.value()->GetImageChannels(),
+                                                           texConfig.value()->GetImagePixels());
+                            scene->RemoveComponentFromActor<LDDrift::CMP_SRender>(entityName);
+                            core.textureRender.AddTexture(tRndConfig.value());
+                            Drag = true;
+                        }
+                        ImGui::EndDragDropTarget();
+                    }
+                }
                 if (componentChanged)
-                    RefreshEntityRender(core, *scene, entityName);
+                    RefreshEntityRender(state, core, entityName);
 
                 if (editingDisabled)
                     ImGui::EndDisabled();
@@ -1520,27 +1649,37 @@ namespace
                 }
 
                 ImGui::Separator();
-                if (ImGui::BeginTabBar("##OpenDocuments", ImGuiTabBarFlags_Reorderable |
+                if (ImGui::BeginTabBar("##OpenDocuments",
+                                       ImGuiTabBarFlags_Reorderable |
                                        ImGuiTabBarFlags_FittingPolicyScroll)) {
                     for (std::size_t index = 0; index < state.documents.size(); ++index) {
                         EditorDocument& document = *state.documents[index];
+
                         document.dirty = document.editor->GetText() != document.savedText;
+
                         std::string label = document.path.filename().string();
+
                         if (document.dirty)
                             label += " *";
+
                         label += "###" + document.path.generic_string();
 
-                        const ImGuiTabItemFlags tabFlags = index == state.activeDocument
-                                                               ? ImGuiTabItemFlags_SetSelected
-                                                               : ImGuiTabItemFlags_None;
-                        if (ImGui::BeginTabItem(label.c_str(), nullptr, tabFlags)) {
+                        if (ImGui::BeginTabItem(label.c_str())) {
                             state.activeDocument = index;
+
                             ImGui::TextDisabled("%s", document.path.string().c_str());
                             ImGui::Separator();
-                            document.editor->Render("##SourceEditor", ImVec2(0.0f, 0.0f), false);
+
+                            document.editor->Render(
+                                "##SourceEditor",
+                                ImVec2(0.0f, 0.0f),
+                                false
+                            );
+
                             ImGui::EndTabItem();
                         }
                     }
+
                     ImGui::EndTabBar();
                 }
 
@@ -1898,9 +2037,11 @@ namespace
                    static_cast<GLsizei>(viewportSize.y));
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        core.shape_render.SetViewMatrix(core.mainRenderer.UpdateViewMatrix());
-        core.shape_render.render();
+        const glm::mat4 ViewMatrix = core.mainRenderer.UpdateViewMatrix();
+        core.shape_render.SetViewMatrix(ViewMatrix);
+        core.textureRender.SetViewMatrix(ViewMatrix);
         core.textureRender.Render();
+        core.shape_render.render();
         core.FBO_system.Resolve();
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previousDrawFramebuffer);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, previousReadFramebuffer);
@@ -1944,6 +2085,7 @@ struct LDDrift::GUI::State
     std::filesystem::path selectedProjectFile;
     std::string selectedEntityName;
     std::string selectedSceneName = "default";
+    std::string UV_DetectorAlgorithm = BOUNDING_BOX_STRING;
     std::vector<std::unique_ptr<EditorDocument>> documents;
     std::vector<std::string> consoleLines;
     std::string consolePendingLine;
@@ -1959,6 +2101,7 @@ struct LDDrift::GUI::State
     int createPrimitive = 0;
     int polygonSides = 5;
     bool createCollider = false;
+    bool createTexture = false;
     float rectangleWidth = 120.0f;
     float rectangleHeight = 80.0f;
     float primitiveRadius = 60.0f;
@@ -2094,7 +2237,7 @@ void LDDrift::GUI::DrawEditor() {
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->Pos);
-    ImGui::SetNextWindowSize(viewport->Size);
+    ImGui::SetNextWindowSize({viewport->Size.x, viewport->Size.y});
     ImGui::SetNextWindowViewport(viewport->ID);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
@@ -2109,7 +2252,9 @@ void LDDrift::GUI::DrawEditor() {
         ImGuiWindowFlags_NoBringToFrontOnFocus |
         ImGuiWindowFlags_NoNavFocus |
         ImGuiWindowFlags_NoDocking |
-        ImGuiWindowFlags_MenuBar;
+        ImGuiWindowFlags_MenuBar |
+        ImGuiWindowFlags_NoScrollbar |
+        ImGuiWindowFlags_AlwaysAutoResize;
 
     ImGui::Begin(RootWindowName.data(), nullptr, rootFlags);
     ImGui::PopStyleVar(3);
