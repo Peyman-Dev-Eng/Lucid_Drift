@@ -17,6 +17,7 @@
 #define LUCID_DRIFT_IMAGE_READER_H
 #include <stb_image.h>
 #include <filesystem>
+#include <vector>
 
 namespace LDDrift
 {
