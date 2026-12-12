@@ -13,6 +13,8 @@
 #include <cmath>
 #include <functions.h>
 
+#include "System/Triangulation/Triangulation.h"
+
 LDDrift::CMP_TRender::CMP_TRender() = default;
 
 LDDrift::CMP_TRender::~CMP_TRender() = default;
@@ -41,13 +43,16 @@ int LDDrift::CMP_TRender::GetViewProjectionUsageStatus() const {
     return UseUViewProjection;
 }
 
-void LDDrift::CMP_TRender::SeMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data) {
-    const LDDrift::VecPos2D MaxPoint = LDDrift::func::GetMaxPoint(Data);
-    for (const auto& data : Data) {
-        TextureData.push_back(data.X);
-        TextureData.push_back(data.Y);
-        TextureData.push_back(data.X / MaxPoint.X);
-        TextureData.push_back(data.Y / MaxPoint.Y);
+void LDDrift::CMP_TRender::SetMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data,
+                                      const AutomaticUVTextureDetectionAlgorithm& DetectionUV) {
+    const auto triangulated = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(Data);
+    const auto& UV_S = LDDrift::AutomaticUVTextureDetection::Detect(Data, DetectionUV);
+    const std::size_t MaxLoopCount = UV_S.size();
+    for (std::size_t LoopIndex = 0; LoopIndex < MaxLoopCount; ++LoopIndex) {
+        TextureData.push_back(triangulated[LoopIndex].X);
+        TextureData.push_back(triangulated[LoopIndex].Y);
+        TextureData.push_back(UV_S[LoopIndex].u);
+        TextureData.push_back(UV_S[LoopIndex].v);
     }
 }
 
@@ -58,7 +63,7 @@ void LDDrift::CMP_TRender::SetColorMultiplier(const LDDrift::VecCol& ColorMultip
 LDDrift::TextureRenderData LDDrift::CMP_TRender::GetRenderData() const {
     return TextureRenderData{
         .ID_ = Texture_ID, .OpenGLRenderData_ = TextureData,
-        .TexturePixels_ = TexturePixels, .Width_ = Width, .Height_ = Height
+        .TexturePixels_ = TexturePixels, .Width_ = Width, .Height_ = Height, .Channels_ = Channels
     };
 }
 
@@ -70,8 +75,9 @@ const LDDrift::VecCol& LDDrift::CMP_TRender::GetColorMultiplier() const {
     return ColorMultiplier;
 }
 
-void LDDrift::CMP_TRender::SetSubData(const int ImageWidth, const int ImageHeight, unsigned char* const ImagePixels) {
+void LDDrift::CMP_TRender::SetSubData(const int ImageWidth, const int ImageHeight, const int ImageChannels, const unsigned char* const ImagePixels) {
     Width = ImageWidth;
     Height = ImageHeight;
-    TexturePixels = ImagePixels;
+    TexturePixels = const_cast<unsigned char*>(ImagePixels);
+    Channels = ImageChannels;
 }
