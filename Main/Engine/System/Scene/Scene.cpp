@@ -157,7 +157,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     if (id.has_value() == false) return info;
     try {
         CMP_Collider* cmpCollider = entity_component_system.GetComponent<CMP_Collider>(id.value());
-        info.colliderConfig = cmpCollider;
+        if (cmpCollider != nullptr) info.colliderConfig = cmpCollider;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -165,7 +165,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_Geometry* cmpGeometry = entity_component_system.GetComponent<CMP_Geometry>(id.value());
-        info.geometryConfig = cmpGeometry;
+        if (cmpGeometry != nullptr) info.geometryConfig = cmpGeometry;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -173,7 +173,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_Transform* cmpTransform = entity_component_system.GetComponent<CMP_Transform>(id.value());
-        info.transformConfig = cmpTransform;
+        if (cmpTransform != nullptr) info.transformConfig = cmpTransform;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -181,7 +181,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_SRender* rndComponent = entity_component_system.GetComponent<CMP_SRender>(id.value());
-        info.sRenderConfig = rndComponent;
+        if (rndComponent != nullptr) info.sRenderConfig = rndComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -189,7 +189,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_Texture* texComponent = entity_component_system.GetComponent<CMP_Texture>(id.value());
-        info.textureConfig = texComponent;
+        if (texComponent != nullptr) info.textureConfig = texComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
@@ -197,7 +197,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     }
     try {
         CMP_TRender* tRndComponent = entity_component_system.GetComponent<CMP_TRender>(id.value());
-        info.tRenderConfig = tRndComponent;
+        if (tRndComponent != nullptr) info.tRenderConfig = tRndComponent;
     } catch (const LDDrift::FoundEntityFailed& e) {
         LDDrift::Logger::ErrorLog("Engine", "Scene",
                                   LDDrift::Log("can not find actor with name -> " + nameActor,
