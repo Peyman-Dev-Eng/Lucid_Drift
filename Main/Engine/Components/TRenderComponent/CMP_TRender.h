@@ -23,6 +23,14 @@ namespace LDDrift
 {
     using ArrayTextureData = std::pmr::vector<float>;
 
+    struct TextureVERTEX
+    {
+        float x;
+        float y;
+        float u;
+        float v;
+    };
+
     struct TextureRenderData
     {
         std::uint64_t ID_;
@@ -42,7 +50,9 @@ namespace LDDrift
         int UseUViewProjection = 1;
         std::uint64_t Texture_ID;
         LDDrift::VecCol ColorMultiplier{1.0f, 1.0f, 1.0f, 1.0f};
-        ArrayTextureData TextureData; // texture position and texture coordinates
+        std::pmr::vector<TextureVERTEX> TextureData; // texture position and texture coordinates
+
+        static ArrayTextureData Transform(const std::pmr::vector<TextureVERTEX>& MainData);
 
     public:
         CMP_TRender();
@@ -54,10 +64,12 @@ namespace LDDrift
         void ActivateViewProjection();
         void DeactivateViewProjection();
         [[nodiscard]] int GetViewProjectionUsageStatus() const;
-        void SetMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data,
-                        const AutomaticUVTextureDetectionAlgorithm& DetectionUV =
-                            AutomaticUVTextureDetectionAlgorithm::BoundingBox);
-        void SetSubData(const int ImageWidth, const int ImageHeight, const int ImageChannels, const unsigned char* const ImagePixels);
+        void SetMainDataWithoutUVDetector(const std::pmr::vector<LDDrift::VecPos2D>& Data);
+        void SetMainData(const std::pmr::vector<LDDrift::VecPos2D>& LocalData,
+                         const AutomaticUVTextureDetectionAlgorithm& DetectionUV =
+                             AutomaticUVTextureDetectionAlgorithm::BoundingBox);
+        void SetSubData(const int ImageWidth, const int ImageHeight, const int ImageChannels,
+                        const unsigned char* const ImagePixels);
         void SetColorMultiplier(const LDDrift::VecCol& ColorMultiplier_);
         [[nodiscard]] const LDDrift::VecCol& GetColorMultiplier() const;
         [[nodiscard]] TextureRenderData GetRenderData() const;
