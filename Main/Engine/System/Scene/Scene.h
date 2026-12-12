@@ -20,23 +20,6 @@
 #include <System/ECS/EntityComponentSystem.h>
 #include <numeric>
 
-// T = transform  C = collider  G = geometry
-
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_T 0b0100U // only transform
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_C 0b0010U // only collider
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_G 0b0001U // only geometry
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TC 0b0110U // transform & collider
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TG 0b0101U // transform & geometry
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCG 0b0111U // transform & collider & geometry
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_CG 0b1000U // collider & geometry
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_R 0b1001U
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TR 0b1011U
-#define LUCID_DRIFt_ACTOR_COMPONENT_USE_CR 0b1111U
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_GR 0b1110U
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCR 01001U
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TGR 0b0011U
-#define LUCID_DRIFT_ACTOR_COMPONENT_USE_TCGR 0b1010U
-
 namespace
 {
     bool IsFound(const int r) {
