@@ -215,6 +215,7 @@ void LDDrift::Window::FrameBufferSizeCallback(GLFWwindow* window, const int widt
     const auto viewProjection = currentWindow->core->mainRenderer.UpdateViewMatrix();
     currentWindow->s_renderer->SetViewMatrix(viewProjection);
     currentWindow->core->textureRender.SetViewMatrix(viewProjection);
+    currentWindow->settings.FPS = 1000 / currentWindow->mode->refreshRate;
 }
 
 LDDrift::VecCol LDDrift::Window::GetFillScreenColor() const {
@@ -265,4 +266,12 @@ void LDDrift::Window::SetViewportSize(const int width, const int height) {
 
 const LDDrift::VecPos2D& LDDrift::Window::GetWindowResolution() const {
     return settings.WindowResolution;
+}
+
+int LDDrift::Window::GetRefreshRate() const {
+    return mode->refreshRate;
+}
+
+int LDDrift::Window::GetFPS() const {
+    return settings.FPS;
 }

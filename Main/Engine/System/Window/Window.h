@@ -58,7 +58,7 @@ namespace LDDrift
             int width, height;
             bool CanResize;
             std::string title;
-            int FramerateLimit;
+            int FPS;
             LDDrift::VecCol FillColorScreen;
             LDDrift::Actors::Texture background;
             float moveBackground; // move
@@ -76,6 +76,7 @@ namespace LDDrift
 
     public:
         Window();
+        [[nodiscard]] int GetRefreshRate() const;
         void SetViewportSize(const LDDrift::VecPos2D& size);
         void SetViewportSize(int width, int height);
         void SetCorePTR(LDDrift::Core* core_ptr);
@@ -99,7 +100,8 @@ namespace LDDrift
         [[nodiscard]] int GetHeight() const;
         [[nodiscard]] GLFWwindow* GetWindow() const;
         static void FrameBufferSizeCallback(GLFWwindow* window, int width, int height);
-        const LDDrift::VecPos2D& GetWindowResolution() const;
+        [[nodiscard]] int GetFPS() const;
+        [[nodiscard]] const LDDrift::VecPos2D& GetWindowResolution() const;
         void Update();
         [[nodiscard]] bool ScreenIsOpen() const;
         ~Window();
