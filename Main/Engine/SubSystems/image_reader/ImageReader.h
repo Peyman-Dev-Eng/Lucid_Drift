@@ -26,7 +26,6 @@ namespace LDDrift
         unsigned char* pixels = nullptr;
         int width = 0, height = 0;
         int channels = 0;
-        const int desiredChannels = 3;
     };
 
     class ImageReader final
@@ -37,8 +36,8 @@ namespace LDDrift
 
     public:
         ImageReader();
-        explicit ImageReader(const std::filesystem::path& imagePath, const int& _desiredChannels = 0);
-        void LoadImage(const std::filesystem::path& imagePath, const int& _desiredChannels = 0);
+        explicit ImageReader(const std::filesystem::path& imagePath);
+        void LoadImage(const std::filesystem::path& imagePath);
         [[nodiscard]] const Image& GetImage() const;
         void FreeImage();
         ~ImageReader();

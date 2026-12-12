@@ -14,16 +14,16 @@
 
 LDDrift::ImageReader::ImageReader() = default;
 
-LDDrift::ImageReader::ImageReader(const std::filesystem::path& imagePath, const int& _desiredChannels) {
+LDDrift::ImageReader::ImageReader(const std::filesystem::path& imagePath) {
     image.pixels = stbi_load(imagePath.c_str(), &image.width, &image.height,
-                             &image.channels, _desiredChannels);
+                             &image.channels, 0);
     if (!image.pixels) {
         throw std::runtime_error(stbi_failure_reason());
     }
     CanFree = true;
 }
 
-void LDDrift::ImageReader::LoadImage(const std::filesystem::path& imagePath, const int& _desiredChannels) {
+void LDDrift::ImageReader::LoadImage(const std::filesystem::path& imagePath) {
     stbi_set_flip_vertically_on_load(1);
     image.pixels = stbi_load(imagePath.c_str(), &image.width, &image.height,
                              &image.channels, 0);
