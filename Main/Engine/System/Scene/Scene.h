@@ -147,8 +147,7 @@ namespace LDDrift
                                 const LDDrift::VecCol& colors);
         void ConfigActor_Type_SHP_R(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                     const LDDrift::VecCol& colors);
-        void ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath,
-                                  const LDDrift::VecPos2D& Point);
+        void ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath);
         void ConfigActor_Type_TEX_R(const std::uint64_t& id,
                                     const std::pmr::vector<LDDrift::VecPos2D>& TextureVertices,
                                     const LDDrift::VecCol& Color);
@@ -174,6 +173,21 @@ namespace LDDrift
                 }
             }
             return false;
+        }
+
+        template <typename _cmpt>
+        void RemoveComponentFromActor(const std::string& nameActor) {
+            if (!FoundedActor(nameActor) || !IsUseComponentForActor<_cmpt>(nameActor)) {
+                return;
+            }
+            const auto foundedID = FindActorID(nameActor);
+            if (foundedID.has_value()) {
+                if (!entity_component_system.RemoveComponent<_cmpt>(foundedID.value())) {
+                    LDDrift::Logger::WarningLog(ENGINE_PROGRAM, ENTITY_COMPONENT_SYSTEM,
+                                                Log("Can not remove component from entity (entity:" + std::to_string(
+                                                    foundedID.value()) + ", name: " + nameActor + " )", LogType::RemoveComponentFailed));
+                }
+            }
         }
 
         void CreateActor(const AddActorInfo& add_actor_info);

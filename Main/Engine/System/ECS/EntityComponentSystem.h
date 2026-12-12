@@ -50,13 +50,6 @@ namespace LDDrift
         };
 
     private:
-        friend class CMP_Collider;
-        friend class CMP_Transform;
-        friend class CMP_Geometry;
-        friend class CMP_SRender;
-        friend class CMP_Texture;
-        friend class CMP_TRender;
-
         std::pmr::vector<ComponentRegistry> entities;
 
         // components
@@ -181,6 +174,102 @@ namespace LDDrift
                                  + ComponentStringName + " - entity: " + std::to_string(entity),
                                  LDDrift::LogType::AddComponentSucceeded));
             return true;
+        }
+
+        template <typename ComponentType>
+        bool RemoveComponent(const Entity& entity) {
+            const auto FoundedLocation = FindEntity(entity);
+            if (!FoundedLocation.has_value()) {
+                return false;
+            }
+            if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Collider>) {
+                const auto ColliderRemoveComponentIndex = entities[FoundedLocation.value()].ColliderComponentIndex;
+                if (ColliderRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].ColliderComponentIndex = std::nullopt;
+                    colliders.erase(colliders.begin() + ColliderRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.ColliderComponentIndex.has_value() &&
+                            cmpRegistry.ColliderComponentIndex.value() > ColliderRemoveComponentIndex.value()) {
+                            cmpRegistry.ColliderComponentIndex = cmpRegistry.ColliderComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Transform>) {
+                const auto TransformRemoveComponentIndex = entities[FoundedLocation.value()].TransformComponentIndex;
+                if (TransformRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].TransformComponentIndex = std::nullopt;
+                    transforms.erase(transforms.begin() + TransformRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.TransformComponentIndex.has_value() &&
+                            cmpRegistry.TransformComponentIndex.value() > TransformRemoveComponentIndex.value()) {
+                            cmpRegistry.TransformComponentIndex = cmpRegistry.TransformComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_SRender>) {
+                const auto ShapeRenderRemoveComponentIndex = entities[FoundedLocation.value()].
+                    ShapeRenderComponentIndex;
+                if (ShapeRenderRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].ShapeRenderComponentIndex = std::nullopt;
+                    shapeRenders.erase(shapeRenders.begin() + ShapeRenderRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.ShapeRenderComponentIndex.has_value() &&
+                            cmpRegistry.ShapeRenderComponentIndex.value() > ShapeRenderRemoveComponentIndex.value()) {
+                            cmpRegistry.ShapeRenderComponentIndex = cmpRegistry.ShapeRenderComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Texture>) {
+                const auto TextureRemoveComponentIndex = entities[FoundedLocation.value()].TextureComponentIndex;
+                if (TextureRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].TextureComponentIndex = std::nullopt;
+                    textureRenders.erase(textureRenders.begin() + TextureRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.TextureComponentIndex.has_value() &&
+                            cmpRegistry.TextureComponentIndex.value() > TextureRemoveComponentIndex.value()) {
+                            cmpRegistry.TextureComponentIndex = cmpRegistry.TextureComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_Geometry>) {
+                const auto GeometryRemoveComponentIndex = entities[FoundedLocation.value()].GeometryComponentIndex;
+                if (GeometryRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].GeometryComponentIndex = std::nullopt;
+                    geometries.erase(geometries.begin() + GeometryRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.GeometryComponentIndex.has_value() &&
+                            cmpRegistry.GeometryComponentIndex.value() > GeometryRemoveComponentIndex.value()) {
+                            cmpRegistry.GeometryComponentIndex = cmpRegistry.GeometryComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            } else if constexpr (std::is_same_v<ComponentType, LDDrift::CMP_TRender>) {
+                const auto TextureRenderRemoveComponentIndex = entities[FoundedLocation.value()].
+                    TextureRenderComponentIndex;
+                if (TextureRenderRemoveComponentIndex.has_value()) {
+                    entities[FoundedLocation.value()].TextureRenderComponentIndex = std::nullopt;
+                    textureRenders.erase(textureRenders.begin() + TextureRenderRemoveComponentIndex.value());
+                    for (auto& cmpRegistry : entities) {
+                        if (cmpRegistry.TextureRenderComponentIndex.has_value() &&
+                            cmpRegistry.TextureRenderComponentIndex.value() > TextureRenderRemoveComponentIndex.
+                            value()) {
+                            cmpRegistry.TextureRenderComponentIndex = cmpRegistry.TextureRenderComponentIndex.value() - 1;
+                        }
+                    }
+                    return true;
+                }
+                return false;
+            }
         }
 
         void BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept;

@@ -66,8 +66,7 @@ void LDDrift::Scene::ConfigActor_Type_SHP_R(const std::uint64_t& id,
     rndComponent->SetColors(colors);
 }
 
-void LDDrift::Scene::ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath,
-                                          const LDDrift::VecPos2D& Point) {
+void LDDrift::Scene::ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath) {
     entity_component_system.AddComponent<CMP_Texture>(id);
     LDDrift::CMP_Texture* const texComponent = entity_component_system.GetComponent<CMP_Texture>(id);
     texComponent->Load(ImagePath);
@@ -82,7 +81,6 @@ void LDDrift::Scene::ConfigActor_Type_TEX_R(const std::uint64_t& id,
     tRndComponent->ActivateViewProjection();
     tRndComponent->SetID(id);
     tRndComponent->SetColorMultiplier(Color);
-    tRndComponent->SeMainData(TextureVertices);
 }
 
 // Main function to create actors
@@ -108,6 +106,9 @@ void LDDrift::Scene::CreateActor(const AddActorInfo& add_actor_info) {
     }
     if (trmComponent.has_value()) {
         ConfigActor_Type_T(id, trmComponent.value().rot, trmComponent.value().scl, trmComponent.value().trs);
+    }
+    if (texComponent.has_value()) {
+        ConfigActor_Type_TEX(id, texComponent.value().TexturePath);
     }
     if (sRndComponent.has_value() || tRndComponent.has_value()) {
         if (sRndComponent.has_value()) {
