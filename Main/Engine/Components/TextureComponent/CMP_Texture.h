@@ -31,6 +31,7 @@ namespace LDDrift
         CMP_Texture();
         ~CMP_Texture();
         void Load(const std::filesystem::path& ImagePath_);
+        void Unload();
         [[nodiscard]] int GetImageWidth() const;
         [[nodiscard]] int GetImageHeight() const;
         [[nodiscard]] int GetImageChannels() const;

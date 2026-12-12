@@ -49,6 +49,7 @@ LDDrift::CMP_Texture::~CMP_Texture() = default;
 
 void LDDrift::CMP_Texture::Load(const std::filesystem::path& ImagePath_) {
     if (CheckImageExtension(ImagePath_)) {
+        Unload();
         ImagePath = ImagePath_;
         imageReader.LoadImage(ImagePath_);
         const auto& image = imageReader.GetImage();
@@ -86,4 +87,10 @@ int LDDrift::CMP_Texture::GetImageWidth() const {
 const unsigned char* LDDrift::CMP_Texture::GetImagePixels() const {
     if (!loaded) return nullptr;
     return PixelsData.data();
+}
+
+void LDDrift::CMP_Texture::Unload() {
+    loaded = false;
+    PixelsData.clear();
+    ImagePath = DEFAULT_TEXTURE_PATH;
 }
