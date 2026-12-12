@@ -126,7 +126,7 @@ void LDDrift::Core::RunEngineFrame() {
     window.Update();
     LDDrift::input::Keyboard::Update();
     LDDrift::input::Mouse::Update();
-    std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    std::this_thread::sleep_for(std::chrono::milliseconds(window.GetFPS()));
 }
 
 void LDDrift::Core::RunGameFrame() {
@@ -144,7 +144,7 @@ void LDDrift::Core::RunGameFrame() {
         window.Update();
         input::Keyboard::Update();
         input::Mouse::Update();
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+        std::this_thread::sleep_for(std::chrono::milliseconds(window.GetFPS()));
     }
     EngineAPI::endPlay();
 }
