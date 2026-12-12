@@ -16,6 +16,7 @@ Lucid_Drift
 
 # Runtime configuration
 /imgui.ini
+/DESIGN_NOTES.md
 
 # Temporary files
 *.tmp
