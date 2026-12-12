@@ -45,6 +45,7 @@ int LDDrift::CMP_TRender::GetViewProjectionUsageStatus() const {
 
 void LDDrift::CMP_TRender::SetMainData(const std::pmr::vector<LDDrift::VecPos2D>& Data,
                                       const AutomaticUVTextureDetectionAlgorithm& DetectionUV) {
+    TextureData.clear();
     const auto triangulated = LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(Data);
     const auto& UV_S = LDDrift::AutomaticUVTextureDetection::Detect(Data, DetectionUV);
     const std::size_t MaxLoopCount = UV_S.size();
