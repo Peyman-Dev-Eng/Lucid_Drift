@@ -229,7 +229,7 @@ namespace LDDrift
                 const auto TextureRemoveComponentIndex = entities[FoundedLocation.value()].TextureComponentIndex;
                 if (TextureRemoveComponentIndex.has_value()) {
                     entities[FoundedLocation.value()].TextureComponentIndex = std::nullopt;
-                    textureRenders.erase(textureRenders.begin() + TextureRemoveComponentIndex.value());
+                    textures.erase(textures.begin() + TextureRemoveComponentIndex.value());
                     for (auto& cmpRegistry : entities) {
                         if (cmpRegistry.TextureComponentIndex.has_value() &&
                             cmpRegistry.TextureComponentIndex.value() > TextureRemoveComponentIndex.value()) {
