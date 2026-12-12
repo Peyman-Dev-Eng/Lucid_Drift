@@ -242,21 +242,32 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
         glEnableVertexAttribArray(1);
     }
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    if (FreeBufferRegions.empty()) {
+    GLsizeiptr SaveDataInOffset;
+    bool UpdateBufferSize;
+    const auto FoundBufferSize = FindBufferSize(DataSize_Bytes);
+    if (FreeBufferRegions.empty() || !FoundBufferSize.has_value()) {
         glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize_Bytes, RenderData.OpenGLRenderData_.data());
+        SaveDataInOffset = BufferSize;
+        UpdateBufferSize = true;
     } else {
-        glBufferSubData(GL_ARRAY_BUFFER, FreeBufferRegions[0].Offset, DataSize_Bytes,
+        glBufferSubData(GL_ARRAY_BUFFER, FreeBufferRegions[FoundBufferSize.value()].Offset, DataSize_Bytes,
                         RenderData.OpenGLRenderData_.data());
+        SaveDataInOffset = FreeBufferRegions[FoundBufferSize.value()].Offset;
+        UseFreeBuffer(FoundBufferSize.value());
+        UpdateBufferSize = false;
     }
     constexpr int FloatPerVertex = 4;
+    constexpr GLsizeiptr BytesPerVertex = FloatPerVertex * sizeof(float);
     const std::size_t vertCount = RenderData.OpenGLRenderData_.size() / FloatPerVertex;
-    TextureData.Offset = BufferSize;
+    TextureData.Offset = SaveDataInOffset;
     TextureData.Size = DataSize_Bytes;
-    TextureData.start = indexOfFirstVertexInVertexArray;
+    TextureData.start = static_cast<GLint>(SaveDataInOffset / BytesPerVertex);
     TextureData.count = static_cast<GLsizei>(vertCount);
 
-    BufferSize += DataSize_Bytes;
-    indexOfFirstVertexInVertexArray += static_cast<GLint>(vertCount);
+    if (UpdateBufferSize) {
+        BufferSize += DataSize_Bytes;
+        indexOfFirstVertexInVertexArray += static_cast<GLint>(vertCount);
+    }
 
     HowToReadTextureData.push_back(TextureData);
 }
@@ -268,16 +279,16 @@ void LDDrift::TextureRender::Render() const {
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     const LDDrift::VecPos2D viewportSize = core->window.GetViewportSize();
     glUniform2fv(glGetUniformLocation(program, "viewportSize"), 1,
-                 glm::value_ptr(glm::vec2{viewportSize.X, viewportSize.Y}));
+                 value_ptr(glm::vec2{viewportSize.X, viewportSize.Y}));
     for (const auto& TextureData : HowToReadTextureData) {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, TextureData.OpenGL_ID);
         glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
-        glUniform4fv(glGetUniformLocation(program, "colorMultiplier"), 1, glm::value_ptr(glm::vec4{
+        glUniform4fv(glGetUniformLocation(program, "colorMultiplier"), 1, value_ptr(glm::vec4{
                          TextureData.ColorMUL.R, TextureData.ColorMUL.G, TextureData.ColorMUL.B, TextureData.ColorMUL.A
                      }));
         glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
-        glDrawArrays(GL_TRIANGLES, TextureData.start, TextureData.count);
+        glDrawArrays(GL_TRIANGLE_FAN, TextureData.start, TextureData.count);
     }
 }
 
@@ -325,4 +336,37 @@ GLuint LDDrift::TextureRender::GetOpenGLTextureID(const std::uint64_t EngineText
         return 0;
     }
     return HowToReadTextureData[FoundResult.value()].OpenGL_ID;
+}
+
+std::optional<std::size_t> LDDrift::TextureRender::FindBufferSize(const GLsizeiptr size) const {
+    std::size_t index = 0;
+    for (const auto& FreeBuffer : FreeBufferRegions) {
+        if (FreeBuffer.Size >= size) {
+            return index;
+        }
+        ++index;
+    }
+    return std::nullopt;
+}
+
+void LDDrift::TextureRender::UseFreeBuffer(const std::size_t index) {
+    OOR_assert(index, 0, FreeBufferRegions.size() - 1)
+    FreeBufferRegions.erase(
+        FreeBufferRegions.begin() + static_cast<std::pmr::vector<FreeBufferRegion>::difference_type>(index));
+}
+
+void LDDrift::TextureRender::UploadNewTextureData(const std::uint64_t TextureID,
+                                                  const std::pmr::vector<float>& NewData) const {
+    std::optional<std::size_t> TextureDataIndex = std::nullopt;
+    for (std::size_t dataIndex = 0; dataIndex < HowToReadTextureData.size(); ++dataIndex) {
+        if (HowToReadTextureData[dataIndex].EngineID == TextureID) {
+            TextureDataIndex = dataIndex;
+            break;
+        }
+    }
+    if (TextureDataIndex.has_value()) {
+        const std::size_t Index = TextureDataIndex.value();
+        glBufferSubData(GL_ARRAY_BUFFER, HowToReadTextureData[Index].Offset,
+                        HowToReadTextureData[Index].Size, NewData.data());
+    }
 }

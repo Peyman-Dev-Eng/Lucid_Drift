@@ -34,6 +34,9 @@ namespace LDDrift
         void SetFragmentShaderSource();
         static GLuint Compile(GLenum type, const char* const shaderSource);
         [[nodiscard]] bool HasAvailableSize(const GLsizeiptr size) const;
+        [[nodiscard]] std::optional<std::size_t> FindBufferSize(const GLsizeiptr size) const;
+        void UseFreeBuffer(const std::size_t index);
+
 
     private: // to render
 
@@ -79,6 +82,7 @@ namespace LDDrift
         void SetViewMatrix(const glm::mat4& view_matrix) const;
         void AddTexture(const CMP_TRender* const RenderComponent);
         void RemoveTexture(const std::uint64_t TextureID);
+        void UploadNewTextureData(const std::uint64_t TextureID, const std::pmr::vector<float>& NewData) const;
         void Render() const;
     };
 }

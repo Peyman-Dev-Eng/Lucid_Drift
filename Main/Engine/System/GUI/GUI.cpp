@@ -984,11 +984,12 @@ namespace
         } else if (currentStatus.tRenderConfig.has_value()) {
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
             if (ValidStatus.hasGeometryComponent) {
-                core.textureRender.RemoveTexture(entityID.value());
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
                 points = currentStatus.transformConfig.value()->Calculate(points);
                 currentStatus.tRenderConfig.value()->SetMainDataWithoutUVDetector(points);
-                core.textureRender.AddTexture(currentStatus.tRenderConfig.value());
+                const LDDrift::ArrayTextureData SendTextureDataToTextureRenderSystem =
+                    currentStatus.tRenderConfig.value()->GetRenderData().OpenGLRenderData_;
+                core.textureRender.UploadNewTextureData(entityID.value(), SendTextureDataToTextureRenderSystem);
             }
         }
     }
