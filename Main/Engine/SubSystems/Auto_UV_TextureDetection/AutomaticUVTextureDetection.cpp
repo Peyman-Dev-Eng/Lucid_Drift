@@ -70,8 +70,8 @@ void LDDrift::AutomaticUVTextureDetection::CenterEpsilonUVDetectionAlgorithm(
         LDDrift::Triangulation_S::TriangulateForConvexOrConcaveShapes(geo);
     for (const VecPos2D& point : triangulated) {
         UV_Struct newUV;
-        newUV.u = 0.5f + (point.X - CenterPos.X) * (2.0f * radius.X);
-        newUV.v = 0.5f + (point.Y - CenterPos.Y) * (2.0f * radius.Y);
+        newUV.u = 0.5f + (point.X - CenterPos.X) / (2.0f * radius.X);
+        newUV.v = 0.5f + (point.Y - CenterPos.Y) / (2.0f * radius.Y);
         Output.push_back(newUV);
     }
 }

@@ -15,6 +15,10 @@
 #include <cstdint>
 #include "VecPos2D.h"
 #include "Components/GeometryComponent/CMP_Geometry.h"
+#define BOUNDING_BOX_STRING "Bounding Box"
+#define RADIAL_STRING "Radial"
+#define CENTER_EPSILON_STRING "Center Epsilon"
+#define MANUAL_STRING "Manual"
 
 namespace LDDrift
 {
