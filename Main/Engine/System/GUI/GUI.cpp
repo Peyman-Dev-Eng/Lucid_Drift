@@ -987,15 +987,7 @@ namespace
                 core.textureRender.RemoveTexture(entityID.value());
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
                 points = currentStatus.transformConfig.value()->Calculate(points);
-                if (ValidStatus.hasColliderComponent)
-                    currentStatus.colliderConfig.value()->Load(points);
-                currentStatus.tRenderConfig.value()->SetMainData(
-                    points, TransformToAutomaticUVTextureDetectionAlgorithm(state.UV_DetectorAlgorithm));
-                currentStatus.tRenderConfig.value()->SetSubData(currentStatus.textureConfig.value()->GetImageWidth(),
-                                                                currentStatus.textureConfig.value()->GetImageHeight(),
-                                                                currentStatus.textureConfig.value()->GetImageChannels(),
-                                                                currentStatus.textureConfig.value()->GetImagePixels());
-                scene->RemoveComponentFromActor<LDDrift::CMP_SRender>(entityName);
+                currentStatus.tRenderConfig.value()->SetMainDataWithoutUVDetector(points);
                 core.textureRender.AddTexture(currentStatus.tRenderConfig.value());
             }
         }
@@ -1055,12 +1047,7 @@ namespace
 
                     if (ImGui::DragFloat("Rotation", &rotation, 1.0f, -361.0f, 361.0f, "%.2f deg")) {
                         transform->SetRotation(LDDrift::Angle{rotation});
-                        const std::uint64_t entityID = scene->FindActorID(entityName).value();
-                        core.textureRender.RemoveTexture(entityID);
-                        auto points = geometryConfig.value()->GetPoints();
-                        points = transform->Calculate(points);
-                        tRndConfig.value()->SetMainDataWithoutUVDetector(points);
-                        core.textureRender.AddTexture(tRndConfig.value());
+                        componentChanged = true;
                     }
 
                     float scaleValues[2] = {x, y};
