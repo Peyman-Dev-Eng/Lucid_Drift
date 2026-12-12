@@ -262,17 +262,22 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
 }
 
 void LDDrift::TextureRender::Render() const {
+    if (HowToReadTextureData.empty()) return;
     glUseProgram(program);
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     const LDDrift::VecPos2D viewportSize = core->window.GetViewportSize();
-    glUniform2f(glGetUniformLocation(program, "viewportSize"), viewportSize.X, viewportSize.Y);
+    glUniform2fv(glGetUniformLocation(program, "viewportSize"), 1,
+                 glm::value_ptr(glm::vec2{viewportSize.X, viewportSize.Y}));
     for (const auto& TextureData : HowToReadTextureData) {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, TextureData.OpenGL_ID);
         glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
+        glUniform4fv(glGetUniformLocation(program, "colorMultiplier"), 1, glm::value_ptr(glm::vec4{
+                         TextureData.ColorMUL.R, TextureData.ColorMUL.G, TextureData.ColorMUL.B, TextureData.ColorMUL.A
+                     }));
         glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
-        glDrawArrays(GL_TRIANGLE_FAN, TextureData.start, TextureData.count);
+        glDrawArrays(GL_TRIANGLES, TextureData.start, TextureData.count);
     }
 }
 
@@ -312,4 +317,12 @@ std::optional<std::size_t> LDDrift::TextureRender::FindTextureWithID(const std::
         ++index;
     }
     return std::nullopt;
+}
+
+GLuint LDDrift::TextureRender::GetOpenGLTextureID(const std::uint64_t EngineTextureID) const {
+    const auto FoundResult = FindTextureWithID(EngineTextureID);
+    if (!FoundResult.has_value()) {
+        return 0;
+    }
+    return HowToReadTextureData[FoundResult.value()].OpenGL_ID;
 }

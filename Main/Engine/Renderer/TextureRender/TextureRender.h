@@ -73,6 +73,7 @@ namespace LDDrift
     public:
         TextureRender();
         ~TextureRender();
+        [[nodiscard]] GLuint GetOpenGLTextureID(std::uint64_t EngineTextureID) const;
         void SetCorePTR(LDDrift::Core* core_ptr);
         void Initialize();
         void SetViewMatrix(const glm::mat4& view_matrix) const;
