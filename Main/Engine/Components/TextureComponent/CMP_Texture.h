@@ -15,7 +15,7 @@
 #include <SubSystems/image_reader/ImageReader.h>
 #include "VecPos2D.h"
 #include "Actors/Texture/Texture.h"
-#define DEFAULT_TEXTURE_PATH "/home/Development/CLionProjects/Lucid_Drift/docs/DefaultTexture/DefaultTexture.png"
+#define DEFAULT_TEXTURE_PATH "docs/DefaultTexture/DefaultTexture.png"
 
 namespace LDDrift
 {
