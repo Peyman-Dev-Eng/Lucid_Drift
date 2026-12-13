@@ -1,9 +1,43 @@
 #ifndef LUCID_DRIFT_ENTITY_SHADER_SOURCE_MANAGER_H
 #define LUCID_DRIFT_ENTITY_SHADER_SOURCE_MANAGER_H
+#include <string>
+#include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace LDDrift
 {
-    class EntityShaderSourceManager {};
+    struct EntityShaderSource
+    {
+        std::uint64_t ID;
+        std::optional<std::string> VertexShaderSource = std::nullopt;
+        std::optional<std::string> FragmentShaderSource = std::nullopt;
+    };
+
+    enum class ShaderSourceType : std::uint8_t
+    {
+        VertexShader,
+        FragmentShader
+    };
+
+    class EntityShaderSourceManager
+    {
+    private:
+        std::pmr::vector<EntityShaderSource> sources;
+        using DeferenceType = std::pmr::vector<EntityShaderSource>::difference_type;
+
+    private:
+        [[nodiscard]] std::optional<std::size_t> FindEntityShaderSource(const std::uint64_t id) const;
+
+    public:
+        EntityShaderSourceManager();
+        ~EntityShaderSourceManager();
+        void AddShaderSource(const EntityShaderSource& entityShaderSource);
+        void RemoveShaderSource(const std::uint64_t id);
+        void RemoveShaderSourceFromID(const std::uint64_t id, const ShaderSourceType& type);
+        void Reset();
+        std::optional<std::string> GetShaderSource(const std::uint64_t id, const ShaderSourceType& type);
+    };
 }
 
 #endif
