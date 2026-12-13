@@ -38,6 +38,7 @@
 #include <streambuf>
 #include <System/SceneManager/MainSceneManager/SceneManager.h>
 #include <System/SceneManager/SceneChangeAnimation/SceneAnimation.h>
+#include <System/EntityShaderSourceManager/EntityShaderSourceManager.h>
 
 #include "Compile.h"
 #include "Renderer/FrameBufferObject/FrameBufferObject.h"
@@ -77,6 +78,7 @@ namespace LDDrift
         LDDrift::IDGenerator idGenerator;
         LDDrift::SceneAnimation sceneAnimation;
         LDDrift::FrameBufferObject FBO_system;
+        LDDrift::EntityShaderSourceManager entityShaderSourceManager;
 
         // functions
         explicit Core();
