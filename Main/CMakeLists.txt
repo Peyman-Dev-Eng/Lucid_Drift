@@ -480,6 +480,8 @@ add_library(Engine SHARED
         # automatic u, v texture detection - sub system
         Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.cpp
         Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.h
+        Engine/System/EntityShaderSourceManager/EntityShaderSourceManager.cpp
+        Engine/System/EntityShaderSourceManager/EntityShaderSourceManager.h
 )
 
 target_include_directories(Engine PUBLIC
