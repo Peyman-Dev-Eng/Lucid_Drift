@@ -105,8 +105,9 @@ void LDDrift::TextureRender::LoadTextureOnGPU(GLuint* TEXTURE, const int CHANNEL
 
 void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent) {
     if (RenderComponent == nullptr) return;
-    HowToReadTextureDataFromGPUAndRender TextureData;
     const LDDrift::TextureRenderData RenderData = RenderComponent->GetRenderData();
+    HowToReadTextureData.push_back({.EngineID = RenderData.ID_});
+    HowToReadTextureDataFromGPUAndRender& TextureData = HowToReadTextureData[HowToReadTextureData.size() - 1];
     TextureData.Program = glCreateProgram();
     if (TextureData.Program == 0) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
@@ -203,8 +204,6 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
         BufferSize += DataSize_Bytes;
         indexOfFirstVertexInVertexArray += static_cast<GLint>(vertCount);
     }
-
-    HowToReadTextureData.push_back(TextureData);
 }
 
 std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::TextureRender::GetUniformVariableNames(

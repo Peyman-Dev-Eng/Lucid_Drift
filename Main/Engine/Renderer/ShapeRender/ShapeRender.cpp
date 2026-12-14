@@ -164,7 +164,7 @@ void LDDrift::ShapeRender::render() const {
         glUniformMatrix4fv(glGetUniformLocation(shape.Program, "uViewProjection"), 1, GL_FALSE,
                            value_ptr(viewProjection));
         glUniform2fv(glGetUniformLocation(shape.Program, "viewportSize"), 1,
-                     glm::value_ptr(glm::vec2{ViewportSize.X, ViewportSize.Y}));
+                     value_ptr(glm::vec2{ViewportSize.X, ViewportSize.Y}));
         glClear(GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
     }
@@ -257,7 +257,8 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     if (vertices.size() % 7 != 0)
         throw std::invalid_argument("Render vertex data must contain seven floats per vertex.");
 
-    ReadShapeVertices newReadShapeVertices;
+    howToReadShapeData.push_back({.id = id});
+    ReadShapeVertices& newReadShapeVertices = howToReadShapeData[howToReadShapeData.size() - 1];
     newReadShapeVertices.Program = glCreateProgram();
     const GLuint VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
     const GLuint FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
@@ -324,7 +325,6 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     newReadShapeVertices.count = glVertexCount;
     newReadShapeVertices.VertexShader = VertexShader;
     newReadShapeVertices.FragmentShader = FragmentShader;
-    howToReadShapeData.push_back(newReadShapeVertices);
 
     BufferSize += dataSize;
     indexOfFirstVertexInVertexArray += static_cast<GLint>(glVertexCount);
