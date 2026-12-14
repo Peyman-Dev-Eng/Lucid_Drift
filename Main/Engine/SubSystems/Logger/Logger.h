@@ -127,6 +127,8 @@ namespace LDDrift
         RemoveEntitySucceeded,
         LoadTextureFailed,
         LoadTextureSucceeded,
+        CreateOpenGLProgramFailed,
+        CreateOpenGLProgramSucceeded,
     };
 
     class Log final
