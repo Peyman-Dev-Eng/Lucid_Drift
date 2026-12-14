@@ -20,43 +20,6 @@
 #include <string>
 #include <vector>
 
-void LDDrift::ShapeRender::SetVertexShaderSource() {
-    VertexShaderSource = R"(
-    #version 460 core
-    layout (location = 0) in vec3 aPos;
-    layout (location = 1) in vec4 aColor;
-    uniform int useUViewProjection;
-    uniform mat4 uViewProjection;
-    uniform vec2 viewportSize;
-    out vec4 outColor;
-
-    void main() {
-        if (useUViewProjection == 1) {
-            gl_Position = uViewProjection * vec4(aPos, 1.0);
-        } else {
-            float HalfWidth = viewportSize.x / 2.0;
-            float HalfHeight = viewportSize.y / 2.0;
-            vec2 RPosition;
-            RPosition.x = (aPos.x - HalfWidth) / HalfWidth;
-            RPosition.y = (aPos.y - HalfHeight) / HalfHeight;
-            gl_Position = vec4(RPosition, 0.0, 1.0);
-        }
-        outColor = aColor;
-    }
-)";
-}
-
-void LDDrift::ShapeRender::SetFragmentShaderSource() {
-    FragmentShaderSource = R"(
-    #version 460 core
-    in vec4 outColor;
-    out vec4 fragColor;
-    void main() {
-        fragColor = outColor;
-    }
-)";
-}
-
 GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
     const GLuint shader = glCreateShader(type);
     if (shader == 0)
@@ -100,74 +63,33 @@ void LDDrift::ShapeRender::Initialize() {
     indexOfFirstVertexInVertexArray = 0;
     BufferSize = 0;
     BufferCapacity = 10 * 1024 * 1024;
-
-    SetVertexShaderSource();
-    SetFragmentShaderSource();
-    VertexShader = Compile(GL_VERTEX_SHADER, VertexShaderSource);
-    try {
-        FragmentShader = Compile(GL_FRAGMENT_SHADER, FragmentShaderSource);
-    } catch (...) {
-        glDeleteShader(VertexShader);
-        VertexShader = 0;
-        throw;
-    }
-
-    program = glCreateProgram();
-    if (program == 0) {
-        glDeleteShader(VertexShader);
-        glDeleteShader(FragmentShader);
-        VertexShader = FragmentShader = 0;
-        throw std::runtime_error("OpenGL could not allocate the shape-render program.");
-    }
-
-    glAttachShader(program, VertexShader);
-    glAttachShader(program, FragmentShader);
-    glLinkProgram(program);
-
-    GLint linkStatus = GL_FALSE;
-    glGetProgramiv(program, GL_LINK_STATUS, &linkStatus);
-    if (linkStatus != GL_TRUE) {
-        GLint logLength = 0;
-        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLength);
-        std::vector log(static_cast<std::size_t>(std::max(logLength, 1)), '\0');
-        glGetProgramInfoLog(program, logLength, nullptr, log.data());
-        glDeleteProgram(program);
-        glDeleteShader(VertexShader);
-        glDeleteShader(FragmentShader);
-        program = VertexShader = FragmentShader = 0;
-        throw std::runtime_error(std::string("Shape-render program linking failed: ") + log.data());
-    }
-
-    glDeleteShader(VertexShader);
-    glDeleteShader(FragmentShader);
-    VertexShader = FragmentShader = 0;
-
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
 
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    const LDDrift::VecPos2D viewPortSize = CORE_PTR->window.GetViewportSize();
-    glUseProgram(program);
-    const GLint viewProjectionLocation = glGetUniformLocation(program, "uViewProjection");
-    const glm::mat4 viewProjection = CORE_PTR->camera.GetProjectionMatrix(viewPortSize.X, viewPortSize.Y) *
-        CORE_PTR->camera.GetViewMatrix();
-    glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
-
     glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
     ConfigureVertexAttributes();
+}
+
+std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::ShapeRender::GetUniformVariableNames(const GLuint Program) {
+    GLint UniformCount;
+    glGetProgramiv(Program, GL_ACTIVE_UNIFORMS, &UniformCount);
+    std::pmr::vector<std::pair<GLenum, std::string>> uniformVariableNames;
+    for (std::size_t UniformVar = 0; UniformVar < UniformCount; ++UniformVar) {
+        char Name[128];
+        GLenum Type;
+        glGetActiveUniform(Program, UniformVar, sizeof(Name), nullptr, nullptr, &Type, Name);
+        uniformVariableNames.emplace_back(Type, Name);
+    }
+    return uniformVariableNames;
 }
 
 void LDDrift::ShapeRender::render() const {
     if (howToReadShapeData.empty())
         return;
 
-    glUseProgram(program);
-    glBindVertexArray(VAO);
-
-    const LDDrift::VecPos2D ViewportSize = CORE_PTR->window.GetViewportSize();
-    glUniform2f(glGetUniformLocation(program, "viewportSize"), ViewportSize.X, ViewportSize.Y);
     glEnable(GL_STENCIL_TEST);
     glStencilMask(0xFF);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
@@ -177,21 +99,137 @@ void LDDrift::ShapeRender::render() const {
     for (const ReadShapeVertices& shape : howToReadShapeData) {
         if (shape.count <= 0)
             continue;
-        glUniform1i(glGetUniformLocation(program, "useUViewProjection"), shape.useViewProjection);
+        glUseProgram(shape.Program);
+        glUniform1i(glGetUniformLocation(shape.Program, "useUViewProjection"), shape.useViewProjection);
+        for (const auto& UniformVars : shape.uniformVariables) {
+            if (UniformVars.Type == GL_FLOAT) {
+                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value));
+            } else if (UniformVars.Type == GL_FLOAT_VEC2) {
+                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_FLOAT_VEC3) {
+                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_FLOAT_VEC4) {
+                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_INT) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
+            } else if (UniformVars.Type == GL_INT_VEC2) {
+                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_INT_VEC3) {
+                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_INT_VEC4) {
+                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_BOOL) {
+                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value));
+            } else if (UniformVars.Type == GL_BOOL_VEC2) {
+                const auto& Value = std::get<glm::bvec2>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y};
+                glUniform2iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.Type == GL_BOOL_VEC3) {
+                const auto& Value = std::get<glm::bvec3>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y, Value.z};
+                glUniform3iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.Type == GL_BOOL_VEC4) {
+                const auto& Value = std::get<glm::bvec4>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y, Value.z, Value.w};
+                glUniform4iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.Type == GL_FLOAT_MAT2) {
+                glUniformMatrix2fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat2>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_FLOAT_MAT3) {
+                glUniformMatrix3fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat3>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_FLOAT_MAT4) {
+                glUniformMatrix4fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat4>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_DOUBLE) {
+                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value));
+            } else if (UniformVars.Type == GL_DOUBLE_VEC2) {
+                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_DOUBLE_VEC3) {
+                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_DOUBLE_VEC4) {
+                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_UNSIGNED_INT) {
+                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
+            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC2) {
+                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC3) {
+                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value)));
+            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC4) {
+                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value)));
+            }
+        }
         glClear(GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
     }
     glDisable(GL_STENCIL_TEST);
 }
 
-void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) const {
-    glUseProgram(program);
-    glUniformMatrix4fv(glGetUniformLocation(program, "uViewProjection"), 1, GL_FALSE,
-                       value_ptr(view_projection));
+void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) {
+    viewProjection = view_projection;
 }
 
 bool LDDrift::ShapeRender::FullStorage_VRAM_GPU() const {
     return BufferCapacity <= BufferSize;
+}
+
+std::string LDDrift::ShapeRender::GetVertexShaderSource(const std::uint64_t id) const {
+    constexpr const char* DefaultVertexShader = R"(
+            #version 460 core
+            layout (location = 0) in vec3 aPos;
+            layout (location = 1) in vec4 aColor;
+            uniform int useUViewProjection;
+            uniform mat4 uViewProjection;
+            uniform vec2 viewportSize;
+            out vec4 outColor;
+
+            void main() {
+                if (useUViewProjection == 1) {
+                    gl_Position = uViewProjection * vec4(aPos, 1.0);
+                } else {
+                    float HalfWidth = viewportSize.x / 2.0;
+                    float HalfHeight = viewportSize.y / 2.0;
+                    vec2 RPosition;
+                    RPosition.x = (aPos.x - HalfWidth) / HalfWidth;
+                    RPosition.y = (aPos.y - HalfHeight) / HalfHeight;
+                    gl_Position = vec4(RPosition, 0.0, 1.0);
+                }
+                outColor = aColor;
+            }
+        )";
+    for (const auto& shape : howToReadShapeData) {
+        if (shape.id == id) {
+            const auto shader = CORE_PTR->entityShaderSourceManager.GetShaderSource(id, ShaderSourceType::VertexShader);
+            if (shader.has_value()) {
+                return shader.value();
+            }
+            return DefaultVertexShader;
+        }
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, "Find Render shape in render list failed");
+}
+
+
+std::string LDDrift::ShapeRender::GetFragmentShaderSource(const std::uint64_t id) const {
+    constexpr const char* DefaultFragmentShader = R"(
+            #version 460 core
+            in vec4 outColor;
+            out vec4 fragColor;
+            void main() {
+                fragColor = outColor;
+            }
+        )";
+    for (const auto& shape : howToReadShapeData) {
+        if (shape.id == id) {
+            const auto shader = CORE_PTR->entityShaderSourceManager.GetShaderSource(
+                id, ShaderSourceType::FragmentShader);
+            if (shader.has_value()) {
+                return shader.value();
+            }
+            return DefaultFragmentShader;
+        }
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, "Find Render shape in render list failed");
 }
 
 bool LDDrift::ShapeRender::HasInsufficientCapacity(const GLsizeiptr requiredSize) const {
@@ -212,6 +250,14 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
         return;
     if (vertices.size() % 7 != 0)
         throw std::invalid_argument("Render vertex data must contain seven floats per vertex.");
+
+    ReadShapeVertices newReadShapeVertices;
+    newReadShapeVertices.Program = glCreateProgram();
+    const GLuint VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
+    const GLuint FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
+    glAttachShader(newReadShapeVertices.Program, VertexShader);
+    glAttachShader(newReadShapeVertices.Program, FragmentShader);
+    glLinkProgram(newReadShapeVertices.Program);
 
     constexpr std::size_t floatsPerVertex = 7;
     const std::size_t vertexCount = vertices.size() / floatsPerVertex;
@@ -263,14 +309,16 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     glBufferSubData(GL_ARRAY_BUFFER, BufferSize, dataSize, vertices.data());
 
     const GLsizei glVertexCount = static_cast<GLsizei>(vertexCount);
-    howToReadShapeData.push_back(ReadShapeVertices{
-        .useViewProjection = RenderComponent->isViewProjectionActive(),
-        .id = id,
-        .Offset = BufferSize,
-        .Size = dataSize,
-        .startIndex = indexOfFirstVertexInVertexArray,
-        .count = glVertexCount
-    });
+
+    newReadShapeVertices.useViewProjection = RenderComponent->isViewProjectionActive();
+    newReadShapeVertices.id = id;
+    newReadShapeVertices.Offset = BufferSize;
+    newReadShapeVertices.Size = dataSize;
+    newReadShapeVertices.startIndex = indexOfFirstVertexInVertexArray;
+    newReadShapeVertices.count = glVertexCount;
+    newReadShapeVertices.VertexShader = VertexShader;
+    newReadShapeVertices.FragmentShader = FragmentShader;
+    howToReadShapeData.push_back(newReadShapeVertices);
 
     BufferSize += dataSize;
     indexOfFirstVertexInVertexArray += static_cast<GLint>(glVertexCount);
@@ -352,6 +400,93 @@ void LDDrift::ShapeRender::ValidateViewProjection(const std::uint64_t ActorID, c
     const int FoundResult = FindActorWithId(ActorID);
     if (FoundResult == -1) return;
     howToReadShapeData[FoundResult].useViewProjection = status;
+}
+
+void LDDrift::ShapeRender::ReloadSystem() {
+    for (auto& shape : howToReadShapeData) {
+        shape.uniformVariables.clear();
+        std::pmr::vector<std::pair<GLenum, std::string>> varDetails = GetUniformVariableNames(shape.Program);
+        for (const auto& var : varDetails) {
+            UniformVariableDetails UVD;
+            UVD.Name = var.second;
+            UVD.Type = var.first;
+            UVD.Location = glGetUniformLocation(shape.Program, var.second.c_str());
+            shape.uniformVariables.push_back(UVD);
+        }
+    }
+}
+
+void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
+    const int FoundResult = FindActorWithId(id);
+    if (FoundResult == -1) return;
+    const GLuint NewProgram = glCreateProgram();
+    ReadShapeVertices& Target = howToReadShapeData[FoundResult];
+    GLuint NewVertexShader;
+    GLuint NewFragmentShader;
+
+    // compile vertex shader
+    try {
+        NewVertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
+    } catch (const std::runtime_error& Error) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM,SHAPE_RENDER_SYSTEM,
+                                  Log(Error.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+    // compile fragment shader
+    try {
+        NewFragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
+    } catch (const std::runtime_error& Error) {
+        if (NewVertexShader != 0)
+            glDeleteShader(NewFragmentShader);
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(Error.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+
+    // attach shader to new program
+    glAttachShader(NewProgram, NewVertexShader);
+    glAttachShader(NewProgram, NewFragmentShader);
+    glLinkProgram(NewProgram);
+    GLint Success;
+    glGetProgramiv(NewProgram, GL_LINK_STATUS, &Success);
+
+    if (!Success) { // link shaders to program failed
+        GLint LogLength;
+        glGetProgramiv(NewProgram, GL_INFO_LOG_LENGTH, &LogLength);
+        std::string ErrorLog(LogLength, '\0');
+        glGetProgramInfoLog(NewProgram, LogLength, nullptr, ErrorLog.data());
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, Log(ErrorLog, LogType::LinkOpenGLProgramFailed));
+        glDeleteShader(NewVertexShader);
+        glDeleteShader(NewFragmentShader);
+        glDeleteProgram(NewProgram);
+    } else { // link shaders to program succeeded
+        glDeleteProgram(Target.Program);
+        Target.Program = NewProgram;
+        Target.VertexShader = NewVertexShader;
+        Target.FragmentShader = NewFragmentShader;
+        //
+        Target.uniformVariables.clear();
+        const std::pmr::vector<std::pair<GLenum, std::string>> varDetails = GetUniformVariableNames(Target.Program);
+        for (const auto& var : varDetails) {
+            UniformVariableDetails UVD;
+            UVD.Name = var.second;
+            UVD.Type = var.first;
+            UVD.Location = glGetUniformLocation(Target.Program, var.second.c_str());
+            Target.uniformVariables.push_back(UVD);
+        }
+    }
+}
+
+void LDDrift::ShapeRender::SetValueToShader(const std::uint64_t& id, const std::string& VarName,
+                                            const UniformType& value) {
+    const int Location = FindActorWithId(id);
+    if (Location == -1) return;
+    for (auto& var : howToReadShapeData[Location].uniformVariables) {
+        if (var.Name == VarName) {
+            var.Value = value;
+            return;
+        }
+    }
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;
