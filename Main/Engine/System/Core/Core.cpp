@@ -30,8 +30,9 @@ void LDDrift::Core::InitCore() {
     shape_render.Initialize();
     window.SetRendererPTR(&shape_render);
     // gui system initialization
-    gui.Initialize(window.GetWindow());
+    gui.SetCorePTR(this);
     gui.SetProjectWatchTower_PTR(&projectWatchTower);
+    gui.Initialize(window.GetWindow());
     LDDrift::input::Keyboard::Init();
     LDDrift::input::Mouse::Init();
     LDDrift::input::Keyboard::SetKeyTarget({
@@ -44,7 +45,6 @@ void LDDrift::Core::InitCore() {
         LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_W,
         LDDrift::Event::Keyboard::LinuxKeyboardKeyCode::Key_S
     });
-    gui.SetCorePTR(this);
     LDDrift::func::InitDeltaTime();
     gui.SetCompilePTR(&compile);
     compile.init(&projectWatchTower);
