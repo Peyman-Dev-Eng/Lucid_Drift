@@ -142,7 +142,7 @@ namespace LDDrift
         ShapeRender();
         [[nodiscard]] bool FullStorage_VRAM_GPU() const;
         void Initialize();
-        void ReloadSystem();
+        void ReloadShaders();
         void SetValueToShader(const std::uint64_t& id, const std::string& VarName, const UniformType& value);
         void UpdateShaderSourceFromID(const std::uint64_t id);
         void AddActor(const CMP_SRender* const RenderComponent);

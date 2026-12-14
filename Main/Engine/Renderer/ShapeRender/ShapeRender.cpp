@@ -96,11 +96,12 @@ void LDDrift::ShapeRender::render() const {
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     glClearStencil(0);
 
+    const LDDrift::VecPos2D ViewportSize = CORE_PTR->window.GetViewportSize();
+
     for (const ReadShapeVertices& shape : howToReadShapeData) {
         if (shape.count <= 0)
             continue;
         glUseProgram(shape.Program);
-        glUniform1i(glGetUniformLocation(shape.Program, "useUViewProjection"), shape.useViewProjection);
         for (const auto& UniformVars : shape.uniformVariables) {
             if (UniformVars.Type == GL_FLOAT) {
                 glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value));
@@ -159,6 +160,11 @@ void LDDrift::ShapeRender::render() const {
                 glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value)));
             }
         }
+        glUniform1i(glGetUniformLocation(shape.Program, "useUViewProjection"), shape.useViewProjection);
+        glUniformMatrix4fv(glGetUniformLocation(shape.Program, "uViewProjection"), 1, GL_FALSE,
+                           value_ptr(viewProjection));
+        glUniform2fv(glGetUniformLocation(shape.Program, "viewportSize"), 1,
+                     glm::value_ptr(glm::vec2{ViewportSize.X, ViewportSize.Y}));
         glClear(GL_STENCIL_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
     }
@@ -178,7 +184,7 @@ std::string LDDrift::ShapeRender::GetVertexShaderSource(const std::uint64_t id) 
             #version 460 core
             layout (location = 0) in vec3 aPos;
             layout (location = 1) in vec4 aColor;
-            uniform int useUViewProjection;
+            uniform int useUViewProjection = 1;
             uniform mat4 uViewProjection;
             uniform vec2 viewportSize;
             out vec4 outColor;
@@ -402,17 +408,9 @@ void LDDrift::ShapeRender::ValidateViewProjection(const std::uint64_t ActorID, c
     howToReadShapeData[FoundResult].useViewProjection = status;
 }
 
-void LDDrift::ShapeRender::ReloadSystem() {
-    for (auto& shape : howToReadShapeData) {
-        shape.uniformVariables.clear();
-        std::pmr::vector<std::pair<GLenum, std::string>> varDetails = GetUniformVariableNames(shape.Program);
-        for (const auto& var : varDetails) {
-            UniformVariableDetails UVD;
-            UVD.Name = var.second;
-            UVD.Type = var.first;
-            UVD.Location = glGetUniformLocation(shape.Program, var.second.c_str());
-            shape.uniformVariables.push_back(UVD);
-        }
+void LDDrift::ShapeRender::ReloadShaders() {
+    for (const auto& shape : howToReadShapeData) {
+        UpdateShaderSourceFromID(shape.id);
     }
 }
 
