@@ -10,8 +10,10 @@
 // See ADDITIONAL-TERMS.md for additional terms under GPL-3.0 Section 7.
 
 #include "TextureRender.h"
-#include <System/Core/Core.h>
 
+#include <imgui_internal.h>
+#include <typeinfo>
+#include <System/Core/Core.h>
 #include "Transformer.h"
 
 LDDrift::TextureRender::TextureRender() = default;
@@ -34,114 +36,15 @@ GLuint LDDrift::TextureRender::Compile(const GLenum type, const char* const shad
     return shader;
 }
 
-void LDDrift::TextureRender::SetVertexShaderSource() {
-    VertexShaderSource =
-        "#version 460 core\n"
-        "layout (location = 0) in vec2 position;\n"
-        "layout (location = 1) in vec2 texCoord;\n"
-        "out vec2 outColor;\n"
-        "uniform int use_VIEW_PROJECTION;\n" // 0 = false | 1 = true
-        "uniform mat4 U_VIEW_PROJECTION;\n"
-        "uniform vec2 viewportSize;\n"
-        "void main() {\n"
-        "    if (use_VIEW_PROJECTION == 1) {\n"
-        "        gl_Position = U_VIEW_PROJECTION * vec4(position, 0.0, 1.0);\n"
-        "    } else {\n"
-        "        float HalfWidth = viewportSize.x / 2.0;\n"
-        "        float HalfHeight = viewportSize.y / 2.0;\n"
-        "        vec2 RPosition;"
-        "        RPosition.x = (position.x - HalfWidth) / HalfWidth;\n"
-        "        RPosition.y = (position.y - HalfHeight) / HalfHeight;\n"
-        "        gl_Position = vec4(RPosition, 0.0, 1.0);\n"
-        "    }"
-        "    outColor = texCoord;\n"
-        "}";
-}
-
-void LDDrift::TextureRender::SetFragmentShaderSource() {
-    FragmentShaderSource =
-        "#version 460 core\n"
-        "in vec2 outColor;\n"
-        "uniform sampler2D texture_Sampler;\n"
-        "out vec4 fragColor;\n"
-        "uniform vec4 colorMultiplier;\n"
-        "void main() {\n"
-        "    vec4 texColor = texture(texture_Sampler, outColor);\n"
-        "    fragColor = vec4(texColor.rgb * colorMultiplier.rgb, texColor.a);\n"
-        "}";
-}
-
 void LDDrift::TextureRender::Initialize() {
-    SetVertexShaderSource();
-    SetFragmentShaderSource();
-
     BufferSize = 0;
     BufferCapacity = 10 * 1024 * 1024;
-
-    try {
-        VertexShader = Compile(GL_VERTEX_SHADER, VertexShaderSource);
-    } catch (const LDDrift::Except& e) {
-        LDDrift::Logger::ErrorLog(e.program, e.ErrorFromLocation,
-                                  Log(e.message, LDDrift::LogType::CompileOpenGLShaderSourceFailed));
-        char yesOrNo = '.';
-        while (yesOrNo != 'y' && yesOrNo != 'Y' && yesOrNo != 'n' && yesOrNo != 'N') {
-            std::cerr <<
-                "Do you want to continue? (Under these conditions, the texture rendering system might not function correctly or as you intend.) (y/n): ";
-            std::cin >> yesOrNo;
-            if (yesOrNo == 'n' || yesOrNo == 'N') {
-                std::cerr << "we are sorry!" << std::endl;
-                exit(-1);
-            }
-        }
-    }
-
-    try {
-        FragmentShader = Compile(GL_FRAGMENT_SHADER, FragmentShaderSource);
-    } catch (const LDDrift::Except& e) {
-        LDDrift::Logger::ErrorLog(e.program, e.ErrorFromLocation,
-                                  Log(e.message, LDDrift::LogType::CompileOpenGLShaderSourceFailed));
-        char yesOrNo = '.';
-        while (yesOrNo != 'y' && yesOrNo != 'Y' && yesOrNo != 'n' && yesOrNo != 'N') {
-            std::cerr <<
-                "Do you want to continue? (Under these conditions, the texture rendering system might not function correctly or as you intend.) (y/n): ";
-            std::cin >> yesOrNo;
-            if (yesOrNo == 'n' || yesOrNo == 'N') {
-                std::cerr << "we are sorry!" << std::endl;
-                exit(-1);
-            }
-        }
-    }
-    program = glCreateProgram();
-    glAttachShader(program, VertexShader);
-    glAttachShader(program, FragmentShader);
-    glLinkProgram(program);
-    glDeleteShader(VertexShader);
-    glDeleteShader(FragmentShader);
-
-    GLint ProgramLinkStatus = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &ProgramLinkStatus);
-
-    if (ProgramLinkStatus == GL_FALSE) {
-        GLint InfoLogLength = 0;
-        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &InfoLogLength);
-        char InfoLog[InfoLogLength];
-        glGetProgramInfoLog(program, InfoLogLength, &InfoLogLength, InfoLog);
-        throw LDDrift::Except("OpenGL", "TextureRender", std::string(InfoLog));
-    }
-
 
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
 
     glGenBuffers(1, &VBO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
-    const LDDrift::VecPos2D viewPortSize = core->window.GetViewportSize();
-    glUseProgram(program);
-    const GLint viewProjectionLocation = glGetUniformLocation(program, "U_VIEW_PROJECTION");
-    const glm::mat4 viewProjection = core->camera.GetProjectionMatrix(viewPortSize.X, viewPortSize.Y) *
-        core->camera.GetViewMatrix();
-    glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
 
     glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
 
@@ -204,6 +107,13 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     if (RenderComponent == nullptr) return;
     HowToReadTextureDataFromGPUAndRender TextureData;
     const LDDrift::TextureRenderData RenderData = RenderComponent->GetRenderData();
+    TextureData.Program = glCreateProgram();
+    if (TextureData.Program == 0) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
+                                  Log("Failed to create a shader program for the newly added texture. Texture ID: " +
+                                      std::to_string(RenderData.ID_), LogType::CreateOpenGLProgramFailed));
+        return;
+    }
     try {
         LoadTextureOnGPU(&TextureData.OpenGL_ID, RenderData.Channels_, RenderData.Width_, RenderData.Height_,
                          RenderData.TexturePixels_);
@@ -259,10 +169,35 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     constexpr int FloatPerVertex = 4;
     constexpr GLsizeiptr BytesPerVertex = FloatPerVertex * sizeof(float);
     const std::size_t vertCount = RenderData.OpenGLRenderData_.size() / FloatPerVertex;
+    GLuint VertexShader;
+    GLuint FragmentShader;
+    try {
+        VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(RenderData.ID_).c_str());
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM,SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+    try {
+        FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(RenderData.ID_).c_str());
+    } catch (const std::runtime_error& e) {
+        if (VertexShader != 0)
+            glDeleteShader(VertexShader);
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM,SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+    // attach shader to new program
+    glAttachShader(TextureData.Program, VertexShader);
+    glAttachShader(TextureData.Program, FragmentShader);
+    glLinkProgram(TextureData.Program);
+
     TextureData.Offset = SaveDataInOffset;
     TextureData.Size = DataSize_Bytes;
     TextureData.start = static_cast<GLint>(SaveDataInOffset / BytesPerVertex);
     TextureData.count = static_cast<GLsizei>(vertCount);
+    TextureData.VertexShader = VertexShader;
+    TextureData.FragmentShader = FragmentShader;
 
     if (UpdateBufferSize) {
         BufferSize += DataSize_Bytes;
@@ -272,31 +207,106 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     HowToReadTextureData.push_back(TextureData);
 }
 
+std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::TextureRender::GetUniformVariableNames(
+    const GLuint program) {
+    std::pmr::vector<std::pair<GLenum, std::string>> uniforms;
+    GLint UniformCount;
+    glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &UniformCount);
+    for (std::size_t UniformVar = 0; UniformVar < UniformCount; ++UniformVar) {
+        std::pair<GLenum, std::string> UniformData;
+        char VarName[128];
+        GLenum Type;
+        glGetActiveUniform(program, UniformVar, sizeof(VarName), nullptr, nullptr, &Type, VarName);
+        UniformData.first = Type;
+        UniformData.second = VarName;
+        uniforms.push_back(UniformData);
+    }
+    return uniforms;
+}
+
 void LDDrift::TextureRender::Render() const {
     if (HowToReadTextureData.empty()) return;
-    glUseProgram(program);
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    const LDDrift::VecPos2D viewportSize = core->window.GetViewportSize();
-    glUniform2fv(glGetUniformLocation(program, "viewportSize"), 1,
-                 value_ptr(glm::vec2{viewportSize.X, viewportSize.Y}));
+
+    const LDDrift::VecPos2D ViewportSize = core->window.GetViewportSize();
     for (const auto& TextureData : HowToReadTextureData) {
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, TextureData.OpenGL_ID);
-        glUniform1i(glGetUniformLocation(program, "texture_Sampler"), 0);
-        glUniform4fv(glGetUniformLocation(program, "colorMultiplier"), 1, value_ptr(glm::vec4{
-                         TextureData.ColorMUL.R, TextureData.ColorMUL.G, TextureData.ColorMUL.B, TextureData.ColorMUL.A
-                     }));
-        glUniform1i(glGetUniformLocation(program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
+        glUseProgram(TextureData.Program);
+        for (const auto& UniformVars : TextureData.uniformVariables) {
+            if (UniformVars.type == GL_FLOAT) {
+                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value));
+            } else if (UniformVars.type == GL_FLOAT_VEC2) {
+                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_FLOAT_VEC3) {
+                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_FLOAT_VEC4) {
+                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_INT) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
+            } else if (UniformVars.type == GL_INT_VEC2) {
+                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_INT_VEC3) {
+                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_INT_VEC4) {
+                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_BOOL) {
+                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value));
+            } else if (UniformVars.type == GL_BOOL_VEC2) {
+                const auto& Value = std::get<glm::bvec2>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y};
+                glUniform2iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.type == GL_BOOL_VEC3) {
+                const auto& Value = std::get<glm::bvec3>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y, Value.z};
+                glUniform3iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.type == GL_BOOL_VEC4) {
+                const auto& Value = std::get<glm::bvec4>(UniformVars.Value);
+                const GLint Data[] = {Value.x, Value.y, Value.z, Value.w};
+                glUniform4iv(UniformVars.Location, 1, Data);
+            } else if (UniformVars.type == GL_FLOAT_MAT2) {
+                glUniformMatrix2fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat2>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_FLOAT_MAT3) {
+                glUniformMatrix3fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat3>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_FLOAT_MAT4) {
+                glUniformMatrix4fv(UniformVars.Location, 1, GL_FALSE,
+                                   value_ptr(std::get<glm::mat4>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_DOUBLE) {
+                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value));
+            } else if (UniformVars.type == GL_DOUBLE_VEC2) {
+                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_DOUBLE_VEC3) {
+                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_DOUBLE_VEC4) {
+                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_UNSIGNED_INT) {
+                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
+            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC2) {
+                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC3) {
+                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC4) {
+                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value)));
+            } else if (UniformVars.type == GL_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
+            } else if (UniformVars.type == GL_UNSIGNED_INT_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
+            } else if (UniformVars.type == GL_INT_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
+            }
+        }
+        glUniform1i(glGetUniformLocation(TextureData.Program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
+        glUniformMatrix4fv(glGetUniformLocation(TextureData.Program, "U_VIEW_PROJECTION"),
+                           1, false, value_ptr(ViewMatrix));
+        glUniform2fv(glGetUniformLocation(TextureData.Program, "viewportSize"), 1,
+                     value_ptr(glm::vec2(ViewportSize.X, ViewportSize.Y)));
         glDrawArrays(GL_TRIANGLE_FAN, TextureData.start, TextureData.count);
     }
 }
 
-void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& view_matrix) const {
-    glUseProgram(program);
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glUniformMatrix4fv(glGetUniformLocation(program, "U_VIEW_PROJECTION"), 1, GL_FALSE, value_ptr(view_matrix));
+void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& view_matrix) {
+    ViewMatrix = view_matrix;
 }
 
 void LDDrift::TextureRender::RemoveTexture(const std::uint64_t TextureID) {
@@ -368,5 +378,144 @@ void LDDrift::TextureRender::UploadNewTextureData(const std::uint64_t TextureID,
         const std::size_t Index = TextureDataIndex.value();
         glBufferSubData(GL_ARRAY_BUFFER, HowToReadTextureData[Index].Offset,
                         HowToReadTextureData[Index].Size, NewData.data());
+    }
+}
+
+std::string LDDrift::TextureRender::GetVertexShaderSource(const std::uint64_t id) const {
+    constexpr const char* VertexShaderSource_Default =
+        "#version 460 core\n"
+        "layout (location = 0) in vec2 position;\n"
+        "layout (location = 1) in vec2 texCoord;\n"
+        "out vec2 outColor;\n"
+        "uniform int use_VIEW_PROJECTION = 1;\n" // 0 = false | 1 = true
+        "uniform mat4 U_VIEW_PROJECTION;\n"
+        "uniform vec2 viewportSize;\n"
+        "void main() {\n"
+        "    if (use_VIEW_PROJECTION == 1) {\n"
+        "        gl_Position = U_VIEW_PROJECTION * vec4(position, 0.0, 1.0);\n"
+        "    } else {\n"
+        "        float HalfWidth = viewportSize.x / 2.0;\n"
+        "        float HalfHeight = viewportSize.y / 2.0;\n"
+        "        vec2 RPosition;"
+        "        RPosition.x = (position.x - HalfWidth) / HalfWidth;\n"
+        "        RPosition.y = (position.y - HalfHeight) / HalfHeight;\n"
+        "        gl_Position = vec4(RPosition, 0.0, 1.0);\n"
+        "    }"
+        "    outColor = texCoord;\n"
+        "}";
+    for (const auto& texture : HowToReadTextureData) {
+        if (texture.EngineID == id) {
+            const auto shader = core->entityShaderSourceManager.GetShaderSource(id, ShaderSourceType::VertexShader);
+            if (shader.has_value()) {
+                return shader.value();
+            }
+            return VertexShaderSource_Default;
+        }
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM, "Find Render shape in render list failed");
+}
+
+std::string LDDrift::TextureRender::GetFragmentShaderSource(const std::uint64_t id) const {
+    constexpr const char* FragmentShaderSource_Default =
+        "#version 460 core\n"
+        "in vec2 outColor;\n"
+        "uniform sampler2D texture_Sampler;\n"
+        "out vec4 fragColor;\n"
+        "uniform vec4 colorMultiplier = vec4(1.0, 1.0, 1.0, 1.0);\n"
+        "void main() {\n"
+        "    vec4 texColor = texture(texture_Sampler, outColor);\n"
+        "    fragColor = vec4(texColor.rgb * colorMultiplier.rgb, texColor.a);\n"
+        "}";
+    for (const auto& texture : HowToReadTextureData) {
+        if (texture.EngineID == id) {
+            const auto shader = core->entityShaderSourceManager.GetShaderSource(id, ShaderSourceType::FragmentShader);
+            if (shader.has_value()) {
+                return shader.value();
+            }
+            return FragmentShaderSource_Default;
+        }
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM, "Find Render shape in render list failed");
+}
+
+void LDDrift::TextureRender::UpdateShaderSourceFromID(const std::uint64_t id) {
+    const auto FoundLocation = FindTextureWithID(id);
+    if (!FoundLocation.has_value()) return;
+    const std::string VertexShaderSource_New = GetVertexShaderSource(id);
+    const std::string FragmentShaderSource_New = GetFragmentShaderSource(id);
+
+    GLuint Program_New = glCreateProgram();
+    if (Program_New == 0) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
+                                  Log("can not create new program for to program of texture ( id: " + std::to_string(id)
+                                      + " ) ", LogType::CreateOpenGLProgramFailed));
+        return;
+    }
+    GLuint VertexShader_New;
+    GLuint FragmentShader_New;
+    try {
+        VertexShader_New = Compile(GL_VERTEX_SHADER, VertexShaderSource_New.c_str());
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+    try {
+        FragmentShader_New = Compile(GL_FRAGMENT_SHADER, FragmentShaderSource_New.c_str());
+    } catch (const std::runtime_error& e) {
+        if (VertexShader_New != 0)
+            LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
+                                      Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        return;
+    }
+    glAttachShader(Program_New, VertexShader_New);
+    glAttachShader(Program_New, FragmentShader_New);
+    glLinkProgram(Program_New);
+    GLint Success = GL_FALSE;
+    glGetProgramiv(Program_New, GL_LINK_STATUS, &Success);
+    if (Success == GL_FALSE) {
+        GLint LogLength;
+        glGetProgramiv(Program_New, GL_INFO_LOG_LENGTH, &LogLength);
+        std::string ErrorMessage(LogLength, '\0');
+        glGetProgramInfoLog(Program_New, LogLength, nullptr, ErrorMessage.data());
+        LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(ErrorMessage, LogType::LinkOpenGLProgramFailed));
+        glDeleteShader(VertexShader_New);
+        glDeleteShader(FragmentShader_New);
+        glDeleteProgram(Program_New);
+    } else {
+        HowToReadTextureDataFromGPUAndRender& target = HowToReadTextureData[FoundLocation.value()];
+        target.Program = Program_New;
+        target.VertexShader = VertexShader_New;
+        target.FragmentShader = FragmentShader_New;
+        target.uniformVariables.clear();
+        const auto VariableNames = GetUniformVariableNames(target.Program);
+        for (const auto& var : VariableNames) {
+            GLSL_SHADER_PROGRAM_UNIFORM_VARIABLE GSPUV;
+            GSPUV.name = var.second;
+            GSPUV.type = var.first;
+            GSPUV.Location = glGetUniformLocation(target.Program, var.second.c_str());
+            target.uniformVariables.push_back(GSPUV);
+        }
+    }
+}
+
+void LDDrift::TextureRender::SetValueToShader(const std::uint64_t id, const std::string& VarName,
+                                              const UniformType& value) {
+    const auto& FoundLocation = FindTextureWithID(id);
+    if (!FoundLocation.has_value()) return;
+    auto& target = HowToReadTextureData[FoundLocation.value()];
+    for (auto& var : target.uniformVariables) {
+        if (var.name == VarName) {
+            var.Value = value;
+            return;
+        }
+    }
+}
+
+
+void LDDrift::TextureRender::ReloadShaders() {
+    for (const auto& texture : HowToReadTextureData) {
+        UpdateShaderSourceFromID(texture.EngineID);
     }
 }
