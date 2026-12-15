@@ -73,6 +73,47 @@ namespace
         bool hasTextureComponent = false;
     };
 
+    struct FileExplorerState
+    {
+        bool homeSection = false;
+        bool downloadsSection = false;
+        bool documentsSection = false;
+        bool projectFilesSection = true;
+        bool selected;
+
+        std::filesystem::path currentPath;
+        std::filesystem::path selectedFilePath;
+        std::filesystem::path openTargetPath;
+
+        void UseHomeSection() {
+            homeSection = true;
+            downloadsSection = false;
+            documentsSection = false;
+            projectFilesSection = false;
+        }
+
+        void UseDownloadsSection() {
+            homeSection = false;
+            downloadsSection = true;
+            documentsSection = false;
+            projectFilesSection = false;
+        }
+
+        void UseDocumentsSection() {
+            homeSection = false;
+            downloadsSection = false;
+            documentsSection = true;
+            projectFilesSection = false;
+        }
+
+        void UseProjectFilesSection() {
+            homeSection = false;
+            downloadsSection = false;
+            documentsSection = false;
+            projectFilesSection = true;
+        }
+    };
+
     struct ProjectNode
     {
         std::filesystem::path path;
@@ -89,6 +130,10 @@ namespace
         bool dirty = false;
     };
 
+    // local file vars
+    FileExplorerState FileExplorer;
+
+    // local file functions
     [[nodiscard]] std::string ToLower(std::string value) {
         std::ranges::transform(value, value.begin(), [](const unsigned char character)
         {
@@ -168,7 +213,15 @@ namespace
 
     [[nodiscard]] bool IsSourceFile(const std::filesystem::path& path) {
         static constexpr std::array<std::string_view, 11> sourceExtensions = {
-            ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hh", ".hxx", ".glsl", ".vert", ".frag"
+            ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".hh", ".hxx"
+        };
+        const std::string extension = ToLower(path.extension().string());
+        return std::ranges::find(sourceExtensions, extension) != sourceExtensions.end();
+    }
+
+    [[nodiscard]] bool IsGLSLShaderSourceFile(const std::filesystem::path& path) {
+        static constexpr std::array<std::string_view, 3> sourceExtensions = {
+            ".glsl", ".vert", ".frag"
         };
         const std::string extension = ToLower(path.extension().string());
         return std::ranges::find(sourceExtensions, extension) != sourceExtensions.end();
@@ -960,7 +1013,7 @@ namespace
 
 
         const auto currentStatus = scene->GetActor(entityName);
-        if (currentStatus.sRenderConfig.has_value()) {
+        if (state.shapeRenderHasActivated) {
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
             core.shape_render.RemoveActor(entityID.value());
             if (ValidStatus.hasGeometryComponent) {
@@ -981,7 +1034,7 @@ namespace
                         core.shape_render.AddActor(currentStatus.sRenderConfig.value());
                 }
             }
-        } else if (currentStatus.tRenderConfig.has_value()) {
+        } else if (state.textureRenderHasActivated) {
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
             if (ValidStatus.hasGeometryComponent) {
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
@@ -994,6 +1047,10 @@ namespace
         }
     }
 
+    [[nodiscard]] bool IsFolder(const std::filesystem::path& FilePath) {
+        return is_directory(FilePath);
+    }
+
     void RemoveEntity(LDDrift::Core& core, LDDrift::Scene& scene, const std::string& entityName) {
         const auto entityID = scene.FindActorID(entityName);
         if (!entityID.has_value())
@@ -1001,6 +1058,112 @@ namespace
         core.shape_render.RemoveActor(entityID.value());
         core.textureRender.RemoveTexture(entityID.value());
         scene.RemoveActor(entityName);
+    }
+
+    void DrawFile(const std::filesystem::path& FilePath) {
+        const std::filesystem::path ImageIconPath = "docs/icons/ImageFileImageIcon.png";
+        const std::filesystem::path FileIconPath = "docs/icons/FileImageIcon.png";
+        const std::filesystem::path FolderIconPath = "docs/icons/FolderImageIcon.png";
+
+        const bool imageFile = IsImageFile(FilePath);
+        const bool sourceFile = IsSourceFile(FilePath);
+        const bool folder = IsFolder(FilePath);
+
+        if (imageFile) {} else if (sourceFile) {} else if (folder) {}
+    }
+
+    [[nodiscard]] std::string GetFileContent(const std::filesystem::path& FilePath) {
+        std::ifstream inputFile(FilePath, std::ios::binary);
+        if (!inputFile.is_open()) {
+            return NULL_STRING;
+        }
+        inputFile.seekg(0);
+        std::string FileContent;
+        FileContent.resize(file_size(FilePath));
+        if (!inputFile.read(FileContent.data(), FileContent.size())) {
+            return NULL_STRING;
+        }
+        return FileContent;
+    }
+
+    [[nodiscard]] bool IsPathWithinRootDirectory(const std::filesystem::path& TargetPath) {
+        bool isWithinRootDirectory;
+        const std::filesystem::path& MainProjectPath = LDDrift::CORE_PTR->projectWatchTower.GetProjectPath();
+        if (TargetPath.string().find(MainProjectPath) != std::string::npos) {
+            isWithinRootDirectory = true;
+        } else {
+            isWithinRootDirectory = false;
+        }
+        return isWithinRootDirectory;
+    }
+
+    template <typename StateT>
+    void DrawFileExplorer(StateT& state, LDDrift::Core& core) {
+        if (!state.showFileExplorer) return;
+        using Path = std::filesystem::path;
+        constexpr ImGuiWindowFlags FileExplorerWindowFlags =  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
+        if (ImGui::Begin("File Explorer Window## Project File Explorer", nullptr, FileExplorerWindowFlags)) {
+            std::string CurrentPathString = FileExplorer.currentPath.string();
+            ImGui::InputText("## Current Path", CurrentPathString.data(), 512, ImGuiInputTextFlags_ReadOnly);
+            if (IsPathWithinRootDirectory(FileExplorer.currentPath.parent_path()) && (ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && ImGui::IsKeyPressed(ImGuiKey_Z))) {
+                FileExplorer.currentPath = FileExplorer.currentPath.parent_path();
+            }
+
+            std::filesystem::directory_iterator iterator(FileExplorer.currentPath);
+            for (const std::filesystem::directory_entry& entry : iterator) {
+                if (ImGui::Selectable(entry.path().filename().c_str())) {
+                        FileExplorer.selected = true;
+                        FileExplorer.selectedFilePath = entry.path();
+                }
+            }
+
+
+            const float FooterHeight = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
+            // Main content
+            if (ImGui::BeginChild("FileExplorerContent", ImVec2(0, -FooterHeight), ImGuiChildFlags_Borders)) {
+                bool DisableButton = !FileExplorer.selected;
+                const char* ButtonText = "Open";
+                if (!IsFolder(FileExplorer.selectedFilePath)) {
+                    if (!IsGLSLShaderSourceFile(FileExplorer.selectedFilePath)) {
+                        DisableButton = true;
+                        ButtonText = "Open";
+                    } else {
+                        ButtonText = "Add Shader Program File To Rendering Entity";
+                    }
+                }
+                ImGui::BeginDisabled(DisableButton);
+                if (ImGui::Button(ButtonText)) {
+                    if (IsFolder(FileExplorer.selectedFilePath)) {
+                        FileExplorer.selected = false;
+                        FileExplorer.currentPath = FileExplorer.selectedFilePath;
+                        FileExplorer.selectedFilePath.clear();
+                    } else {
+                        LDDrift::EntityShaderSource shaderSource;
+                        shaderSource.ID = core.sceneManager.GetCurrentScene()->FindActorID(state.selectedEntityName).value();
+                        if (IsGLSLShaderSourceFile(FileExplorer.selectedFilePath)) {
+                            const Path Extension = FileExplorer.selectedFilePath.extension();
+                            if (Extension.string() == ".frag") {
+                                shaderSource.FragmentShaderSource = GetFileContent(FileExplorer.selectedFilePath);
+                            } else if (Extension.string() == ".vert") {
+                                shaderSource.VertexShaderSource = GetFileContent(FileExplorer.selectedFilePath);
+                            }
+                        }
+                        core.entityShaderSourceManager.AddShaderSource(shaderSource);
+                        if (state.textureRenderHasActivated) {
+                            core.textureRender.UpdateShaderSourceFromID(shaderSource.ID);
+                        } else if (state.shapeRenderHasActivated) {
+                            core.shape_render.UpdateShaderSourceFromID(shaderSource.ID);
+                        }
+                    }
+                }
+                ImGui::EndDisabled();
+                if (ImGui::Button("Close")) {
+                    state.showFileExplorer = false;
+                }
+            }
+            ImGui::EndChild();
+            ImGui::End();
+        }
     }
 
     template <typename StateT>
@@ -1016,9 +1179,12 @@ namespace
                 ImGui::TextWrapped("Select an entity in the Hierarchy panel to inspect its components.");
             } else {
                 const std::string entityName = state.selectedEntityName;
+                const std::uint64_t entityID = scene->FindActorID(entityName).value();
                 auto [transformConfig, geometryConfig,
                     colliderConfig, sRenderConfig,
                     tRndConfig, texConfig] = scene->GetActor(entityName);
+                state.textureRenderHasActivated = texConfig.value()->isLoaded();
+                state.shapeRenderHasActivated = !state.textureRenderHasActivated;
                 ImGui::TextColored(ImVec4(0.37f, 0.73f, 0.79f, 1.0f), "%s", entityName.c_str());
                 ImGui::SameLine();
                 ImGui::TextDisabled("ENTITY");
@@ -1041,7 +1207,7 @@ namespace
                     auto [x, y] = transform->GetScale();
 
                     ImGui::TextDisabled("Translation");
-                    if (ImGui::DragFloat2("Position", translation, 0.25f, -100000.0f, 100000.0f, "%.2f")) {
+                    if (ImGui::DragFloat2("Position", translation, 1.0f, -100000.0f, 100000.0f, "%.2f")) {
                         transform->SetTranslation({translation[0], translation[1]});
                         componentChanged = true;
                     }
@@ -1058,7 +1224,8 @@ namespace
                     }
                 }
 
-                if (geometryConfig.has_value() && geometryConfig.value() != nullptr &&
+                if (state.textureRenderHasActivated == false && geometryConfig.has_value() && geometryConfig.value() !=
+                    nullptr &&
                     ImGui::CollapsingHeader("Geometry", ImGuiTreeNodeFlags_DefaultOpen)) {
                     LDDrift::CMP_Geometry* const geometry = geometryConfig.value();
                     const LDDrift::VecCol currentColor = geometry->GetColors();
@@ -1136,18 +1303,18 @@ namespace
                     ImGui::TextDisabled("Collider editing is not exposed by the current component API.");
                 }
 
-                if (sRenderConfig.has_value() && sRenderConfig.value() != nullptr &&
-                    ImGui::CollapsingHeader("Render", ImGuiTreeNodeFlags_DefaultOpen)) {
+                if (state.textureRenderHasActivated == false && sRenderConfig.has_value() && sRenderConfig.value() !=
+                    nullptr &&
+                    ImGui::CollapsingHeader("Shape Render", ImGuiTreeNodeFlags_DefaultOpen)) {
                     LDDrift::CMP_SRender* const render = sRenderConfig.value();
                     bool visible = render->GetActive();
                     if (ImGui::Checkbox("Visible", &visible)) {
-                        const auto entityID = scene->FindActorID(entityName);
-                        if (entityID.has_value()) {
+                        if (entityID) {
                             if (visible) {
                                 render->ActivateRender();
                                 core.shape_render.AddActor(render);
                             } else {
-                                core.shape_render.RemoveActor(entityID.value());
+                                core.shape_render.RemoveActor(entityID);
                                 render->DeactivateRender();
                             }
                         }
@@ -1169,8 +1336,81 @@ namespace
                     ImGui::TextDisabled("Render data is generated from Geometry and Transform.");
                 }
 
+                if (state.textureRenderHasActivated && tRndConfig.has_value() && tRndConfig.value() != nullptr &&
+                    ImGui::CollapsingHeader("Texture Render")) {
+                    LDDrift::CMP_TRender* const render = tRndConfig.value();
+                    bool visible = render->GetActivateRenderStatus();
+                    if (ImGui::Checkbox("Visible", &visible)) {
+                        if (visible) {
+                            render->ActivateRender();
+                            core.textureRender.AddTexture(render);
+                        } else {
+                            render->DeactivateRender();
+                            core.textureRender.RemoveTexture(entityID);
+                        }
+                    }
+                    constexpr const char* Options[] = {"Render On Display", "Render On World"};
+                    int RenderOn = render->GetViewProjectionUsageStatus() ? 1 : 0;
+                    if (ImGui::Combo("Rendering", &RenderOn, Options, IM_COUNTOF(Options))) {
+                        const auto EntityID = scene->FindActorID(entityName);
+                        if (EntityID.has_value()) {
+                            if (RenderOn == 0) {
+                                render->DeactivateViewProjection();
+                            } else if (RenderOn == 1) {
+                                render->ActivateViewProjection();
+                            }
+                            core.textureRender.ValidateViewProjection(EntityID.value(),
+                                                                      render->GetViewProjectionUsageStatus());
+                        }
+                    }
+                }
+
+                if (ImGui::CollapsingHeader("Shaders")) {
+                    if (ImGui::Button("Open File Explorer")) {
+                        state.showFileExplorer = true;
+                    }
+                }
+
                 if (texConfig.has_value() && texConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    if (state.textureRenderHasActivated) {
+                        ImGui::TextDisabled("to unload texture");
+                        ImGui::SameLine();
+
+                        if (ImGui::Button("Click")) {
+                            const std::string PopupName =
+                                "Unload Texture##" + std::to_string(entityID);
+
+                            ImGui::OpenPopup(PopupName.c_str());
+                        }
+
+                        const std::string PopupName =
+                            "Unload Texture##" + std::to_string(entityID);
+
+                        if (ImGui::BeginPopupModal(PopupName.c_str(), nullptr,
+                                                   ImGuiWindowFlags_AlwaysAutoResize)) {
+                            ImGui::TextDisabled(
+                                "Are you sure you want to unload the texture from this entity?"
+                            );
+
+                            if (ImGui::Button("Unload", {300, 0})) {
+                                core.textureRender.RemoveTexture(entityID);
+                                core.shape_render.AddActor(sRenderConfig.value());
+                                texConfig.value()->Unload();
+                                ImGui::CloseCurrentPopup();
+                            }
+
+                            ImGui::SameLine();
+
+                            if (ImGui::Button("Cancel", {300, 0})) {
+                                ImGui::CloseCurrentPopup();
+                            }
+
+                            ImGui::EndPopup();
+                        }
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("here");
+                    }
                     static bool Drag = false;
                     if (Drag) {
                         static int SelectedChoice = 0;
@@ -1180,8 +1420,17 @@ namespace
                         if (ImGui::Combo(
                             "UV-Detection Algorithm##Use Algorithm for detect uv position from Auto UV Detect sub system",
                             &SelectedChoice, TextureUvDetectionAlgorithms, IM_COUNTOF(TextureUvDetectionAlgorithms))) {
-                            state.UV_DetectorAlgorithm = TextureUvDetectionAlgorithms[SelectedChoice];
-                            componentChanged = true;
+                            auto points = geometryConfig.value()->GetPoints();
+                            tRndConfig.value()->SetMainData(points,
+                                                            TransformToAutomaticUVTextureDetectionAlgorithm(
+                                                                TextureUvDetectionAlgorithms[SelectedChoice]));
+                            points = transformConfig.value()->Calculate(points);
+                            if (colliderConfig.has_value()) {
+                                colliderConfig.value()->Load(points);
+                            }
+                            tRndConfig.value()->SetMainDataWithoutUVDetector(points);
+                            core.textureRender.UploadNewTextureData(
+                                entityID, tRndConfig.value()->GetRenderData().OpenGLRenderData_);
                         }
                     }
                     ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -1215,7 +1464,6 @@ namespace
                                                            texConfig.value()->GetImageHeight(),
                                                            texConfig.value()->GetImageChannels(),
                                                            texConfig.value()->GetImagePixels());
-                            scene->RemoveComponentFromActor<LDDrift::CMP_SRender>(entityName);
                             core.textureRender.AddTexture(tRndConfig.value());
                             Drag = true;
                         }
@@ -2055,6 +2303,7 @@ struct LDDrift::GUI::State
     bool showProject = true;
     bool showHierarchy = true;
     bool showInspector = true;
+    bool showFileExplorer = false;
     bool showConsole = true;
     bool showBuild = true;
     bool showScenes = false;
@@ -2067,6 +2316,8 @@ struct LDDrift::GUI::State
     bool buildInProgress = false;
     bool sourceChangedDuringBuild = false;
     bool sourceChangedSinceBuild = true;
+    bool textureRenderHasActivated = false;
+    bool shapeRenderHasActivated = false;
 
     ImGuiID centralDockNode = 0;
     ProjectNode projectRoot;
@@ -2145,6 +2396,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
 
     ApplyEditorTheme();
     initialized = true;
+    FileExplorer.currentPath = core->projectWatchTower.GetProjectPath();
 }
 
 void LDDrift::GUI::BeginRenderGUI() {
@@ -2274,6 +2526,7 @@ void LDDrift::GUI::DrawEditor() {
     DrawExitPopup(editorState, *this, *core);
     ImGui::End();
 
+    DrawFileExplorer(editorState, *core);
     DrawViewport(editorState, *core);
     DrawProjectPanel(editorState, *this, projectWatchTower);
     DrawHierarchyPanel(editorState, *core);
