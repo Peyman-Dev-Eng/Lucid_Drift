@@ -1,5 +1,8 @@
 #include "EntityShaderSourceManager.h"
 
+#include "Except.h"
+#include "Logger.h"
+
 LDDrift::EntityShaderSourceManager::EntityShaderSourceManager() = default;
 
 LDDrift::EntityShaderSourceManager::~EntityShaderSourceManager() = default;
@@ -53,4 +56,22 @@ std::optional<std::string> LDDrift::EntityShaderSourceManager::GetShaderSource(
         }
     }
     return std::nullopt;
+}
+
+bool LDDrift::EntityShaderSourceManager::IsUseVertexShader(const std::uint64_t id) const {
+    const auto FoundResult = FindEntityShaderSource(id);
+    if (FoundResult.has_value()) {
+        return sources[FoundResult.value()].VertexShaderSource != std::nullopt;
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, ENTITY_SHADER_SOURCE_MANAGER_SYSTEM,
+                          "can not find entity with id - entity id: " + std::to_string(id));
+}
+
+bool LDDrift::EntityShaderSourceManager::IsUseFragmentShader(const std::uint64_t id) const {
+    const auto FoundResult = FindEntityShaderSource(id);
+    if (FoundResult.has_value()) {
+        return sources[FoundResult.value()].FragmentShaderSource != std::nullopt;
+    }
+    throw LDDrift::Except(ENGINE_PROGRAM, ENTITY_SHADER_SOURCE_MANAGER_SYSTEM,
+                          "can not find entity with id - entity id: " + std::to_string(id));
 }

@@ -36,6 +36,7 @@
 #define FRAME_BUFFER_OBJECT_RENDERER_SYSTEM "Frame Buffer Object System"
 #define TEXTURE_COMPONENT "Texture Component"
 #define TEXTURE_RENDER_COMPONENT "Texture Render Component"
+#define ENTITY_SHADER_SOURCE_MANAGER_SYSTEM "Entity Shader Source Manager"
 #include <string>
 #include <chrono>
 #include <filesystem>

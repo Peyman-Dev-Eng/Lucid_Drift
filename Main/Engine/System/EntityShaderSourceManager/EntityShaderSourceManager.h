@@ -37,6 +37,8 @@ namespace LDDrift
         void RemoveShaderSourceFromID(const std::uint64_t id, const ShaderSourceType& type);
         void Reset();
         std::optional<std::string> GetShaderSource(const std::uint64_t id, const ShaderSourceType& type);
+        [[nodiscard]] bool IsUseVertexShader(const std::uint64_t id) const;
+        [[nodiscard]] bool IsUseFragmentShader(const std::uint64_t id) const;
     };
 }
 
