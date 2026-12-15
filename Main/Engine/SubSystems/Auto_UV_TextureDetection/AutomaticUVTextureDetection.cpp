@@ -91,10 +91,10 @@ void LDDrift::AutomaticUVTextureDetection::RadialUVDetectionAlgorithm(std::pmr::
     for (const auto& point : geo) {
         const float dx = point.X - centerPos.X;
         const float dy = point.Y - centerPos.Y;
-        const float angle = std::atan2(dx, dy);
+        const float angle = std::atan2(dy, dx);
         const float dis = std::sqrt(dx * dx + dy * dy);
         UV_Struct newUV;
-        newUV.u = (angle * std::numbers::pi_v<float>) / (2.0f * std::numbers::pi_v<float>);
+        newUV.u = (angle + std::numbers::pi_v<float>) / (2.0f * std::numbers::pi_v<float>);
         newUV.v = dis / MaxDis;
         Output.push_back(newUV);
     }
