@@ -22,6 +22,7 @@ LDDrift::Window::Window() : s_renderer(nullptr) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_RESIZABLE, GL_TRUE);
     glfwWindowHint(GLFW_SAMPLES, 4);
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_FALSE);
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "lucid-drift");
     glfwWindowHint(GLFW_STENCIL_BITS, 8);
 
