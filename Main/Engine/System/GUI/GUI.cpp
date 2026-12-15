@@ -1101,19 +1101,21 @@ namespace
     void DrawFileExplorer(StateT& state, LDDrift::Core& core) {
         if (!state.showFileExplorer) return;
         using Path = std::filesystem::path;
-        constexpr ImGuiWindowFlags FileExplorerWindowFlags =  ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
+        constexpr ImGuiWindowFlags FileExplorerWindowFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoDocking |
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
         if (ImGui::Begin("File Explorer Window## Project File Explorer", nullptr, FileExplorerWindowFlags)) {
             std::string CurrentPathString = FileExplorer.currentPath.string();
             ImGui::InputText("## Current Path", CurrentPathString.data(), 512, ImGuiInputTextFlags_ReadOnly);
-            if (IsPathWithinRootDirectory(FileExplorer.currentPath.parent_path()) && (ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && ImGui::IsKeyPressed(ImGuiKey_Z))) {
+            if (IsPathWithinRootDirectory(FileExplorer.currentPath.parent_path()) && (
+                ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && ImGui::IsKeyPressed(ImGuiKey_Z))) {
                 FileExplorer.currentPath = FileExplorer.currentPath.parent_path();
             }
 
             std::filesystem::directory_iterator iterator(FileExplorer.currentPath);
             for (const std::filesystem::directory_entry& entry : iterator) {
                 if (ImGui::Selectable(entry.path().filename().c_str())) {
-                        FileExplorer.selected = true;
-                        FileExplorer.selectedFilePath = entry.path();
+                    FileExplorer.selected = true;
+                    FileExplorer.selectedFilePath = entry.path();
                 }
             }
 
@@ -1139,21 +1141,21 @@ namespace
                         FileExplorer.selectedFilePath.clear();
                     } else {
                         LDDrift::EntityShaderSource shaderSource;
-                        shaderSource.ID = core.sceneManager.GetCurrentScene()->FindActorID(state.selectedEntityName).value();
+                        shaderSource.ID = core.sceneManager.GetCurrentScene()->FindActorID(state.selectedEntityName).
+                                               value();
                         if (IsGLSLShaderSourceFile(FileExplorer.selectedFilePath)) {
                             const Path Extension = FileExplorer.selectedFilePath.extension();
                             if (Extension.string() == ".frag") {
                                 shaderSource.FragmentShaderSource = GetFileContent(FileExplorer.selectedFilePath);
+                                shaderSource.FragmentShaderSourceLocation = FileExplorer.selectedFilePath;
                             } else if (Extension.string() == ".vert") {
                                 shaderSource.VertexShaderSource = GetFileContent(FileExplorer.selectedFilePath);
+                                shaderSource.VertexShaderSourceLocation = FileExplorer.selectedFilePath;
                             }
                         }
                         core.entityShaderSourceManager.AddShaderSource(shaderSource);
-                        if (state.textureRenderHasActivated) {
-                            core.textureRender.UpdateShaderSourceFromID(shaderSource.ID);
-                        } else if (state.shapeRenderHasActivated) {
-                            core.shape_render.UpdateShaderSourceFromID(shaderSource.ID);
-                        }
+                        state.NotRefreshShaderSources = true;
+                        state.showFileExplorer = false;
                     }
                 }
                 ImGui::EndDisabled();
@@ -1366,9 +1368,87 @@ namespace
                 }
 
                 if (ImGui::CollapsingHeader("Shaders")) {
-                    if (ImGui::Button("Open File Explorer")) {
-                        state.showFileExplorer = true;
+                    constexpr float Rounding = 10.0f;
+                    constexpr ImGuiChildFlags ChildFlags = ImGuiChildFlags_FrameStyle | ImGuiChildFlags_AutoResizeY;
+                    // vertex shader section
+                    if (state.NotRefreshShaderSources && ImGui::Button("Refresh", {ImGui::CalcTextSize("Refresh").x * 3, 0})) {
+                        if (state.textureRenderHasActivated) {
+                            core.textureRender.UpdateShaderSourceFromID(entityID);
+                        }
+                        else if (state.shapeRenderHasActivated) {
+                            core.shape_render.UpdateShaderSourceFromID(entityID);
+                        }
+                        state.NotRefreshShaderSources = false;
                     }
+                    ImGui::BeginChild("vertex shader source management child window", {0, 0}, ChildFlags);
+                    ImGui::Bullet();
+                    ImGui::SameLine();
+                    ImGui::Text(" Vertex Shader");
+                    ImGui::SameLine();
+                    const char* vertexShaderEntityStatus = "DEFAULT";
+                    ImU32 Vertex_RectColor = IM_COL32(85, 95, 110, 255);
+                    ImU32 Vertex_TextColor = IM_COL32(230, 230, 230, 255);
+                    if (core.entityShaderSourceManager.IsUseVertexShader(entityID)) {
+                        vertexShaderEntityStatus = "CUSTOM";
+                        Vertex_RectColor = IM_COL32(45, 115, 170, 255);
+                        Vertex_TextColor = IM_COL32(255, 255, 255, 255);
+                    }
+                    ImDrawList* drawList = ImGui::GetWindowDrawList();
+                    const ImVec2 Vertex_TextSize = ImGui::CalcTextSize(vertexShaderEntityStatus);
+                    const ImVec2 Vertex_Position = ImGui::GetCursorScreenPos();
+                    drawList->AddRectFilled(
+                        Vertex_Position,
+                        ImVec2(Vertex_Position.x + Vertex_TextSize.x + 20,
+                               Vertex_Position.y + Vertex_TextSize.y + 3),
+                        Vertex_RectColor, Rounding);
+                    ImVec2 Vertex_TextPos = {
+                        static_cast<float>(Vertex_Position.x + 10), static_cast<float>(Vertex_Position.y + 1.25)
+                    };
+                    drawList->AddText(Vertex_TextPos, Vertex_TextColor, vertexShaderEntityStatus);
+                    ImGui::NewLine();
+                    if (vertexShaderEntityStatus == std::string("DEFAULT")) {
+                        ImGui::TextDisabled("Engine Default Vertex Shader");
+                        ImGui::SameLine();
+                        constexpr const char* ButtonTextAlign = "+ Assign source";
+                        const ImVec2 ButtonTextSize = ImGui::CalcTextSize(ButtonTextAlign);
+                        const ImVec2 ChildWindowSize = ImGui::GetWindowSize();
+                        const float buttonPositionX = ChildWindowSize.x - ButtonTextSize.x - 20;
+                        ImGui::SetCursorPosX(buttonPositionX);
+                        if (ImGui::Button(ButtonTextAlign)) {
+                            state.showFileExplorer = true;
+                        }
+                    } else {
+                        constexpr const char* ButtonTextRemove = "Remove";
+                        const ImVec2 ButtonTextSize = ImGui::CalcTextSize(ButtonTextRemove);
+                        const ImVec2 ChildWindowSize = ImGui::GetWindowSize();
+                        const float buttonPositionX = ChildWindowSize.x - ButtonTextSize.x - 20;
+
+                        const auto VertexShaderLocation =
+                            core.entityShaderSourceManager.GetShaderSourceLocation(
+                                entityID, LDDrift::ShaderSourceType::VertexShader);
+                        if (VertexShaderLocation.has_value()) {
+                            const std::string StringPath = VertexShaderLocation.value().string();
+                            ImGui::TextDisabled("%s", StringPath.c_str());
+                        } else {
+                            ImGui::TextDisabled("not available file location");
+                        }
+
+                        ImGui::SameLine();
+
+                        ImGui::SetCursorPosX(buttonPositionX);
+                        if (ImGui::Button(ButtonTextRemove)) {
+                            core.entityShaderSourceManager.RemoveShaderSource(
+                                entityID, LDDrift::ShaderSourceType::VertexShader);
+                            if (state.textureRenderHasActivated) {
+                                core.textureRender.UpdateShaderSourceFromID(entityID);
+                            } else if (state.shapeRenderHasActivated) {
+                                core.shape_render.UpdateShaderSourceFromID(entityID);
+                            }
+                        }
+                    }
+
+                    ImGui::EndChild();
+                    // fragment shader section
                 }
 
                 if (texConfig.has_value() && texConfig.value() != nullptr &&
@@ -2340,6 +2420,7 @@ struct LDDrift::GUI::State
     int createPrimitive = 0;
     int polygonSides = 5;
     bool createCollider = false;
+    bool NotRefreshShaderSources = false;
     bool createTexture = false;
     float rectangleWidth = 120.0f;
     float rectangleHeight = 80.0f;
@@ -2369,6 +2450,7 @@ void LDDrift::GUI::SetProjectWatchTower_PTR(ProjectWatchTower* projectWatchTower
     if (state)
         state->projectTreeReady = false;
 }
+
 
 void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     if (initialized)
@@ -2470,9 +2552,9 @@ void LDDrift::GUI::DrawEditor() {
 
     State& editorState = *state;
     const ImGuiIO& io = ImGui::GetIO();
-    if (io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_S))
+    if (io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Enter))
         SaveAllDocuments(editorState);
-    else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S))
+    else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter))
         SaveActiveDocument(editorState);
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
