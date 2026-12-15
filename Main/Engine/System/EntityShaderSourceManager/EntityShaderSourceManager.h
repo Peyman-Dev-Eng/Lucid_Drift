@@ -2,6 +2,7 @@
 #define LUCID_DRIFT_ENTITY_SHADER_SOURCE_MANAGER_H
 #include <string>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <vector>
 
@@ -10,6 +11,8 @@ namespace LDDrift
     struct EntityShaderSource
     {
         std::uint64_t ID;
+        std::optional<std::filesystem::path> VertexShaderSourceLocation = std::nullopt;
+        std::optional<std::filesystem::path> FragmentShaderSourceLocation = std::nullopt;
         std::optional<std::string> VertexShaderSource = std::nullopt;
         std::optional<std::string> FragmentShaderSource = std::nullopt;
     };
@@ -34,11 +37,12 @@ namespace LDDrift
         ~EntityShaderSourceManager();
         void AddShaderSource(const EntityShaderSource& entityShaderSource);
         void RemoveShaderSource(const std::uint64_t id);
-        void RemoveShaderSourceFromID(const std::uint64_t id, const ShaderSourceType& type);
+        void RemoveShaderSource(const std::uint64_t id, const ShaderSourceType& type);
         void Reset();
         std::optional<std::string> GetShaderSource(const std::uint64_t id, const ShaderSourceType& type);
         [[nodiscard]] bool IsUseVertexShader(const std::uint64_t id) const;
         [[nodiscard]] bool IsUseFragmentShader(const std::uint64_t id) const;
+        [[nodiscard]] std::optional<std::filesystem::path> GetShaderSourceLocation(const std::uint64_t id, const ShaderSourceType& ShaderType) const;
     };
 }
 

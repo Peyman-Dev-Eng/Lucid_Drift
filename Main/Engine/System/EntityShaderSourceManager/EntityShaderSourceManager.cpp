@@ -29,14 +29,16 @@ void LDDrift::EntityShaderSourceManager::RemoveShaderSource(const std::uint64_t 
     }
 }
 
-void LDDrift::EntityShaderSourceManager::RemoveShaderSourceFromID(const std::uint64_t id,
+void LDDrift::EntityShaderSourceManager::RemoveShaderSource(const std::uint64_t id,
                                                                   const ShaderSourceType& type) {
     const auto FoundResult = FindEntityShaderSource(id);
     if (FoundResult.has_value()) {
         if (type == LDDrift::ShaderSourceType::VertexShader) {
             sources[FoundResult.value()].VertexShaderSource = std::nullopt;
+            sources[FoundResult.value()].VertexShaderSourceLocation = std::nullopt;
         } else if (type == LDDrift::ShaderSourceType::FragmentShader) {
             sources[FoundResult.value()].FragmentShaderSource = std::nullopt;
+            sources[FoundResult.value()].FragmentShaderSourceLocation = std::nullopt;
         }
     }
 }
@@ -63,8 +65,7 @@ bool LDDrift::EntityShaderSourceManager::IsUseVertexShader(const std::uint64_t i
     if (FoundResult.has_value()) {
         return sources[FoundResult.value()].VertexShaderSource != std::nullopt;
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, ENTITY_SHADER_SOURCE_MANAGER_SYSTEM,
-                          "can not find entity with id - entity id: " + std::to_string(id));
+    return false;
 }
 
 bool LDDrift::EntityShaderSourceManager::IsUseFragmentShader(const std::uint64_t id) const {
@@ -72,6 +73,18 @@ bool LDDrift::EntityShaderSourceManager::IsUseFragmentShader(const std::uint64_t
     if (FoundResult.has_value()) {
         return sources[FoundResult.value()].FragmentShaderSource != std::nullopt;
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, ENTITY_SHADER_SOURCE_MANAGER_SYSTEM,
-                          "can not find entity with id - entity id: " + std::to_string(id));
+    return false;
+}
+
+std::optional<std::filesystem::path> LDDrift::EntityShaderSourceManager::GetShaderSourceLocation(
+    const std::uint64_t id, const ShaderSourceType& ShaderType) const {
+    const auto FoundResult = FindEntityShaderSource(id);
+    if (FoundResult.has_value()) {
+        if (ShaderType == LDDrift::ShaderSourceType::VertexShader) {
+            return sources[FoundResult.value()].VertexShaderSourceLocation;
+        } else if (ShaderType == LDDrift::ShaderSourceType::FragmentShader) {
+            return sources[FoundResult.value()].FragmentShaderSourceLocation;
+        }
+    }
+    return std::nullopt;
 }
