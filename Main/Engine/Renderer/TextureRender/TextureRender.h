@@ -153,6 +153,7 @@ namespace LDDrift
         void AddTexture(const CMP_TRender* const RenderComponent);
         void RemoveTexture(const std::uint64_t TextureID);
         void UploadNewTextureData(const std::uint64_t TextureID, const std::pmr::vector<float>& NewData) const;
+        void ValidateViewProjection(const std::uint64_t id, const int status);
         void Render() const;
     };
 }

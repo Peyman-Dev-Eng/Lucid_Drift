@@ -68,8 +68,6 @@ void LDDrift::Scene::ConfigActor_Type_SHP_R(const std::uint64_t& id,
 
 void LDDrift::Scene::ConfigActor_Type_TEX(const std::uint64_t& id, const std::filesystem::path& ImagePath) {
     entity_component_system.AddComponent<CMP_Texture>(id);
-    LDDrift::CMP_Texture* const texComponent = entity_component_system.GetComponent<CMP_Texture>(id);
-    texComponent->Load(ImagePath);
 }
 
 void LDDrift::Scene::ConfigActor_Type_TEX_R(const std::uint64_t& id,
