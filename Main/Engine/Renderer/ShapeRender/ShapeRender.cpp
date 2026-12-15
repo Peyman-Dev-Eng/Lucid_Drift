@@ -80,7 +80,9 @@ std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::ShapeRender::GetUnifor
     for (std::size_t UniformVar = 0; UniformVar < UniformCount; ++UniformVar) {
         char Name[128];
         GLenum Type;
-        glGetActiveUniform(Program, UniformVar, sizeof(Name), nullptr, nullptr, &Type, Name);
+        GLsizei length;
+        GLint size;
+        glGetActiveUniform(Program, UniformVar, sizeof(Name), &length, &size, &Type, Name);
         uniformVariableNames.emplace_back(Type, Name);
     }
     return uniformVariableNames;
@@ -260,8 +262,28 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     howToReadShapeData.push_back({.id = id});
     ReadShapeVertices& newReadShapeVertices = howToReadShapeData[howToReadShapeData.size() - 1];
     newReadShapeVertices.Program = glCreateProgram();
-    const GLuint VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
-    const GLuint FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
+
+    GLuint VertexShader;
+    try {
+        VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteProgram(newReadShapeVertices.Program);
+        return;
+    }
+    GLuint FragmentShader;
+    try {
+        FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
+    } catch (const std::runtime_error& e) {
+        if (VertexShader != 0) {
+            glDeleteShader(VertexShader);
+        }
+        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteProgram(newReadShapeVertices.Program);
+        return;
+    }
     glAttachShader(newReadShapeVertices.Program, VertexShader);
     glAttachShader(newReadShapeVertices.Program, FragmentShader);
     glLinkProgram(newReadShapeVertices.Program);
@@ -428,6 +450,8 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
     } catch (const std::runtime_error& Error) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM,SHAPE_RENDER_SYSTEM,
                                   Log(Error.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteProgram(NewProgram);
+        CORE_PTR->entityShaderSourceManager.RemoveShaderSource(id, ShaderSourceType::VertexShader);
         return;
     }
     // compile fragment shader
@@ -438,6 +462,8 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
             glDeleteShader(NewFragmentShader);
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
                                   Log(Error.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteProgram(NewProgram);
+        CORE_PTR->entityShaderSourceManager.RemoveShaderSource(id, ShaderSourceType::FragmentShader);
         return;
     }
 
@@ -454,6 +480,7 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
         std::string ErrorLog(LogLength, '\0');
         glGetProgramInfoLog(NewProgram, LogLength, nullptr, ErrorLog.data());
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, Log(ErrorLog, LogType::LinkOpenGLProgramFailed));
+        CORE_PTR->entityShaderSourceManager.RemoveShaderSource(id);
         glDeleteShader(NewVertexShader);
         glDeleteShader(NewFragmentShader);
         glDeleteProgram(NewProgram);

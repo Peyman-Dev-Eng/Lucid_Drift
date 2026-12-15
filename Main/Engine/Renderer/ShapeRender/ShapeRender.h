@@ -29,12 +29,6 @@
 
 namespace LDDrift
 {
-    namespace Actors
-    {
-        class Shape;
-        class Line;
-    }
-
     class Transformer;
     class Core;
 
