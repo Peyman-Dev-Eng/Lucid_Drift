@@ -480,8 +480,18 @@ add_library(Engine SHARED
         # automatic u, v texture detection - sub system
         Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.cpp
         Engine/SubSystems/Auto_UV_TextureDetection/AutomaticUVTextureDetection.h
+
+        # entity shader source manager - system
         Engine/System/EntityShaderSourceManager/EntityShaderSourceManager.cpp
         Engine/System/EntityShaderSourceManager/EntityShaderSourceManager.h
+
+        # collision detection - system
+        Engine/System/CollisionDetection/CollisionDetection.cpp
+        Engine/System/CollisionDetection/CollisionDetection.h
+
+        # world filtering - subsystem
+        Engine/SubSystems/WorldFiltering/WorldFiltering.cpp
+        Engine/SubSystems/WorldFiltering/WorldFiltering.h
 )
 
 target_include_directories(Engine PUBLIC
