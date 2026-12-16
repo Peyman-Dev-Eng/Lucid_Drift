@@ -1371,11 +1371,12 @@ namespace
                     constexpr float Rounding = 10.0f;
                     constexpr ImGuiChildFlags ChildFlags = ImGuiChildFlags_FrameStyle | ImGuiChildFlags_AutoResizeY;
                     // vertex shader section
-                    if (state.NotRefreshShaderSources && ImGui::Button("Refresh", {ImGui::CalcTextSize("Refresh").x * 3, 0})) {
+                    if (state.NotRefreshShaderSources && ImGui::Button("Refresh", {
+                                                                           ImGui::CalcTextSize("Refresh").x * 3, 0
+                                                                       })) {
                         if (state.textureRenderHasActivated) {
                             core.textureRender.UpdateShaderSourceFromID(entityID);
-                        }
-                        else if (state.shapeRenderHasActivated) {
+                        } else if (state.shapeRenderHasActivated) {
                             core.shape_render.UpdateShaderSourceFromID(entityID);
                         }
                         state.NotRefreshShaderSources = false;
@@ -1449,6 +1450,70 @@ namespace
 
                     ImGui::EndChild();
                     // fragment shader section
+                    ImGui::BeginChild("Fragment shader source management child window", {0, 0}, ChildFlags);
+                    ImGui::Bullet();
+                    ImGui::SameLine();
+                    ImGui::Text(" Fragment Shader");
+                    ImGui::SameLine();
+                    const char* fragmentShaderEntityStatus = "DEFAULT";
+                    ImU32 Fragment_RectColor = IM_COL32(85, 95, 110, 255);
+                    ImU32 Fragment_TextColor = IM_COL32(230, 230, 230, 255);
+                    if (core.entityShaderSourceManager.IsUseFragmentShader(entityID)) {
+                        fragmentShaderEntityStatus = "CUSTOM";
+                        Fragment_RectColor = IM_COL32(45, 115, 170, 255);
+                        Fragment_TextColor = IM_COL32(255, 255, 255, 255);
+                    }
+                    const ImVec2 Fragment_TextSize = ImGui::CalcTextSize(vertexShaderEntityStatus);
+                    const ImVec2 Fragment_Position = ImGui::GetCursorScreenPos();
+                    drawList->AddRectFilled(
+                        Fragment_Position,
+                        ImVec2(Fragment_Position.x + Fragment_TextSize.x + 20,
+                               Fragment_Position.y + Fragment_TextSize.y + 3),
+                        Fragment_RectColor, Rounding);
+                    ImVec2 Fragment_TextPos = {
+                        static_cast<float>(Fragment_Position.x + 10), static_cast<float>(Fragment_Position.y + 1.25)
+                    };
+                    drawList->AddText(Fragment_TextPos, Fragment_TextColor, fragmentShaderEntityStatus);
+                    ImGui::NewLine();
+                    if (fragmentShaderEntityStatus == std::string("DEFAULT")) {
+                        constexpr const char* ButtonTextAssign = "+ Assign source";
+                        ImGui::TextDisabled("Engine Default Fragment Shader");
+                        ImGui::SameLine();
+                        const ImVec2 ButtonTextSize = ImGui::CalcTextSize(ButtonTextAssign);
+                        const ImVec2 ChildWindowSize = ImGui::GetWindowSize();
+                        const float buttonPositionX = ChildWindowSize.x - ButtonTextSize.x - 20;
+                        ImGui::SetCursorPosX(buttonPositionX);
+                        if (ImGui::Button(ButtonTextAssign)) {
+                            state.showFileExplorer = true;
+                        }
+                    } else {
+                        constexpr const char* ButtonTextRemove = "Remove";
+                        const ImVec2 ButtonTextSize = ImGui::CalcTextSize(ButtonTextRemove);
+                        const ImVec2 ChildWindowSize = ImGui::GetWindowSize();
+                        const float buttonPositionX = ChildWindowSize.x - ButtonTextSize.x - 20;
+
+                        const auto FragmentShaderLocation =
+                            core.entityShaderSourceManager.GetShaderSourceLocation(
+                                entityID, LDDrift::ShaderSourceType::FragmentShader);
+                        if (FragmentShaderLocation.has_value()) {
+                            const std::string StringPath = FragmentShaderLocation.value().string();
+                            ImGui::TextDisabled("%s", StringPath.c_str());
+                        } else {
+                            ImGui::TextDisabled("not available file location");
+                        }
+                        ImGui::SameLine();
+                        ImGui::SetCursorPosX(buttonPositionX);
+                        if (ImGui::Button(ButtonTextRemove)) {
+                            core.entityShaderSourceManager.RemoveShaderSource(
+                                entityID, LDDrift::ShaderSourceType::FragmentShader);
+                            if (state.textureRenderHasActivated) {
+                                core.textureRender.UpdateShaderSourceFromID(entityID);
+                            } else if (state.shapeRenderHasActivated) {
+                                core.shape_render.UpdateShaderSourceFromID(entityID);
+                            }
+                        }
+                    }
+                    ImGui::EndChild();
                 }
 
                 if (texConfig.has_value() && texConfig.value() != nullptr &&
