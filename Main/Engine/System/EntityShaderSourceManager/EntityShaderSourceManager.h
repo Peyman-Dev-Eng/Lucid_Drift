@@ -31,6 +31,7 @@ namespace LDDrift
 
     private:
         [[nodiscard]] std::optional<std::size_t> FindEntityShaderSource(const std::uint64_t id) const;
+        [[nodiscard]] static bool IsNullShaderSource(const EntityShaderSource& source);
 
     public:
         EntityShaderSourceManager();

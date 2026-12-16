@@ -29,8 +29,16 @@ void LDDrift::EntityShaderSourceManager::RemoveShaderSource(const std::uint64_t 
     }
 }
 
+bool LDDrift::EntityShaderSourceManager::IsNullShaderSource(const EntityShaderSource& source) {
+    if ((source.FragmentShaderSource == std::nullopt && source.FragmentShaderSourceLocation == std::nullopt) &&
+        (source.VertexShaderSource == std::nullopt && source.VertexShaderSourceLocation == std::nullopt)) {
+        return true;
+    }
+    return false;
+}
+
 void LDDrift::EntityShaderSourceManager::RemoveShaderSource(const std::uint64_t id,
-                                                                  const ShaderSourceType& type) {
+                                                            const ShaderSourceType& type) {
     const auto FoundResult = FindEntityShaderSource(id);
     if (FoundResult.has_value()) {
         if (type == LDDrift::ShaderSourceType::VertexShader) {
@@ -39,6 +47,10 @@ void LDDrift::EntityShaderSourceManager::RemoveShaderSource(const std::uint64_t 
         } else if (type == LDDrift::ShaderSourceType::FragmentShader) {
             sources[FoundResult.value()].FragmentShaderSource = std::nullopt;
             sources[FoundResult.value()].FragmentShaderSourceLocation = std::nullopt;
+        }
+
+        if (IsNullShaderSource(sources[FoundResult.value()])) {
+            sources.erase(sources.begin() + static_cast<DeferenceType>(FoundResult.value()));
         }
     }
 }
