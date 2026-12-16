@@ -105,61 +105,61 @@ void LDDrift::ShapeRender::render() const {
             continue;
         glUseProgram(shape.Program);
         for (const auto& UniformVars : shape.uniformVariables) {
-            if (UniformVars.Type == GL_FLOAT) {
-                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value));
-            } else if (UniformVars.Type == GL_FLOAT_VEC2) {
-                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_FLOAT_VEC3) {
-                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_FLOAT_VEC4) {
-                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_INT) {
-                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
-            } else if (UniformVars.Type == GL_INT_VEC2) {
-                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_INT_VEC3) {
-                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_INT_VEC4) {
-                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_BOOL) {
-                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value));
-            } else if (UniformVars.Type == GL_BOOL_VEC2) {
-                const auto& Value = std::get<glm::bvec2>(UniformVars.Value);
+            if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT) {
+                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_VEC2) {
+                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_VEC3) {
+                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_VEC4) {
+                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_INT) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_INT_VEC2) {
+                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_INT_VEC3) {
+                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_INT_VEC4) {
+                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_BOOL) {
+                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_BOOL_VEC2) {
+                const auto& Value = std::get<glm::bvec2>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y};
                 glUniform2iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.Type == GL_BOOL_VEC3) {
-                const auto& Value = std::get<glm::bvec3>(UniformVars.Value);
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_BOOL_VEC3) {
+                const auto& Value = std::get<glm::bvec3>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y, Value.z};
                 glUniform3iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.Type == GL_BOOL_VEC4) {
-                const auto& Value = std::get<glm::bvec4>(UniformVars.Value);
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_BOOL_VEC4) {
+                const auto& Value = std::get<glm::bvec4>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y, Value.z, Value.w};
                 glUniform4iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.Type == GL_FLOAT_MAT2) {
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_MAT2) {
                 glUniformMatrix2fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat2>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_FLOAT_MAT3) {
+                                   value_ptr(std::get<glm::mat2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_MAT3) {
                 glUniformMatrix3fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat3>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_FLOAT_MAT4) {
+                                   value_ptr(std::get<glm::mat3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_MAT4) {
                 glUniformMatrix4fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat4>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_DOUBLE) {
-                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value));
-            } else if (UniformVars.Type == GL_DOUBLE_VEC2) {
-                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_DOUBLE_VEC3) {
-                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_DOUBLE_VEC4) {
-                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_UNSIGNED_INT) {
-                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
-            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC2) {
-                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC3) {
-                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value)));
-            } else if (UniformVars.Type == GL_UNSIGNED_INT_VEC4) {
-                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value)));
+                                   value_ptr(std::get<glm::mat4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_DOUBLE) {
+                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_DOUBLE_VEC2) {
+                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_DOUBLE_VEC3) {
+                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_DOUBLE_VEC4) {
+                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_UNSIGNED_INT) {
+                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_UNSIGNED_INT_VEC2) {
+                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_UNSIGNED_INT_VEC3) {
+                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_UNSIGNED_INT_VEC4) {
+                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value.value())));
             }
         }
         glUniform1i(glGetUniformLocation(shape.Program, "useUViewProjection"), shape.useViewProjection);
@@ -214,7 +214,7 @@ std::string LDDrift::ShapeRender::GetVertexShaderSource(const std::uint64_t id) 
             return DefaultVertexShader;
         }
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, "Find Render shape in render list failed");
+    return DefaultVertexShader;
 }
 
 
@@ -237,7 +237,7 @@ std::string LDDrift::ShapeRender::GetFragmentShaderSource(const std::uint64_t id
             return DefaultFragmentShader;
         }
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM, "Find Render shape in render list failed");
+    return DefaultFragmentShader;
 }
 
 bool LDDrift::ShapeRender::HasInsufficientCapacity(const GLsizeiptr requiredSize) const {
@@ -263,9 +263,9 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     ReadShapeVertices& newReadShapeVertices = howToReadShapeData[howToReadShapeData.size() - 1];
     newReadShapeVertices.Program = glCreateProgram();
 
-    GLuint VertexShader;
+    GLuint VertexShader_;
     try {
-        VertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
+        VertexShader_ = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
     } catch (const std::runtime_error& e) {
         LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
                                   Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
@@ -276,15 +276,13 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     try {
         FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
     } catch (const std::runtime_error& e) {
-        if (VertexShader != 0) {
-            glDeleteShader(VertexShader);
-        }
         LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
                                   Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteShader(VertexShader_);
         glDeleteProgram(newReadShapeVertices.Program);
         return;
     }
-    glAttachShader(newReadShapeVertices.Program, VertexShader);
+    glAttachShader(newReadShapeVertices.Program, VertexShader_);
     glAttachShader(newReadShapeVertices.Program, FragmentShader);
     glLinkProgram(newReadShapeVertices.Program);
 
@@ -345,7 +343,7 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     newReadShapeVertices.Size = dataSize;
     newReadShapeVertices.startIndex = indexOfFirstVertexInVertexArray;
     newReadShapeVertices.count = glVertexCount;
-    newReadShapeVertices.VertexShader = VertexShader;
+    newReadShapeVertices.VertexShader = VertexShader_;
     newReadShapeVertices.FragmentShader = FragmentShader;
 
     BufferSize += dataSize;
@@ -497,6 +495,9 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
             UVD.Name = var.second;
             UVD.Type = var.first;
             UVD.Location = glGetUniformLocation(Target.Program, var.second.c_str());
+            if (!UVD.Value.has_value()) {
+                UVD.Value = {};
+            }
             Target.uniformVariables.push_back(UVD);
         }
     }

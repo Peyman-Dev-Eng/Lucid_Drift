@@ -110,7 +110,7 @@ namespace LDDrift
             GLint Location = -1;
             std::string name;
             GLenum type;
-            UniformType Value;
+            std::optional<UniformType> Value;
         };
 
         struct HowToReadTextureDataFromGPUAndRender

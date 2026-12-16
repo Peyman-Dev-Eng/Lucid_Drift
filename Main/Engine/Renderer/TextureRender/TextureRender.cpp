@@ -235,67 +235,67 @@ void LDDrift::TextureRender::Render() const {
     for (const auto& TextureData : HowToReadTextureData) {
         glUseProgram(TextureData.Program);
         for (const auto& UniformVars : TextureData.uniformVariables) {
-            if (UniformVars.type == GL_FLOAT) {
-                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value));
-            } else if (UniformVars.type == GL_FLOAT_VEC2 && UniformVars.name != "viewportSize") {
-                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_FLOAT_VEC3) {
-                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_FLOAT_VEC4) {
-                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_INT && UniformVars.name != "use_VIEW_PROJECTION") {
-                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
-            } else if (UniformVars.type == GL_INT_VEC2) {
-                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_INT_VEC3) {
-                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_INT_VEC4) {
-                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_BOOL) {
-                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value));
-            } else if (UniformVars.type == GL_BOOL_VEC2) {
-                const auto& Value = std::get<glm::bvec2>(UniformVars.Value);
+            if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT) {
+                glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC2 && UniformVars.name != "viewportSize") {
+                glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC3) {
+                glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC4) {
+                glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT && UniformVars.name != "use_VIEW_PROJECTION") {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT_VEC2) {
+                glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT_VEC3) {
+                glUniform3iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT_VEC4) {
+                glUniform4iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_BOOL) {
+                glUniform1i(UniformVars.Location, std::get<bool>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_BOOL_VEC2) {
+                const auto& Value = std::get<glm::bvec2>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y};
                 glUniform2iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.type == GL_BOOL_VEC3) {
-                const auto& Value = std::get<glm::bvec3>(UniformVars.Value);
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_BOOL_VEC3) {
+                const auto& Value = std::get<glm::bvec3>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y, Value.z};
                 glUniform3iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.type == GL_BOOL_VEC4) {
-                const auto& Value = std::get<glm::bvec4>(UniformVars.Value);
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_BOOL_VEC4) {
+                const auto& Value = std::get<glm::bvec4>(UniformVars.Value.value());
                 const GLint Data[] = {Value.x, Value.y, Value.z, Value.w};
                 glUniform4iv(UniformVars.Location, 1, Data);
-            } else if (UniformVars.type == GL_FLOAT_MAT2) {
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_MAT2) {
                 glUniformMatrix2fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat2>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_FLOAT_MAT3) {
+                                   value_ptr(std::get<glm::mat2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_MAT3) {
                 glUniformMatrix3fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat3>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_FLOAT_MAT4 && UniformVars.name != "U_VIEW_PROJECTION") {
+                                   value_ptr(std::get<glm::mat3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_MAT4) {
                 glUniformMatrix4fv(UniformVars.Location, 1, GL_FALSE,
-                                   value_ptr(std::get<glm::mat4>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_DOUBLE) {
-                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value));
-            } else if (UniformVars.type == GL_DOUBLE_VEC2) {
-                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_DOUBLE_VEC3) {
-                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_DOUBLE_VEC4) {
-                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_UNSIGNED_INT) {
-                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
-            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC2) {
-                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC3) {
-                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_UNSIGNED_INT_VEC4) {
-                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value)));
-            } else if (UniformVars.type == GL_SAMPLER_2D) {
-                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
-            } else if (UniformVars.type == GL_UNSIGNED_INT_SAMPLER_2D) {
-                glUniform1i(UniformVars.Location, std::get<unsigned int>(UniformVars.Value));
-            } else if (UniformVars.type == GL_INT_SAMPLER_2D) {
-                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value));
+                                   value_ptr(std::get<glm::mat4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_DOUBLE) {
+                glUniform1d(UniformVars.Location, std::get<double>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_DOUBLE_VEC2) {
+                glUniform2dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_DOUBLE_VEC3) {
+                glUniform3dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_DOUBLE_VEC4) {
+                glUniform4dv(UniformVars.Location, 1, value_ptr(std::get<glm::dvec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_UNSIGNED_INT) {
+                glUniform1ui(UniformVars.Location, std::get<unsigned int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_UNSIGNED_INT_VEC2) {
+                glUniform2uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec2>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_UNSIGNED_INT_VEC3) {
+                glUniform3uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec3>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_UNSIGNED_INT_VEC4) {
+                glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value.value())));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_UNSIGNED_INT_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<unsigned int>(UniformVars.Value.value()));
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT_SAMPLER_2D) {
+                glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
             }
         }
         glUniform1i(glGetUniformLocation(TextureData.Program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
@@ -414,7 +414,7 @@ std::string LDDrift::TextureRender::GetVertexShaderSource(const std::uint64_t id
             return VertexShaderSource_Default;
         }
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM, "Find Render shape in render list failed");
+    return VertexShaderSource_Default;
 }
 
 std::string LDDrift::TextureRender::GetFragmentShaderSource(const std::uint64_t id) const {
@@ -437,7 +437,7 @@ std::string LDDrift::TextureRender::GetFragmentShaderSource(const std::uint64_t 
             return FragmentShaderSource_Default;
         }
     }
-    throw LDDrift::Except(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM, "Find Render shape in render list failed");
+    return FragmentShaderSource_Default;
 }
 
 void LDDrift::TextureRender::UpdateShaderSourceFromID(const std::uint64_t id) {
@@ -500,6 +500,9 @@ void LDDrift::TextureRender::UpdateShaderSourceFromID(const std::uint64_t id) {
             GSPUV.name = var.second;
             GSPUV.type = var.first;
             GSPUV.Location = glGetUniformLocation(target.Program, var.second.c_str());
+            if (!GSPUV.Value.has_value()) {
+                GSPUV.Value = {};
+            }
             target.uniformVariables.push_back(GSPUV);
         }
     }

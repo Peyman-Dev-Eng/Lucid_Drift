@@ -96,7 +96,7 @@ namespace LDDrift
             GLint Location = -1;
             std::string Name;
             GLenum Type;
-            UniformType Value;
+            std::optional<UniformType> Value;
         };
 
         struct ReadShapeVertices
