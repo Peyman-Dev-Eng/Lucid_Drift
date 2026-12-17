@@ -32,6 +32,7 @@ namespace LDDrift
         LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
                                                  const float thickness);
         LDDrift::VecPos2D GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data);
+        [[nodiscard]] bool isEqualString(const std::string& str0, const std::string& str1);
     }
 
     namespace PointMath

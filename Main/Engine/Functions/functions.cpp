@@ -147,3 +147,11 @@ LDDrift::VecPos2D LDDrift::func::GetMaxPoint(const std::pmr::vector<LDDrift::Vec
     return ResultPoint;
 }
 
+bool LDDrift::func::isEqualString(const std::string& str0, const std::string& str1) {
+    for (const char& ch : str0) {
+        if (str1.find(ch) == std::string::npos) {
+            return false;
+        }
+    }
+    return true;
+}
