@@ -70,6 +70,7 @@ void LDDrift::Window::CreateFullscreenWindow() {
         GLFW_WAYLAND_APP_ID,
         "lucid-drift"
     );
+    settings.FPS = 1000 / mode->refreshRate;
     screen = glfwCreateWindow(mode->width - 300, mode->height - 300, settings.title.c_str(), nullptr, nullptr);
     if (screen == nullptr) {
         const char* description = nullptr;
@@ -216,7 +217,6 @@ void LDDrift::Window::FrameBufferSizeCallback(GLFWwindow* window, const int widt
     const auto viewProjection = currentWindow->core->mainRenderer.UpdateViewMatrix();
     currentWindow->s_renderer->SetViewMatrix(viewProjection);
     currentWindow->core->textureRender.SetViewMatrix(viewProjection);
-    currentWindow->settings.FPS = 1000 / currentWindow->mode->refreshRate;
 }
 
 LDDrift::VecCol LDDrift::Window::GetFillScreenColor() const {

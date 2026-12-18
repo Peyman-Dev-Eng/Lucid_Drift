@@ -21,7 +21,6 @@
 #include <string>
 #include <format>
 #include <string_view>
-#include <Actors/Texture/Texture.h>
 
 namespace LDDrift
 {
@@ -60,7 +59,6 @@ namespace LDDrift
             std::string title;
             int FPS;
             LDDrift::VecCol FillColorScreen;
-            LDDrift::Actors::Texture background;
             float moveBackground; // move
             int direction; // 0 = left | 1 = right | 10 = up | 11 = down
             bool IsOpen;
