@@ -35,6 +35,7 @@ void LDDrift::Scene::ConfigActor_Type_C(const std::uint64_t& id,
     entity_component_system.AddComponent<LDDrift::CMP_Collider>(id);
     LDDrift::CMP_Collider* const cldComponent = entity_component_system.GetComponent<LDDrift::CMP_Collider>(id);
     cldComponent->SetActive(true);
+    cldComponent->SetID(id);
     cldComponent->Load(pointsOfEntity);
 }
 
