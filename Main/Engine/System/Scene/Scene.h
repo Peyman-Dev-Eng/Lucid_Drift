@@ -118,7 +118,6 @@ namespace LDDrift
         // defaults
         bool hasData = false;
         EntityComponentSystem entity_component_system;
-        LDDrift::Actors::Texture backgroundTexture;
         std::pmr::vector<ActorRecord> ActorRegistry;
 
     public: // Create Shape functions
@@ -182,6 +181,7 @@ namespace LDDrift
         void UpdateEntitiesOfScene(const float& MultiplierValue);
         void UpdateEntityOfScene(const std::string& ActorName);
         std::pmr::vector<CMP_SRender*> RenderComponents() noexcept;
+        std::pmr::vector<CMP_Collider*> ColliderComponents() noexcept;
         [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);

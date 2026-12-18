@@ -409,10 +409,6 @@ add_library(Engine SHARED
         Engine/System/Camera/Camera.cpp
         Engine/System/Camera/Camera.h
 
-        # Texture - system
-        Engine/Actors/Texture/Texture.cpp
-        Engine/Actors/Texture/Texture.h
-
         # Texture render - system
         Engine/Renderer/TextureRender/TextureRender.cpp
         Engine/Renderer/TextureRender/TextureRender.h

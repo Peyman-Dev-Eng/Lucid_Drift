@@ -22,7 +22,6 @@
 #include <typeinfo>
 #include <oneapi/tbb/info.h>
 #include <SubSystems/PointHitTesting/PointHitTesting.h>
-#include <Actors/Texture/Texture.h>
 #include "Logger.h"
 #include "Components/GeometryComponent/CMP_Geometry.h"
 #define LINE_GEOMETRY_POINT_COUNT 6
