@@ -92,6 +92,9 @@ void LDDrift::ShapeRender::render() const {
     if (howToReadShapeData.empty())
         return;
 
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
     glEnable(GL_STENCIL_TEST);
     glStencilMask(0xFF);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
