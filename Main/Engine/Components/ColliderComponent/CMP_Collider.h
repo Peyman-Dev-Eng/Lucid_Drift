@@ -30,6 +30,7 @@ namespace LDDrift
     private:
         bool Active = true;
         bool Loaded = false;
+        std::uint64_t ID;
 
     public:
         CMP_Collider();
@@ -37,7 +38,9 @@ namespace LDDrift
         void unLoad();
         [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetNormals() const noexcept;
         [[nodiscard]] const std::pmr::vector<LDDrift::VecPos2D>& GetBounds() const noexcept;
+        void SetID(const std::uint64_t id);
         void SetActive(bool active_);
+        [[nodiscard]] std::uint64_t GetID() const noexcept;
         ~CMP_Collider();
     };
 } // LDDrift

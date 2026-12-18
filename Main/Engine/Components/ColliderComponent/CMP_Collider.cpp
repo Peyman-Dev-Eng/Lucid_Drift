@@ -66,3 +66,11 @@ const std::pmr::vector<LDDrift::VecPos2D>& LDDrift::CMP_Collider::GetBounds() co
 const std::pmr::vector<LDDrift::VecPos2D>& LDDrift::CMP_Collider::GetNormals() const noexcept {
     return normals;
 }
+
+void LDDrift::CMP_Collider::SetID(const std::uint64_t id) {
+    ID = id;
+}
+
+std::uint64_t LDDrift::CMP_Collider::GetID() const noexcept {
+    return ID;
+}
