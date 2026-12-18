@@ -107,6 +107,14 @@ std::pmr::vector<LDDrift::CMP_SRender*> LDDrift::EntityComponentSystem::GetRende
     return render_components;
 }
 
+std::pmr::vector<LDDrift::CMP_Collider*> LDDrift::EntityComponentSystem::GetColliderComponents() noexcept {
+    std::pmr::vector<CMP_Collider*> collider_components;
+    for (CMP_Collider& collider_cmp : colliders) {
+        collider_components.push_back(&collider_cmp);
+    }
+    return collider_components;
+}
+
 void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept {
     for (const auto& entity : entities) {
         if (entity.GeometryComponentIndex.has_value() == false) {

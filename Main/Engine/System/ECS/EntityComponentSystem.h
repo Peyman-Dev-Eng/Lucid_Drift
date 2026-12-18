@@ -275,6 +275,7 @@ namespace LDDrift
         void BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept;
         [[nodiscard]] bool FoundEntity(const Entity& entity) const noexcept;
         std::pmr::vector<CMP_SRender*> GetRenderComponents() noexcept;
+        std::pmr::vector<CMP_Collider*> GetColliderComponents() noexcept;
         ~EntityComponentSystem();
     };
 }
