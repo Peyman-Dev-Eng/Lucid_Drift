@@ -299,3 +299,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::uint64_t id) {
     }
     return {};
 }
+
+std::pmr::vector<LDDrift::CMP_Geometry*> LDDrift::Scene::GeometryComponents() noexcept {
+    return entity_component_system.GetGeometryComponents();
+}

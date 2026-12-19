@@ -183,6 +183,7 @@ namespace LDDrift
         void UpdateEntityOfScene(const std::string& ActorName);
         std::pmr::vector<CMP_SRender*> RenderComponents() noexcept;
         std::pmr::vector<CMP_Collider*> ColliderComponents() noexcept;
+        std::pmr::vector<CMP_Geometry*> GeometryComponents() noexcept;
         [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);
