@@ -11,7 +11,7 @@
 
 #include "CMP_Collider.h"
 
-LDDrift::CMP_Collider::CMP_Collider() {
+LDDrift::CMP_Collider::CMP_Collider() : ID(0) {
     BoundingBox.reserve(4);
     normals.reserve(3);
 }
