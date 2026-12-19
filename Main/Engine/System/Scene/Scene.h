@@ -174,6 +174,7 @@ namespace LDDrift
 
         void CreateActor(const AddActorInfo& add_actor_info);
         void RemoveActor(const std::string& nameActor);
+        ActorInfo GetActor(const std::uint64_t id);
         ActorInfo GetActor(const std::string& nameActor);
         [[nodiscard]] bool FoundActor(const std::uint64_t& id) const;
         std::optional<std::uint64_t> FindActorID(const std::string& InputNameActor);

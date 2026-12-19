@@ -290,3 +290,12 @@ bool LDDrift::Scene::FoundActor(const std::uint64_t& id) const {
 std::pmr::vector<LDDrift::CMP_Collider*> LDDrift::Scene::ColliderComponents() noexcept {
     return entity_component_system.GetColliderComponents();
 }
+
+LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::uint64_t id) {
+    for (const auto& [name, ID] : ActorRegistry) {
+        if (ID == id) {
+            return GetActor(name);
+        }
+    }
+    return {};
+}
