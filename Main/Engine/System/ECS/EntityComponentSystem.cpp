@@ -165,3 +165,11 @@ bool LDDrift::EntityComponentSystem::FoundEntity(const Entity& entity) const noe
     }
     return false;
 }
+
+std::pmr::vector<LDDrift::CMP_Geometry*> LDDrift::EntityComponentSystem::GetGeometryComponents() noexcept {
+    std::pmr::vector<CMP_Geometry*> geometry_components;
+    for (CMP_Geometry& geometry : geometries) {
+        geometry_components.push_back(&geometry);
+    }
+    return geometry_components;
+}
