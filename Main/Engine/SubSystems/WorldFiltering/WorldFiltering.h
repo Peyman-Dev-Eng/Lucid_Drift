@@ -44,6 +44,7 @@ namespace LDDrift
         };
 
         std::pmr::map<Base, std::pmr::vector<std::uint64_t>, BaseComparator> WorldEntities;
+        std::pmr::unordered_set<std::uint64_t> WorldEntities_EntityIDs;
 
         using DeferenceType = std::pmr::vector<std::uint64_t>::difference_type;
 

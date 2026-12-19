@@ -21,6 +21,7 @@ LDDrift::WorldFiltering::~WorldFiltering() = default;
 
 void LDDrift::WorldFiltering::FreeWorldEntities() {
     WorldEntities.clear();
+    WorldEntities_EntityIDs.clear();
 }
 
 void LDDrift::WorldFiltering::RebaseData() {
@@ -55,10 +56,12 @@ void LDDrift::WorldFiltering::RebaseData() {
                 WorldEntities[cell].push_back(collider->GetID());
             }
         }
+        WorldEntities_EntityIDs.insert(collider->GetID());
     }
 }
 
 void LDDrift::WorldFiltering::AddEntity(const CMP_Collider* const TargetColliderComponent) {
+    if (WorldEntities_EntityIDs.contains(TargetColliderComponent->GetID())) return;
     const std::pmr::vector<LDDrift::VecPos2D>& points = TargetColliderComponent->GetBounds();
 
     constexpr float CellSize = 100.0f;
@@ -86,9 +89,11 @@ void LDDrift::WorldFiltering::AddEntity(const CMP_Collider* const TargetCollider
             WorldEntities[cell].push_back(TargetColliderComponent->GetID());
         }
     }
+    WorldEntities_EntityIDs.insert(TargetColliderComponent->GetID());
 }
 
 void LDDrift::WorldFiltering::RemoveEntity(const std::uint64_t id) {
+    if (!WorldEntities_EntityIDs.contains(id)) return;
     for (auto& vector : WorldEntities | std::views::values) {
         for (std::size_t entity = 0; entity < vector.size(); ++entity) {
             if (vector[entity] == id) {
@@ -96,9 +101,11 @@ void LDDrift::WorldFiltering::RemoveEntity(const std::uint64_t id) {
             }
         }
     }
+    WorldEntities_EntityIDs.erase(id);
 }
 
 std::pmr::vector<std::uint64_t> LDDrift::WorldFiltering::QueryEntity(const std::uint64_t id) {
+    if (!WorldEntities_EntityIDs.contains(id)) return {};
     const auto scene = CORE_PTR->sceneManager.GetCurrentScene();
     const auto info = scene->GetActor(id);
     if (!info.colliderConfig.has_value()) return {};
