@@ -41,13 +41,13 @@ namespace LDDrift
         struct EquationOfaLine
         {
             float a;
-            float x;
             float b;
         };
         // This function calculates the slope of a line given two points that lie on the line as input.
         float GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         // This function is like getting the slope, but with the difference that this function's output is the width of the line from the origin.
         float GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
+        EquationOfaLine GetLineData(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         LDDrift::VecPos2D GetIntersectPointWithLines(const EquationOfaLine& line1, const EquationOfaLine& line2);
     }
 }

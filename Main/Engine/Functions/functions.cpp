@@ -134,6 +134,7 @@ LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationO
 
     return intersection;
 }
+
 LDDrift::VecPos2D LDDrift::func::GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data) {
     LDDrift::VecPos2D ResultPoint = Data[0];
     float max = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
@@ -158,4 +159,12 @@ bool LDDrift::func::isEqualString(const std::string& str0, const std::string& st
 
 float LDDrift::func::DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector) {
     return firstVector.X * secondVector.X + firstVector.Y * secondVector.Y;
+}
+
+LDDrift::PointMath::EquationOfaLine LDDrift::PointMath::GetLineData(const LDDrift::VecPos2D& v1,
+                                                                    const LDDrift::VecPos2D& v2) {
+    LDDrift::PointMath::EquationOfaLine result;
+    result.a = GetLineSlope(v1, v2);
+    result.b = GetVerticalIntercept(v1, v2);
+    return result;
 }
