@@ -155,3 +155,7 @@ bool LDDrift::func::isEqualString(const std::string& str0, const std::string& st
     }
     return true;
 }
+
+float LDDrift::func::DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector) {
+    return firstVector.X * secondVector.X + firstVector.Y * secondVector.Y;
+}

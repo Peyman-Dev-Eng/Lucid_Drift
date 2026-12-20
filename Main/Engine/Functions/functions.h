@@ -27,6 +27,7 @@ namespace LDDrift
         void InitDeltaTime();
         void TickDeltaTime();
         float GetDeltaTime();
+        float DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector);
         float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
         float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
         LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
