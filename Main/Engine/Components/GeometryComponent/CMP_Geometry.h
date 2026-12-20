@@ -27,6 +27,7 @@ namespace LDDrift
     {
 
     private:
+        std::uint64_t ID;
         GeomData geom;
 
     private:
@@ -46,6 +47,8 @@ namespace LDDrift
         void EnableJoinLineAlgorithm(const JoinLineType& InputJoinLineType);
         void DisableThickness() noexcept;
         void DisableJoinLineAlgorithm() noexcept;
+        void SetID(const std::uint64_t id);
+        [[nodiscard]] std::uint64_t GetID() const noexcept;
         [[nodiscard]] LDDrift::VecPos2D GetPoint(const std::size_t& index) const noexcept;
         [[nodiscard]] float GetThickness() const noexcept;
         [[nodiscard]] JoinLineType GetJoinLineAlgorithm() const;

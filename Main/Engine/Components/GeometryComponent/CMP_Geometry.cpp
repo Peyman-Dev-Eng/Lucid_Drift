@@ -17,7 +17,7 @@
 
 LDDrift::CMP_Geometry::CMP_Geometry() = default;
 
-LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) {
+LDDrift::CMP_Geometry::CMP_Geometry(const std::pmr::vector<LDDrift::VecPos2D>& InputPoints) : ID(0) {
     geom.Vertices.resize(InputPoints.size());
     std::size_t index = 0;
     for (const auto& point : InputPoints) {
@@ -210,4 +210,12 @@ LDDrift::JoinLineType LDDrift::CMP_Geometry::GetJoinLineAlgorithm() const {
 
 LDDrift::VecCol LDDrift::CMP_Geometry::GetColors() const noexcept {
     return geom.Color;
+}
+
+void LDDrift::CMP_Geometry::SetID(const std::uint64_t id) {
+    ID = id;
+}
+
+std::uint64_t LDDrift::CMP_Geometry::GetID() const noexcept {
+    return ID;
 }
