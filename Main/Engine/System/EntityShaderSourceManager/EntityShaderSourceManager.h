@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Peyman
+//
+// This file is part of Lucid Drift.
+// SPDX-License-Identifier: MIT
+//
+// See LICENSE for the full MIT License text.
+// See ADDITIONAL-TERMS.md for the project's additional terms.
+
 #ifndef LUCID_DRIFT_ENTITY_SHADER_SOURCE_MANAGER_H
 #define LUCID_DRIFT_ENTITY_SHADER_SOURCE_MANAGER_H
 #include <string>
