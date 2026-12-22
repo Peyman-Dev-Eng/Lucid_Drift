@@ -200,19 +200,13 @@ bool LDDrift::CollisionDetection::HasCollide_CircleRadiusCollisionDetectionAlgor
     const PointPosition TargetEntity_1_CenterPosition = CalculateCenterPosition(TargetEntity_1);
     const PointPosition TargetEntity_2_CenterPosition = CalculateCenterPosition(TargetEntity_2);
 
-    std::cerr << TargetEntity_1_CenterPosition << " | " << TargetEntity_2_CenterPosition << std::endl;
-
     const Vector Vector_from_c1_to_c2 = TargetEntity_2_CenterPosition - TargetEntity_1_CenterPosition;
-
-    std::cerr << Vector_from_c1_to_c2 << std::endl;
 
     const distance_vector_t distance =
         Vector_from_c1_to_c2.X * Vector_from_c1_to_c2.X + Vector_from_c1_to_c2.Y * Vector_from_c1_to_c2.Y;
 
     const float radiusSum = TargetEntity_1_Radius + TargetEntity_2_Radius;
     const float squaredRadiusSum = radiusSum * radiusSum;
-
-    std::cerr << distance << " - - - " << squaredRadiusSum << std::endl;
 
     if (distance <= squaredRadiusSum) {
         Collide = true;
@@ -283,8 +277,6 @@ void LDDrift::CollisionDetection::UpdateCollisionStatus() {
             if (!UseMainCollisionDetection(targetEntityForCheckCollideGeom, EntityInsideGeometry)) continue;
             if (HasCollideEntity(targetEntityForCheckCollideGeom, EntityInsideGeometry)) {
                 AddCollidingActor(actor_info.ID, target_entity_actor_info.ID);
-                std::cerr << "actor ( " + std::to_string(actor_info.ID) + " ) collided with actor ( " + std::to_string(
-                    target_entity_actor_info.ID) + " )";
             }
         }
     }
