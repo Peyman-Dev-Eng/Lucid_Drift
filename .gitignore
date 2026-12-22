@@ -22,3 +22,4 @@ Lucid_Drift
 *.tmp
 *.swp
 *.bak
+/ThirdParty/vector_data_struct/

@@ -351,6 +351,11 @@ else ()
     find_package(nlohmann_json CONFIG REQUIRED)
 endif ()
 
+add_subdirectory(
+        ${LUCID_DRIFT_ROOT}/ThirdParty/vector_data_struct
+        ${CMAKE_CURRENT_BINARY_DIR}/vector_data_struct
+)
+
 add_library(Engine SHARED
 
         # glad - OpenGL
@@ -484,6 +489,8 @@ add_library(Engine SHARED
         # world filtering - subsystem
         Engine/SubSystems/WorldFiltering/WorldFiltering.cpp
         Engine/SubSystems/WorldFiltering/WorldFiltering.h
+        Engine/System/AudioPlayer/AudioPlayer.cpp
+        Engine/System/AudioPlayer/AudioPlayer.h
 )
 
 target_include_directories(Engine PUBLIC
@@ -503,6 +510,7 @@ target_link_libraries(Engine PUBLIC
         CODE_PATHFINDER
         WRSS IMAGE_READER stb_image
         VEC_POS_3D logger exc
+        CVECTOR
 )
 
 if (WIN32)
