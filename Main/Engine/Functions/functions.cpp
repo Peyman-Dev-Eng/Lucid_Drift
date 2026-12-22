@@ -23,6 +23,7 @@
 #include "functions.h"
 
 #include <glm/fwd.hpp>
+#include <glm/ext/quaternion_geometric.hpp>
 
 #include "Except.h"
 
@@ -178,4 +179,33 @@ LDDrift::PointMath::EquationOfaLine LDDrift::PointMath::GetLineData(const LDDrif
     result.a = GetLineSlope(v1, v2);
     result.b = GetVerticalIntercept(v1, v2);
     return result;
+}
+
+bool LDDrift::func::HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>& geometry) {
+    bool convex = true;
+
+    bool hasPositive = false;
+    bool hasNegative = false;
+
+    const std::size_t geomSize = geometry.size();
+    for (std::size_t pointNumber = 0; pointNumber < geomSize; ++pointNumber) {
+        const std::size_t prevPointIndex = pointNumber;
+        const std::size_t curPointIndex = (pointNumber + 1) % geomSize;
+        const std::size_t nextPointIndex = (pointNumber + 2) % geomSize;
+
+        const float crossProductThreePointResult = CrossProduct(geometry[prevPointIndex], geometry[curPointIndex], geometry[nextPointIndex]);
+
+        if (crossProductThreePointResult > 0) {
+            hasPositive = true;
+        } else if (crossProductThreePointResult < 0) {
+            hasNegative = true;
+        }
+
+        if (hasNegative && hasPositive) {
+            convex = false;
+            break;
+        }
+    }
+
+    return convex;
 }

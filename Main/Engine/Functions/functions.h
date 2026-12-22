@@ -32,6 +32,7 @@ namespace LDDrift
         float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
         LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
                                                  const float thickness);
+        bool HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>& geometry);
         LDDrift::VecPos2D GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data);
         [[nodiscard]] bool isEqualString(const std::string& str0, const std::string& str1);
     }
