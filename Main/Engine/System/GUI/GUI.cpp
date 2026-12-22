@@ -1056,6 +1056,7 @@ namespace
                 core.textureRender.UploadNewTextureData(entityID.value(), SendTextureDataToTextureRenderSystem);
             }
         }
+        core.collision_detection.UseUpdateCollisionData(true);
     }
 
     [[nodiscard]] bool IsFolder(const std::filesystem::path& FilePath) {

@@ -25,6 +25,7 @@
 #include <cfenv>
 #include <limits>
 #include <memory_resource>
+#include <System/Core/Core.h>
 
 LDDrift::WorldFiltering::WorldFiltering() = default;
 

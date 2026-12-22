@@ -24,8 +24,10 @@
 #define LUCID_DRIFT_WORLD_FILTERING_H
 #include <vector>
 #include <cstdint>
-#include <unordered_map>
-#include <System/Core/Core.h>
+#include <unordered_set>
+#include <Components/ColliderComponent/CMP_Collider.h>
+#include <map>
+
 
 namespace LDDrift
 {

@@ -20,7 +20,7 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "CollisionDetection.h"
-#include "CollisionDetection.h"
+#include <System/Core/Core.h>
 #include <string>
 #include <ranges>
 
@@ -157,15 +157,17 @@ bool LDDrift::CollisionDetection::HasCollide_PointInSideCollisionDetectionAlgori
 }
 
 float LDDrift::CollisionDetection::CalculateRadius(const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity) {
-    float min_x_position = TargetEntity.front().X, max_x_position = TargetEntity.back().X;
+    float maxRadius = 0.0f;
 
-    for (const LDDrift::VecPos2D& point : TargetEntity) {
-        min_x_position = std::min(min_x_position, point.X);
-        max_x_position = std::max(max_x_position, point.X);
+    const LDDrift::VecPos2D cPoint = CalculateCenterPosition(TargetEntity); // center point
+
+    for (const auto& point : TargetEntity) {
+        const LDDrift::VecPos2D vec = point - cPoint;
+        const float distance = vec.X * vec.X + vec.Y * vec.Y;
+        maxRadius = std::max(maxRadius, distance);
     }
 
-    const float radius = std::abs(max_x_position - min_x_position) / 2;
-    return radius;
+    return std::sqrt(maxRadius);
 
     /*                   *** Algorithm Explanation ***
     *** In this function, the farthest point and the closest point to the x-axis are calculated. ***
@@ -198,13 +200,19 @@ bool LDDrift::CollisionDetection::HasCollide_CircleRadiusCollisionDetectionAlgor
     const PointPosition TargetEntity_1_CenterPosition = CalculateCenterPosition(TargetEntity_1);
     const PointPosition TargetEntity_2_CenterPosition = CalculateCenterPosition(TargetEntity_2);
 
+    std::cerr << TargetEntity_1_CenterPosition << " | " << TargetEntity_2_CenterPosition << std::endl;
+
     const Vector Vector_from_c1_to_c2 = TargetEntity_2_CenterPosition - TargetEntity_1_CenterPosition;
+
+    std::cerr << Vector_from_c1_to_c2 << std::endl;
 
     const distance_vector_t distance =
         Vector_from_c1_to_c2.X * Vector_from_c1_to_c2.X + Vector_from_c1_to_c2.Y * Vector_from_c1_to_c2.Y;
 
     const float radiusSum = TargetEntity_1_Radius + TargetEntity_2_Radius;
     const float squaredRadiusSum = radiusSum * radiusSum;
+
+    std::cerr << distance << " - - - " << squaredRadiusSum << std::endl;
 
     if (distance <= squaredRadiusSum) {
         Collide = true;
@@ -241,7 +249,9 @@ void LDDrift::CollisionDetection::AddCollidingActor(const std::uint64_t main_ent
 
 void LDDrift::CollisionDetection::UpdateCollisionStatus() {
     if (!ChangeCollisionEntitiesStatus) return;
+    ChangeCollisionEntitiesStatus = false;
     worldFiltering.RebaseData();
+    CollisionEntityStatus.clear();
     LDDrift::Scene* const currentScene = CORE_PTR->sceneManager.GetCurrentScene();
     const std::pmr::vector<std::string> actorNames = currentScene->GetActorNames();
     const std::pmr::vector<EntityCollisionData> targetEntities = GetTargetEntityForCheckCollision(actorNames);
@@ -251,7 +261,8 @@ void LDDrift::CollisionDetection::UpdateCollisionStatus() {
     for (const EntityCollisionData& actor : targetEntities) {
         const std::pmr::vector<std::uint64_t> insideEntitiesIDs = worldFiltering.QueryEntity(actor.EntityID);
         for (const std::uint64_t& insideEntityID : insideEntitiesIDs) {
-            const Scene::ActorInfo actor_info = currentScene->GetActor(insideEntityID);
+            if (insideEntityID == actor.EntityID) continue;
+            const Scene::ActorInfo actor_info = currentScene->GetActor(actor.EntityID);
             if (!actor_info.colliderConfig.has_value() || !actor_info.transformConfig.has_value() ||
                 !actor_info.geometryConfig.has_value()) {
                 continue;
@@ -260,21 +271,20 @@ void LDDrift::CollisionDetection::UpdateCollisionStatus() {
                 actor_info.geometryConfig.value()->GetPoints();
             targetEntityForCheckCollideGeom =
                 actor_info.transformConfig.value()->Calculate(targetEntityForCheckCollideGeom);
-            const std::pmr::vector<std::uint64_t> entityInsideIDs = worldFiltering.QueryEntity(actor_info.ID);
-            for (const auto& entityInsideID : entityInsideIDs) {
-                const auto target_entity_actor_info = currentScene->GetActor(entityInsideID);
-                if (!target_entity_actor_info.geometryConfig.has_value() ||
-                    !target_entity_actor_info.transformConfig.has_value()) {
-                    continue;
-                }
-                std::pmr::vector<LDDrift::VecPos2D> EntityInsideGeometry =
-                    target_entity_actor_info.geometryConfig.value()->GetPoints();
-                EntityInsideGeometry =
-                    target_entity_actor_info.transformConfig.value()->Calculate(EntityInsideGeometry);
-                if (!UseMainCollisionDetection(targetEntityForCheckCollideGeom, EntityInsideGeometry)) continue;
-                if (HasCollideEntity(targetEntityForCheckCollideGeom, EntityInsideGeometry)) {
-                    AddCollidingActor(actor_info.ID, target_entity_actor_info.ID);
-                }
+            const auto target_entity_actor_info = currentScene->GetActor(insideEntityID);
+            if (!target_entity_actor_info.geometryConfig.has_value() ||
+                !target_entity_actor_info.transformConfig.has_value()) {
+                continue;
+            }
+            std::pmr::vector<LDDrift::VecPos2D> EntityInsideGeometry =
+                target_entity_actor_info.geometryConfig.value()->GetPoints();
+            EntityInsideGeometry =
+                target_entity_actor_info.transformConfig.value()->Calculate(EntityInsideGeometry);
+            if (!UseMainCollisionDetection(targetEntityForCheckCollideGeom, EntityInsideGeometry)) continue;
+            if (HasCollideEntity(targetEntityForCheckCollideGeom, EntityInsideGeometry)) {
+                AddCollidingActor(actor_info.ID, target_entity_actor_info.ID);
+                std::cerr << "actor ( " + std::to_string(actor_info.ID) + " ) collided with actor ( " + std::to_string(
+                    target_entity_actor_info.ID) + " )";
             }
         }
     }

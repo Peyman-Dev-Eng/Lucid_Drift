@@ -163,6 +163,7 @@ void LDDrift::Core::RunGameFrame() {
 void LDDrift::Core::EngineHandler() {
     projectWatchTower.SetPaths();
     while (window.ScreenIsOpen() && engineRun) {
+        collision_detection.UpdateCollisionStatus();
         RunEngineFrame();
         RunGameFrame();
     }
