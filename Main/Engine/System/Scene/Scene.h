@@ -111,6 +111,8 @@ namespace LDDrift
 
         struct ActorInfo
         {
+            std::uint64_t ID;
+            std::string NAME;
             std::optional<CMP_Transform*> transformConfig = std::nullopt;
             std::optional<CMP_Geometry*> geometryConfig = std::nullopt;
             std::optional<CMP_Collider*> colliderConfig = std::nullopt;

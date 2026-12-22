@@ -214,6 +214,9 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
                                                LDDrift::LogType::FindActorFailed));
     }
 
+    info.ID = id.value();
+    info.NAME = nameActor;
+
     return info;
 }
 
