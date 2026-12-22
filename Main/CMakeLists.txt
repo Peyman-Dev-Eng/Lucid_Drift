@@ -437,10 +437,6 @@ add_library(Engine SHARED
         Engine/System/ECS/EntityComponentSystem.cpp
         Engine/System/ECS/EntityComponentSystem.h
 
-        # physic - system
-        Engine/System/Physics/Physic.cpp
-        Engine/System/Physics/Physic.h
-
         # collider component
         Engine/Components/ColliderComponent/CMP_Collider.cpp
         Engine/Components/ColliderComponent/CMP_Collider.h
