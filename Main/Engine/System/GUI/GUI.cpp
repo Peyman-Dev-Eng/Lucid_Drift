@@ -1193,7 +1193,7 @@ namespace
             } else {
                 const std::string entityName = state.selectedEntityName;
                 const std::uint64_t entityID = scene->FindActorID(entityName).value();
-                auto [transformConfig, geometryConfig,
+                auto [__ID, __NAME, transformConfig, geometryConfig,
                     colliderConfig, sRenderConfig,
                     tRndConfig, texConfig] = scene->GetActor(entityName);
                 state.textureRenderHasActivated = texConfig.value()->isLoaded();
