@@ -1026,7 +1026,7 @@ namespace
         const auto currentStatus = scene->GetActor(entityName);
         if (state.shapeRenderHasActivated) {
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
-            core.shape_render.RemoveActor(entityID.value());
+
             if (ValidStatus.hasGeometryComponent) {
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
                 if (ValidStatus.hasTransformComponent) {
@@ -1042,7 +1042,7 @@ namespace
                     currentStatus.sRenderConfig.value()->SetPoints(points);
                     currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
                     if (currentStatus.sRenderConfig.value()->GetActive())
-                        core.shape_render.AddActor(currentStatus.sRenderConfig.value());
+                        core.shape_render.UpdateEntityDataInVRAM(entityID.value());
                 }
             }
         } else if (state.textureRenderHasActivated) {

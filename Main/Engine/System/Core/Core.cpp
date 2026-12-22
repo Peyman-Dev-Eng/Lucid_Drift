@@ -21,6 +21,7 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "Core.h"
+#define LUCID_DRIFT_ENGINE_FPS_LIMIT 14
 
 LDDrift::Core::Core() = default;
 
@@ -137,7 +138,7 @@ void LDDrift::Core::RunEngineFrame() {
     window.Update();
     LDDrift::input::Keyboard::Update();
     LDDrift::input::Mouse::Update();
-    std::this_thread::sleep_for(std::chrono::milliseconds(window.GetFPS()));
+    std::this_thread::sleep_for(std::chrono::milliseconds(LUCID_DRIFT_ENGINE_FPS_LIMIT));
 }
 
 void LDDrift::Core::RunGameFrame() {
@@ -155,7 +156,7 @@ void LDDrift::Core::RunGameFrame() {
         window.Update();
         input::Keyboard::Update();
         input::Mouse::Update();
-        std::this_thread::sleep_for(std::chrono::milliseconds(window.GetFPS()));
+        std::this_thread::sleep_for(std::chrono::milliseconds(LUCID_DRIFT_ENGINE_FPS_LIMIT));
     }
     EngineAPI::endPlay();
 }
