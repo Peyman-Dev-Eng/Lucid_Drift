@@ -149,6 +149,7 @@ namespace LDDrift
         void Initialize();
         void ReloadShaders();
         void SetValueToShader(const std::uint64_t& id, const std::string& VarName, const UniformType& value);
+        void UpdateEntityDataInVRAM(const std::uint64_t& id) const;
         void UpdateShaderSourceFromID(const std::uint64_t id);
         void AddActor(const CMP_SRender* const RenderComponent);
         void ValidateViewProjection(const std::uint64_t ActorID, const int status);

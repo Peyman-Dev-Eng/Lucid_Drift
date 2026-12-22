@@ -529,6 +529,20 @@ void LDDrift::ShapeRender::SetValueToShader(const std::uint64_t& id, const std::
     }
 }
 
+void LDDrift::ShapeRender::UpdateEntityDataInVRAM(const std::uint64_t& id) const {
+    const auto loc = FindActorWithId(id);
+    if (loc == -1) return;
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    const auto scene = CORE_PTR->sceneManager.GetCurrentScene();
+    const auto& actor = scene->GetActor(id);
+    if (!actor.sRenderConfig.has_value()) return;
+    const std::pmr::vector<float> newData = actor.sRenderConfig.value()->GetRenderData().VERTICES;
+    const std::size_t newDataSize = newData.size() * sizeof(float);
+    if (newDataSize == howToReadShapeData[loc].Size)
+        glBufferSubData(GL_ARRAY_BUFFER, howToReadShapeData[loc].Offset, howToReadShapeData[loc].Size, newData.data());
+}
+
 LDDrift::ShapeRender::ShapeRender() = default;
 
 LDDrift::ShapeRender::~ShapeRender() = default;
