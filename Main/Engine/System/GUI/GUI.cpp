@@ -1598,7 +1598,9 @@ namespace
 
                             if (ImGui::Button("Unload", {300, 0})) {
                                 core.textureRender.RemoveTexture(entityID);
-                                core.shape_render.AddActor(sRenderConfig.value());
+                                needToRebuildEntity = true;
+                                state.shapeRenderHasActivated = true;
+                                state.textureRenderHasActivated = false;
                                 texConfig.value()->Unload();
                                 ImGui::CloseCurrentPopup();
                             }
