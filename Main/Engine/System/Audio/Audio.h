@@ -20,24 +20,28 @@
 // This header is a guide, not the complete legal terms. Read LICENSE and
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
-#ifndef LUCID_DRIFT_AUDIO_PLAYER_H
-#define LUCID_DRIFT_AUDIO_PLAYER_H
+#ifndef LUCID_DRIFT_AUDIO_H
+#define LUCID_DRIFT_AUDIO_H
 #include <thread>
-#include <mutex>
+#include <type_traits>
+#include <cstdint>
+#include <stdfloat>
 
 namespace LDDrift
 {
-    class AudioPlayer
+    struct AudioData_WAV
+    {
+        // data
+    };
+
+    class Audio final
     {
     private:
-        std::thread playAudioThread;
 
     public:
-        AudioPlayer();
-        ~AudioPlayer();
-        void Initialize();
-        void Terminate();
+        Audio();
+        ~Audio();
     };
 } // LDDrift
 
-#endif //LUCID_DRIFT_AUDIO_PLAYER_H
+#endif // LUCID_DRIFT_AUDIO_H
