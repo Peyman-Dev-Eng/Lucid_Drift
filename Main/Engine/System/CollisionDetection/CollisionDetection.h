@@ -49,7 +49,7 @@ namespace LDDrift
         std::size_t TriangulatedPointCount;
     };
 
-    enum class collisionDetectionAlgorithmUse : std::uint8_t { CircleRadius, PointFinding };
+    enum class collisionDetectionAlgorithmUse : std::uint8_t { CircleRadius, PointFinding, LineSegment };
 
     class CollisionDetection final
     {

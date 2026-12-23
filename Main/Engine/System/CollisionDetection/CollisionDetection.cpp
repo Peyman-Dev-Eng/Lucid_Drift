@@ -115,12 +115,15 @@ std::pmr::vector<LDDrift::EntityCollisionData> LDDrift::CollisionDetection::GetT
 LDDrift::collisionDetectionAlgorithmUse LDDrift::CollisionDetection::GetCollisionDetectionAlgorithmUse(
     const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
     const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_2) {
+    const bool target_entity_1_has_convex = func::HasConvexGeometry(TargetEntity_1);
+    const bool target_entity_2_has_convex = func::HasConvexGeometry(TargetEntity_2);
     if (TargetEntity_1.size() >= 35 && TargetEntity_2.size() >= 35 &&
-        func::HasConvexGeometry(TargetEntity_1) && func::HasConvexGeometry(TargetEntity_2)) {
+        target_entity_1_has_convex && target_entity_2_has_convex) {
         return collisionDetectionAlgorithmUse::CircleRadius;
-    } else {
-        return collisionDetectionAlgorithmUse::PointFinding;
+    } else if (!target_entity_1_has_convex || !target_entity_2_has_convex) {
+        return collisionDetectionAlgorithmUse::LineSegment;
     }
+    return collisionDetectionAlgorithmUse::PointFinding;
 }
 
 bool LDDrift::CollisionDetection::HasCollideEntity(const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
@@ -128,6 +131,16 @@ bool LDDrift::CollisionDetection::HasCollideEntity(const std::pmr::vector<LDDrif
     const collisionDetectionAlgorithmUse alg = GetCollisionDetectionAlgorithmUse(TargetEntity_1, TargetEntity_2);
     if (alg == collisionDetectionAlgorithmUse::CircleRadius) {
         return HasCollide_CircleRadiusCollisionDetectionAlgorithm(TargetEntity_1, TargetEntity_2);
+    } else if (alg == collisionDetectionAlgorithmUse::LineSegment) {
+        bool collide_state = HasCollide_LineSgementCollisionDetectionAlgorithm(TargetEntity_1, TargetEntity_2);
+        if (collide_state) return true;
+        else {
+            collide_state = PointHitTesting::pointHitTesting(TargetEntity_1[0], TargetEntity_2);
+            if (collide_state) return true;
+            collide_state = PointHitTesting::pointHitTesting(TargetEntity_2[0], TargetEntity_1);
+            if (collide_state) return true;
+            return false;
+        }
     } else {
         return HasCollide_PointInSideCollisionDetectionAlgorithm(TargetEntity_1, TargetEntity_2);
     }
@@ -290,7 +303,6 @@ LDDrift::CollisionDetection::GetCollisionEntityStatus() const {
 bool LDDrift::CollisionDetection::HasCollide_LineSgementCollisionDetectionAlgorithm(
     const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
     const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_2) {
-
     const std::size_t TargetEntity_1_DataSize = TargetEntity_1.size();
     const std::size_t TargetEntity_2_DataSize = TargetEntity_2.size();
 
