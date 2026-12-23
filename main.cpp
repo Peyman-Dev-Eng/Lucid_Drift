@@ -24,19 +24,6 @@
 #include <System/Core/Core.h>
 
 int main() {
-    std::pmr::vector<LDDrift::VecPos2D> lineseg1 = {
-        {0, 4},
-        {0, 4}
-    };
-
-    std::pmr::vector<LDDrift::VecPos2D> lineseg2 = {
-        {5, 4},
-        {5, 4}
-    };
-
-    const bool result = LDDrift::CollisionDetection::HasCollide_LineSgementCollisionDetectionAlgorithm(lineseg1, lineseg2);
-    if (result) std::cout << "collide" << std::endl;
-    else std::cout << "not collide" << std::endl;
     LDDrift::Core core;
     core.Begin();
     core.EngineHandler();

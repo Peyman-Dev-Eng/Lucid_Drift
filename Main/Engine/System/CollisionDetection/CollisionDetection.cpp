@@ -286,3 +286,48 @@ const LDDrift::CollisionDetection::CollisionEntityStatusVector&
 LDDrift::CollisionDetection::GetCollisionEntityStatus() const {
     return CollisionEntityStatus;
 }
+
+bool LDDrift::CollisionDetection::HasCollide_LineSgementCollisionDetectionAlgorithm(
+    const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
+    const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_2) {
+
+    const std::size_t TargetEntity_1_DataSize = TargetEntity_1.size();
+    const std::size_t TargetEntity_2_DataSize = TargetEntity_2.size();
+
+    for (std::size_t pointIndex_TargetEntity_1 = 0; pointIndex_TargetEntity_1 < TargetEntity_1_DataSize; ++
+         pointIndex_TargetEntity_1) {
+        const std::size_t currPointIndex_TargetEntity_1 = pointIndex_TargetEntity_1;
+        const std::size_t nextPointIndex_TargetEntity_1 = (currPointIndex_TargetEntity_1 + 1) % TargetEntity_1_DataSize;
+        for (std::size_t pointINdex_TargetEntity_2 = 0;
+             pointINdex_TargetEntity_2 < TargetEntity_2_DataSize; ++pointINdex_TargetEntity_2) {
+            const std::size_t currPointIndex_TargetEntity_2 = pointINdex_TargetEntity_2;
+            const std::size_t nextPointIndex_TargetEntity_2 =
+                (currPointIndex_TargetEntity_2 + 1) % TargetEntity_2_DataSize;
+
+            // main collision detection section
+            const segment seg1 = {
+                TargetEntity_1[currPointIndex_TargetEntity_1], TargetEntity_1[nextPointIndex_TargetEntity_1]
+            };
+            const segment seg2 = {
+                TargetEntity_2[currPointIndex_TargetEntity_2], TargetEntity_2[nextPointIndex_TargetEntity_2]
+            };
+            const bool need_to_check_collision = IsSegmentNearSegment(seg1, seg2);
+            if (!need_to_check_collision) continue;
+
+            const float point1_statment_from_segment1 = func::CrossProduct(seg1[0], seg1[1], seg2[0]);
+            const float point2_statement_from_segment1 = func::CrossProduct(seg1[0], seg1[1], seg2[1]);
+
+            if (!func::HaveSameSign(point1_statment_from_segment1, point2_statement_from_segment1)) {
+                return true; // collision detected
+            }
+
+            const float point1_statement_from_segment2 = func::CrossProduct(seg2[0], seg2[1], seg1[0]);
+            const float point2_statement_from_segment2 = func::CrossProduct(seg2[0], seg2[1], seg1[1]);
+
+            if (!func::HaveSameSign(point1_statement_from_segment2, point2_statement_from_segment2)) {
+                return true; // collision detected
+            }
+        }
+    }
+    return false; // not collide
+}

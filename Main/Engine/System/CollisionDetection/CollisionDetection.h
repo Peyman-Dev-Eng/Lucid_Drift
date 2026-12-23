@@ -83,6 +83,10 @@ namespace LDDrift
 
         static bool IsSegmentNearSegment(const segment& seg1, const segment& seg2);
 
+        static bool HasCollide_LineSgementCollisionDetectionAlgorithm(
+            const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
+            const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_2);
+
         static bool HasCollide_CircleRadiusCollisionDetectionAlgorithm(
             const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_1,
             const std::pmr::vector<LDDrift::VecPos2D>& TargetEntity_2);
