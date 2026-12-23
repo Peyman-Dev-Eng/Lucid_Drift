@@ -210,13 +210,3 @@ bool LDDrift::func::HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>&
 
     return convex;
 }
-
-template <typename T> requires std::is_arithmetic_v<T>
-bool LDDrift::func::HaveSameSign(const T& _x, const T& _y) {
-    if (_x > 0 && _y > 0) {
-        return false;
-    } else if (_x < 0 && _y < 0) {
-        return false;
-    }
-    return true;
-}
