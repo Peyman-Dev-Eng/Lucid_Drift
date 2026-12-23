@@ -489,8 +489,10 @@ add_library(Engine SHARED
         # world filtering - subsystem
         Engine/SubSystems/WorldFiltering/WorldFiltering.cpp
         Engine/SubSystems/WorldFiltering/WorldFiltering.h
-        Engine/System/AudioPlayer/AudioPlayer.cpp
-        Engine/System/AudioPlayer/AudioPlayer.h
+
+        # audio player - system
+        Engine/System/Audio/Audio.cpp
+        Engine/System/Audio/Audio.h
 )
 
 target_include_directories(Engine PUBLIC
