@@ -31,6 +31,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#include <type_traits>
 #include "/home/Development/CLionProjects/Lucid_Drift/glad/include/glad/glad.h"
 #include <GLFW/glfw3.h>
 #include "../Components/GeometryComponent/CMP_Geometry.h"
@@ -57,6 +58,8 @@ namespace LDDrift
         bool HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>& geometry);
         LDDrift::VecPos2D GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data);
         [[nodiscard]] bool isEqualString(const std::string& str0, const std::string& str1);
+        template <typename T>
+        requires std::is_arithmetic_v<T> bool HaveSameSign(const T& _x, const T& _y);
     }
 
     namespace PointMath

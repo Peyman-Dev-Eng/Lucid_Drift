@@ -193,7 +193,8 @@ bool LDDrift::func::HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>&
         const std::size_t curPointIndex = (pointNumber + 1) % geomSize;
         const std::size_t nextPointIndex = (pointNumber + 2) % geomSize;
 
-        const float crossProductThreePointResult = CrossProduct(geometry[prevPointIndex], geometry[curPointIndex], geometry[nextPointIndex]);
+        const float crossProductThreePointResult = CrossProduct(geometry[prevPointIndex], geometry[curPointIndex],
+                                                                geometry[nextPointIndex]);
 
         if (crossProductThreePointResult > 0) {
             hasPositive = true;
@@ -208,4 +209,14 @@ bool LDDrift::func::HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>&
     }
 
     return convex;
+}
+
+template <typename T> requires std::is_arithmetic_v<T>
+bool LDDrift::func::HaveSameSign(const T& _x, const T& _y) {
+    if (_x > 0 && _y > 0) {
+        return false;
+    } else if (_x < 0 && _y < 0) {
+        return false;
+    }
+    return true;
 }
