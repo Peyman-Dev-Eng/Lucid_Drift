@@ -1016,6 +1016,51 @@ namespace
     }
 
     template <typename StateT>
+    void RebuildEntity(StateT& state, LDDrift::Core& core, const std::string& entityName) {
+        const auto scene = core.sceneManager.GetCurrentScene();
+        const auto entityID = scene->FindActorID(entityName);
+        if (!entityID.has_value()) return;
+
+        const auto currentStatus = scene->GetActor(entityName);
+        if (state.shapeRenderHasActivated) {
+            const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
+            if (ValidStatus.hasGeometryComponent) {
+                core.shape_render.RemoveActor(entityID.value());
+                auto points = currentStatus.geometryConfig.value()->GetPoints();
+                if (ValidStatus.hasTransformComponent) {
+                    points = currentStatus.transformConfig.value()->Calculate(points);
+                }
+                if (ValidStatus.hasColliderComponent) {
+                    currentStatus.colliderConfig.value()->Load(points);
+                }
+                TriangulateWithAlgorithm(points, currentStatus.geometryConfig.value()->GetThickness(),
+                                         currentStatus.geometryConfig.value()->GetJoinLineAlgorithm());
+                if (ValidStatus.hasSRenderComponent) {
+                    currentStatus.sRenderConfig.value()->SetPoints(points);
+                    currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
+                    if (currentStatus.sRenderConfig.value()->GetActive())
+                        core.shape_render.AddActor(currentStatus.sRenderConfig.value());
+                }
+            }
+        } else if (state.textureRenderHasActivated) {
+            const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
+            if (ValidStatus.hasTextureComponent) {
+                core.textureRender.RemoveTexture(entityID.value());
+                auto points = currentStatus.geometryConfig.value()->GetPoints();
+                points = currentStatus.transformConfig.value()->Calculate(points);
+                if (ValidStatus.hasColliderComponent)
+                    currentStatus.colliderConfig.value()->Load(points);
+                currentStatus.tRenderConfig.value()->SetMainData(points);
+                currentStatus.tRenderConfig.value()->SetSubData(currentStatus.textureConfig.value()->GetImageWidth(),
+                                                                currentStatus.textureConfig.value()->GetImageHeight(),
+                                                                currentStatus.textureConfig.value()->GetImageChannels(),
+                                                                currentStatus.textureConfig.value()->GetImagePixels());
+                core.textureRender.AddTexture(currentStatus.tRenderConfig.value());
+            }
+        }
+    }
+
+    template <typename StateT>
     void RefreshEntityRender(StateT& state, LDDrift::Core& core, const std::string& entityName) {
         const auto scene = core.sceneManager.GetCurrentScene();
         const auto entityID = scene->FindActorID(entityName);
@@ -1208,6 +1253,7 @@ namespace
                 if (editingDisabled)
                     ImGui::BeginDisabled();
 
+                bool needToRebuildEntity = false;
                 bool componentChanged = false;
 
                 if (transformConfig.has_value() && transformConfig.value() != nullptr &&
@@ -1287,7 +1333,7 @@ namespace
                             geometry->DisableThickness();
                             geometry->DisableJoinLineAlgorithm();
                         }
-                        componentChanged = true;
+                        needToRebuildEntity = true;
                     }
                     if (strokeEnabled) {
                         if (ImGui::DragFloat("Thickness", &strokeThickness, 0.1f, 1.0f, 500.0f, "%.2f")) {
@@ -1297,7 +1343,7 @@ namespace
                         const char* joins[] = {"Miter", "Round", "Bevel"};
                         if (ImGui::Combo("Join algorithm", &joinType, joins, IM_COUNTOF(joins))) {
                             geometry->EnableJoinLineAlgorithm(JoinTypeFromIndex(joinType));
-                            componentChanged = true;
+                            needToRebuildEntity = true;
                         }
                     }
 
@@ -1627,6 +1673,10 @@ namespace
                         ImGui::EndDragDropTarget();
                     }
                 }
+
+                if (needToRebuildEntity)
+                    RebuildEntity(state, core, entityName);
+
                 if (componentChanged)
                     RefreshEntityRender(state, core, entityName);
 
