@@ -58,8 +58,11 @@ namespace LDDrift
         bool HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>& geometry);
         LDDrift::VecPos2D GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data);
         [[nodiscard]] bool isEqualString(const std::string& str0, const std::string& str1);
-        template <typename T>
-        requires std::is_arithmetic_v<T> bool HaveSameSign(const T& _x, const T& _y);
+
+        template <typename T> requires std::is_arithmetic_v<T>
+        bool HaveSameSign(const T& _x, const T& _y) {
+            return ((_x > 0 && _y > 0) || (_x < 0 && _y < 0));
+        }
     }
 
     namespace PointMath
@@ -69,6 +72,7 @@ namespace LDDrift
             float a;
             float b;
         };
+
         // This function calculates the slope of a line given two points that lie on the line as input.
         float GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         // This function is like getting the slope, but with the difference that this function's output is the width of the line from the origin.
