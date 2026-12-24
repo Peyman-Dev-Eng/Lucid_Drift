@@ -32,6 +32,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <set>
 #include <variant>
+#include <oneapi/tbb/detail/_template_helpers.h>
 #include <System/Triangulation/Triangulation.h>
 #include "Components/SRenderComponent/CMP_SRender.h"
 
@@ -112,20 +113,35 @@ namespace LDDrift
 
         struct ReadShapeVertices
         {
-            int useViewProjection = 1;
+            std::size_t BatchLocation;
             std::uint64_t id;
             GLsizeiptr Offset;
             GLsizeiptr Size;
-            GLint startIndex;
+        };
+
+        struct BatchRender
+        {
+            // batching count
+            std::size_t BatchShapeCount = 0;
+            // if (1) render entity on game world else render wntity on screen world
+            GLint useViewProjection = 1;
+            // render vertices
+            GLint start;
             GLsizei count;
+            // program utility
+            GLuint progarm;
             GLuint VertexShader;
             GLuint FragmentShader;
+            // sources
+            std::string VertexShaderSource;
+            std::string FragmentShaderSource;
+            // program variables
             std::pmr::vector<UniformVariableDetails> uniformVariables;
-            GLuint Program;
         };
 
     private: // OpenGL data
-        std::pmr::vector<ReadShapeVertices> howToReadShapeData;
+        std::pmr::vector<BatchRender> BatchRenderList;
+        std::pmr::vector<ReadShapeVertices> ShapeData;
         GLsizeiptr BufferCapacity = 0;
         GLsizeiptr BufferSize = 0;
         GLuint VAO{0}, VBO{0};
@@ -133,6 +149,8 @@ namespace LDDrift
 
     private:
         GLint indexOfFirstVertexInVertexArray = 0;
+        using ShapeData_Difference_t = std::pmr::vector<ReadShapeVertices>::difference_type;
+        using BatchRender_Difference_t = std::pmr::vector<BatchRender>::difference_type;
 
     private: // functions
         [[nodiscard]] int FindActorWithId(const std::uint64_t& ID) const;
@@ -142,6 +160,21 @@ namespace LDDrift
         [[nodiscard]] std::string GetVertexShaderSource(const std::uint64_t id) const;
         [[nodiscard]] std::string GetFragmentShaderSource(const std::uint64_t id) const;
         static std::pmr::vector<std::pair<GLenum, std::string>> GetUniformVariableNames(const GLuint Program);
+        [[nodiscard]] bool find_entity_render_with_VSS_and_FSS(const std::string& VSS, const std::string& FSS) const;
+        void ReallocateVBOBuffer(const GLsizeiptr newSize);
+        void AddToBuffer(const std::pmr::vector<float>& data);
+        void BindingBuffers() const;
+        static void UnbindingBuffers();
+        static void CheckProgramLinkStatus(const GLuint Program);
+        void DeleteOpenGLPrograms(const std::size_t batch_list_location);
+        void AddShape_Batch(const std::uint64_t id, const std::pmr::vector<float>& data);
+        void AddShape_Base(const std::uint64_t id, const std::pmr::vector<float>& data,
+                           const std::string& vertex_shader_source, const std::string& fragment_shader_sourc,
+                           int view_projecttion_use_status);
+        [[nodiscard]] std::optional<std::size_t> GetLastIndexOfShapeDataArray() const;
+        [[nodiscard]] std::optional<std::size_t> GetLastIndexOfBatchrenderList() const;
+        [[nodiscard]] bool IsMatchViewProjectionWithLastEntity(int usage_viewprojection_status) const;
+
 
     public:
         ShapeRender();

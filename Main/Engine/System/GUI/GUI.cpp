@@ -1239,7 +1239,7 @@ namespace
             } else {
                 const std::string entityName = state.selectedEntityName;
                 const std::uint64_t entityID = scene->FindActorID(entityName).value();
-                auto [__ID, __NAME, transformConfig, geometryConfig,
+                auto [ID_, NAME_, transformConfig, geometryConfig,
                     colliderConfig, sRenderConfig,
                     tRndConfig, texConfig] = scene->GetActor(entityName);
                 state.textureRenderHasActivated = texConfig.value()->isLoaded();
@@ -1669,6 +1669,8 @@ namespace
                                                            texConfig.value()->GetImageHeight(),
                                                            texConfig.value()->GetImageChannels(),
                                                            texConfig.value()->GetImagePixels());
+                            state.shapeRenderHasActivated = false;
+                            state.textureRenderHasActivated = true;
                             core.textureRender.AddTexture(tRndConfig.value());
                             Drag = true;
                         }

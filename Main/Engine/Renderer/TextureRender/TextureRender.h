@@ -43,7 +43,10 @@ namespace LDDrift
         using UniformType = std::variant<
             // Scalar
             bool,
-            int,
+            signed int,
+            unsigned long int,
+            signed long long int,
+            signed long int,
             unsigned int,
             float,
             double,
@@ -107,6 +110,8 @@ namespace LDDrift
         [[nodiscard]] std::string GetVertexShaderSource(const std::uint64_t id) const;
         [[nodiscard]] std::string GetFragmentShaderSource(const std::uint64_t id) const;
         static std::pmr::vector<std::pair<GLenum, std::string>> GetUniformVariableNames(const GLuint program);
+        void BindingBuffers() const;
+        static void UnbindingBuffers();
 
     private: // to render
 

@@ -52,21 +52,19 @@ void LDDrift::TextureRender::Initialize() {
     BufferCapacity = 10 * 1024 * 1024;
 
     glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
-
     glGenBuffers(1, &VBO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
 
     glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
-
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
 
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void LDDrift::TextureRender::SetCorePTR(LDDrift::Core* core_ptr) {
@@ -118,6 +116,7 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     if (RenderComponent == nullptr) return;
     const LDDrift::TextureRenderData RenderData = RenderComponent->GetRenderData();
     if (FindTextureWithID(RenderData.ID_).has_value()) return; // input texture to add has in texture render list
+    BindingBuffers();
     HowToReadTextureData.push_back({.EngineID = RenderData.ID_});
     HowToReadTextureDataFromGPUAndRender& TextureData = HowToReadTextureData[HowToReadTextureData.size() - 1];
     TextureData.Program = glCreateProgram();
@@ -155,8 +154,7 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
         BufferCapacity = NewCapacity;
         glDeleteBuffers(1, &OLD_VBO);
 
-        glBindVertexArray(VAO);
-        glBindBuffer(GL_ARRAY_BUFFER, VBO);
+        BindingBuffers();
 
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
@@ -164,7 +162,7 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
         glEnableVertexAttribArray(0);
         glEnableVertexAttribArray(1);
     }
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
     GLsizeiptr SaveDataInOffset;
     bool UpdateBufferSize;
     const auto FoundBufferSize = FindBufferSize(DataSize_Bytes);
@@ -216,6 +214,8 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
         BufferSize += DataSize_Bytes;
         indexOfFirstVertexInVertexArray += static_cast<GLint>(vertCount);
     }
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::TextureRender::GetUniformVariableNames(
@@ -239,12 +239,13 @@ std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::TextureRender::GetUnif
 
 void LDDrift::TextureRender::Render() const {
     if (HowToReadTextureData.empty()) return;
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
 
     const LDDrift::VecPos2D ViewportSize = core->window.GetViewportSize();
     for (const auto& TextureData : HowToReadTextureData) {
         glUseProgram(TextureData.Program);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,TextureData.OpenGL_ID);
         for (const auto& UniformVars : TextureData.uniformVariables) {
             if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT) {
                 glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value.value()));
@@ -309,6 +310,11 @@ void LDDrift::TextureRender::Render() const {
                 glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
             }
         }
+        const GLint SamplerLocation = glGetUniformLocation(TextureData.Program, "texture_Sampler");
+
+        if (SamplerLocation != -1) {
+            glUniform1i(SamplerLocation, 0);
+        }
         glUniform1i(glGetUniformLocation(TextureData.Program, "use_VIEW_PROJECTION"), TextureData.UseUViewProjection);
         glUniformMatrix4fv(glGetUniformLocation(TextureData.Program, "U_VIEW_PROJECTION"),
                            1, false, value_ptr(ViewMatrix));
@@ -316,6 +322,8 @@ void LDDrift::TextureRender::Render() const {
                      value_ptr(glm::vec2(ViewportSize.X, ViewportSize.Y)));
         glDrawArrays(GL_TRIANGLE_FAN, TextureData.start, TextureData.count);
     }
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void LDDrift::TextureRender::SetViewMatrix(const glm::mat4& view_matrix) {
@@ -327,8 +335,7 @@ void LDDrift::TextureRender::RemoveTexture(const std::uint64_t TextureID) {
     if (!FoundResult.has_value()) {
         return;
     }
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
     const auto FoundResult_DifferenceVectorIteratorType =
         static_cast<std::pmr::vector<HowToReadTextureDataFromGPUAndRender>::difference_type>(FoundResult.value());
     glDeleteTextures(1, &HowToReadTextureData[FoundResult.value()].OpenGL_ID);
@@ -380,6 +387,7 @@ void LDDrift::TextureRender::UseFreeBuffer(const std::size_t index) {
 
 void LDDrift::TextureRender::UploadNewTextureData(const std::uint64_t TextureID,
                                                   const std::pmr::vector<float>& NewData) const {
+    BindingBuffers();
     std::optional<std::size_t> TextureDataIndex = std::nullopt;
     for (std::size_t dataIndex = 0; dataIndex < HowToReadTextureData.size(); ++dataIndex) {
         if (HowToReadTextureData[dataIndex].EngineID == TextureID) {
@@ -456,7 +464,7 @@ void LDDrift::TextureRender::UpdateShaderSourceFromID(const std::uint64_t id) {
     if (!FoundLocation.has_value()) return;
     const std::string VertexShaderSource_New = GetVertexShaderSource(id);
     const std::string FragmentShaderSource_New = GetFragmentShaderSource(id);
-
+    BindingBuffers();
     GLuint Program_New = glCreateProgram();
     if (Program_New == 0) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM, TEXTURE_RENDER_SYSTEM,
@@ -543,4 +551,14 @@ void LDDrift::TextureRender::ValidateViewProjection(const std::uint64_t id, cons
     const auto FoundLocation = FindTextureWithID(id);
     if (!FoundLocation.has_value()) return;
     HowToReadTextureData[FoundLocation.value()].UseUViewProjection = status;
+}
+
+void LDDrift::TextureRender::BindingBuffers() const {
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+}
+
+void LDDrift::TextureRender::UnbindingBuffers() {
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }

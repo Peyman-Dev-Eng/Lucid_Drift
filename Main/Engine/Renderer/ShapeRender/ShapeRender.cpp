@@ -21,15 +21,23 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "ShapeRender.h"
-#include "System/Core/Core.h"
-#include "SubSystems/Transformer/Transformer.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <iterator>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#include "SubSystems/Transformer/Transformer.h"
+#include "System/Core/Core.h"
+
+#define FLOAT_PERVERTEX (7)
+#define FLOAT_BYTE_SIZE sizeof(float)
+#define MULTIPLE_FLOATPERVERTEX_FLOATSIZE (FLOAT_PERVERTEX * FLOAT_BYTE_SIZE)
+#define INIT_BATCH_WITH_ENTITY_COUNT (1)
 
 GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
     const GLuint shader = glCreateShader(type);
@@ -58,8 +66,7 @@ GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
 }
 
 void LDDrift::ShapeRender::ConfigureVertexAttributes() const {
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
                           7 * sizeof(float), nullptr);
@@ -68,6 +75,7 @@ void LDDrift::ShapeRender::ConfigureVertexAttributes() const {
                           reinterpret_cast<void*>(3 * sizeof(float)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::Initialize() {
@@ -82,6 +90,7 @@ void LDDrift::ShapeRender::Initialize() {
 
     glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
     ConfigureVertexAttributes();
+    UnbindingBuffers();
 }
 
 std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::ShapeRender::GetUniformVariableNames(const GLuint Program) {
@@ -100,11 +109,10 @@ std::pmr::vector<std::pair<GLenum, std::string>> LDDrift::ShapeRender::GetUnifor
 }
 
 void LDDrift::ShapeRender::render() const {
-    if (howToReadShapeData.empty())
+    if (ShapeData.empty())
         return;
 
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
 
     glEnable(GL_STENCIL_TEST);
     glStencilMask(0xFF);
@@ -114,11 +122,11 @@ void LDDrift::ShapeRender::render() const {
 
     const LDDrift::VecPos2D ViewportSize = CORE_PTR->window.GetViewportSize();
 
-    for (const ReadShapeVertices& shape : howToReadShapeData) {
-        if (shape.count <= 0)
+    for (const BatchRender& render_entity : BatchRenderList) {
+        if (render_entity.count <= 0)
             continue;
-        glUseProgram(shape.Program);
-        for (const auto& UniformVars : shape.uniformVariables) {
+        glUseProgram(render_entity.progarm);
+        for (const auto& UniformVars : render_entity.uniformVariables) {
             if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT) {
                 glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value.value()));
             } else if (UniformVars.Value.has_value() && UniformVars.Type == GL_FLOAT_VEC2) {
@@ -176,15 +184,16 @@ void LDDrift::ShapeRender::render() const {
                 glUniform4uiv(UniformVars.Location, 1, value_ptr(std::get<glm::uvec4>(UniformVars.Value.value())));
             }
         }
-        glUniform1i(glGetUniformLocation(shape.Program, "useUViewProjection"), shape.useViewProjection);
-        glUniformMatrix4fv(glGetUniformLocation(shape.Program, "uViewProjection"), 1, GL_FALSE,
+        glUniform1i(glGetUniformLocation(render_entity.progarm, "useUViewProjection"), render_entity.useViewProjection);
+        glUniformMatrix4fv(glGetUniformLocation(render_entity.progarm, "uViewProjection"), 1, GL_FALSE,
                            value_ptr(viewProjection));
-        glUniform2fv(glGetUniformLocation(shape.Program, "viewportSize"), 1,
+        glUniform2fv(glGetUniformLocation(render_entity.progarm, "viewportSize"), 1,
                      value_ptr(glm::vec2{ViewportSize.X, ViewportSize.Y}));
         glClear(GL_STENCIL_BUFFER_BIT);
-        glDrawArrays(GL_TRIANGLES, shape.startIndex, shape.count);
+        glDrawArrays(GL_TRIANGLES, render_entity.start, render_entity.count);
     }
     glDisable(GL_STENCIL_TEST);
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::SetViewMatrix(const glm::mat4& view_projection) {
@@ -219,7 +228,7 @@ std::string LDDrift::ShapeRender::GetVertexShaderSource(const std::uint64_t id) 
                 outColor = aColor;
             }
         )";
-    for (const auto& shape : howToReadShapeData) {
+    for (const auto& shape : ShapeData) {
         if (shape.id == id) {
             const auto shader = CORE_PTR->entityShaderSourceManager.GetShaderSource(id, ShaderSourceType::VertexShader);
             if (shader.has_value()) {
@@ -241,7 +250,7 @@ std::string LDDrift::ShapeRender::GetFragmentShaderSource(const std::uint64_t id
                 fragColor = outColor;
             }
         )";
-    for (const auto& shape : howToReadShapeData) {
+    for (const auto& shape : ShapeData) {
         if (shape.id == id) {
             const auto shader = CORE_PTR->entityShaderSourceManager.GetShaderSource(
                 id, ShaderSourceType::FragmentShader);
@@ -273,98 +282,24 @@ void LDDrift::ShapeRender::AddActor(const CMP_SRender* const RenderComponent) {
     if (vertices.size() % 7 != 0)
         throw std::invalid_argument("Render vertex data must contain seven floats per vertex.");
 
-    howToReadShapeData.push_back({.id = id});
-    ReadShapeVertices& newReadShapeVertices = howToReadShapeData[howToReadShapeData.size() - 1];
-    newReadShapeVertices.Program = glCreateProgram();
+    BindingBuffers();
 
-    GLuint VertexShader_;
-    try {
-        VertexShader_ = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
-    } catch (const std::runtime_error& e) {
-        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
-                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
-        glDeleteProgram(newReadShapeVertices.Program);
-        return;
+    const std::string vss = GetVertexShaderSource(id);
+    const std::string fss = GetFragmentShaderSource(id);
+
+    const bool has_batch = find_entity_render_with_VSS_and_FSS(vss, fss) &&
+        IsMatchViewProjectionWithLastEntity(RenderComponent->isViewProjectionActive());
+    if (has_batch) {
+        AddShape_Batch(id, vertices);
+    } else {
+        AddShape_Base(id, vertices, vss, fss, RenderComponent->isViewProjectionActive());
     }
-    GLuint FragmentShader;
-    try {
-        FragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
-    } catch (const std::runtime_error& e) {
-        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
-                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
-        glDeleteShader(VertexShader_);
-        glDeleteProgram(newReadShapeVertices.Program);
-        return;
-    }
-    glAttachShader(newReadShapeVertices.Program, VertexShader_);
-    glAttachShader(newReadShapeVertices.Program, FragmentShader);
-    glLinkProgram(newReadShapeVertices.Program);
-
-    constexpr std::size_t floatsPerVertex = 7;
-    const std::size_t vertexCount = vertices.size() / floatsPerVertex;
-    constexpr std::size_t maxGLSize = static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max());
-    if (vertices.size() > maxGLSize / sizeof(float))
-        throw std::length_error("Render data exceeds the OpenGL buffer size range.");
-    if (vertexCount > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()))
-        throw std::length_error("Render data exceeds the OpenGL draw count range.");
-    if (vertexCount > static_cast<std::size_t>(std::numeric_limits<GLint>::max() - indexOfFirstVertexInVertexArray))
-        throw std::length_error("The combined vertex index exceeds the OpenGL index range.");
-
-    const GLsizeiptr dataSize = static_cast<GLsizeiptr>(vertices.size() * sizeof(float));
-    if (BufferSize < 0 || BufferSize > std::numeric_limits<GLsizeiptr>::max() - dataSize)
-        throw std::length_error("The combined render buffer size exceeds the OpenGL size range.");
-
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
-    if (HasInsufficientCapacity(dataSize)) {
-        const GLsizeiptr requiredCapacity = BufferSize + dataSize;
-        const GLsizeiptr doubledCapacity = BufferCapacity > std::numeric_limits<GLsizeiptr>::max() / 2
-                                               ? std::numeric_limits<GLsizeiptr>::max()
-                                               : BufferCapacity * 2;
-        const GLsizeiptr newCapacity = std::max(doubledCapacity, requiredCapacity);
-        if (newCapacity < requiredCapacity)
-            throw std::length_error("Unable to grow the OpenGL render buffer to the required size.");
-
-        GLuint newVBO = 0;
-        glGenBuffers(1, &newVBO);
-        glBindBuffer(GL_COPY_READ_BUFFER, VBO);
-        glBindBuffer(GL_COPY_WRITE_BUFFER, newVBO);
-        glBufferData(GL_COPY_WRITE_BUFFER, newCapacity, nullptr, GL_DYNAMIC_DRAW);
-        if (BufferSize > 0) {
-            glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER,
-                                0, 0, BufferSize);
-        }
-
-        const GLuint oldVBO = VBO;
-        VBO = newVBO;
-        BufferCapacity = newCapacity;
-        glDeleteBuffers(1, &oldVBO);
-
-        // The VAO remembers the buffer bound when glVertexAttribPointer was called.
-        // Rebind its attributes after replacing the VBO.
-        ConfigureVertexAttributes();
-    }
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferSubData(GL_ARRAY_BUFFER, BufferSize, dataSize, vertices.data());
-
-    const GLsizei glVertexCount = static_cast<GLsizei>(vertexCount);
-
-    newReadShapeVertices.useViewProjection = RenderComponent->isViewProjectionActive();
-    newReadShapeVertices.id = id;
-    newReadShapeVertices.Offset = BufferSize;
-    newReadShapeVertices.Size = dataSize;
-    newReadShapeVertices.startIndex = indexOfFirstVertexInVertexArray;
-    newReadShapeVertices.count = glVertexCount;
-    newReadShapeVertices.VertexShader = VertexShader_;
-    newReadShapeVertices.FragmentShader = FragmentShader;
-
-    BufferSize += dataSize;
-    indexOfFirstVertexInVertexArray += static_cast<GLint>(glVertexCount);
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::DeleteBuffer() {
+    BindingBuffers();
+
     if (VBO != 0)
         glDeleteBuffers(1, &VBO);
 
@@ -375,18 +310,22 @@ void LDDrift::ShapeRender::DeleteBuffer() {
 
     // Reset both GPU storage and the CPU-side draw/ID index. Keeping old records
     // here would make AddActor reject entities from the newly selected Scene.
-    howToReadShapeData.clear();
+    ShapeData.clear();
+    BatchRenderList.clear();
     BufferSize = 0;
     indexOfFirstVertexInVertexArray = 0;
     LDDrift::Logger::DebugLog("Engine", "Shape Render System",
                               Log("Clear GPU Buffer Data", LogType::RemoveDataFromGPUBuffer));
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
-    for (std::size_t removeIndex = 0; removeIndex < howToReadShapeData.size(); ++removeIndex) {
-        const ReadShapeVertices removed = howToReadShapeData[removeIndex];
+    for (std::size_t removeIndex = 0; removeIndex < ShapeData.size(); ++removeIndex) {
+        const ReadShapeVertices removed = ShapeData[removeIndex];
         if (removed.id != actorID)
             continue;
+
+        BindingBuffers();
 
         GLB_assert(removed.Offset >= 0)
         GLB_assert(removed.Size >= 0)
@@ -413,23 +352,53 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
                                 0, removed.Offset, trailingSize);
             glDeleteBuffers(1, &temporaryBuffer);
         }
-
-        for (std::size_t index = removeIndex + 1; index < howToReadShapeData.size(); ++index) {
-            ReadShapeVertices& following = howToReadShapeData[index];
+        BindingBuffers();
+        const GLsizei removed_vertex_count = static_cast<GLsizei>(removed.Size) / (MULTIPLE_FLOATPERVERTEX_FLOATSIZE);
+        std::pmr::unordered_set<std::size_t> UpdatedBatchEntityIndex;
+        for (std::size_t index = removeIndex + 1; index < ShapeData.size(); ++index) {
+            ReadShapeVertices& following = ShapeData[index];
             following.Offset -= removed.Size;
-            following.startIndex -= static_cast<GLint>(removed.count);
+            const std::size_t batch_entity_loc = following.BatchLocation;
+            // for no remove from removed batch                         for no remove from main batch of removed entity
+            if (!UpdatedBatchEntityIndex.contains(batch_entity_loc) && removed.BatchLocation != batch_entity_loc) {
+                BatchRenderList[batch_entity_loc].start -= removed_vertex_count;
+                UpdatedBatchEntityIndex.insert(batch_entity_loc);
+            }
         }
 
         BufferSize -= removed.Size;
-        indexOfFirstVertexInVertexArray -= static_cast<GLint>(removed.count);
-        howToReadShapeData.erase(howToReadShapeData.begin() + static_cast<std::ptrdiff_t>(removeIndex));
+        indexOfFirstVertexInVertexArray -= static_cast<GLint>(removed_vertex_count);
+        // remove actor from lists
+        // - remove from batch list
+        const std::size_t batch_index = removed.BatchLocation;
+        BatchRenderList[batch_index].BatchShapeCount--;
+        BatchRenderList[batch_index].count -= removed_vertex_count;
+        if (BatchRenderList[batch_index].BatchShapeCount == 0) {
+            const auto position = BatchRenderList.begin() +
+                static_cast<BatchRender_Difference_t>(batch_index);
+            DeleteOpenGLPrograms(batch_index);
+            BatchRenderList.erase(position);
+            for (auto& shape : ShapeData) {
+                if (shape.BatchLocation > batch_index) {
+                    shape.BatchLocation--;
+                }
+            }
+        }
+
+        // - remove from shape list
+
+        const std::size_t shape_data_index = removeIndex;
+        const auto position = ShapeData.begin() + static_cast<ShapeData_Difference_t>(shape_data_index);
+        ShapeData.erase(position);
+
         return;
     }
+    UnbindingBuffers();
 }
 
 int LDDrift::ShapeRender::FindActorWithId(const std::uint64_t& id) const {
-    for (int pos = 0; pos < howToReadShapeData.size(); ++pos) {
-        if (howToReadShapeData[pos].id == id) {
+    for (int pos = 0; pos < ShapeData.size(); ++pos) {
+        if (ShapeData[pos].id == id) {
             return pos;
         }
     }
@@ -439,11 +408,44 @@ int LDDrift::ShapeRender::FindActorWithId(const std::uint64_t& id) const {
 void LDDrift::ShapeRender::ValidateViewProjection(const std::uint64_t ActorID, const int status) {
     const int FoundResult = FindActorWithId(ActorID);
     if (FoundResult == -1) return;
-    howToReadShapeData[FoundResult].useViewProjection = status;
+    BindingBuffers();
+    const std::size_t loc = ShapeData[FoundResult].BatchLocation;
+    if (BatchRenderList[loc].BatchShapeCount == 1 || BatchRenderList[loc].useViewProjection == status) {
+        BatchRenderList[loc].useViewProjection = status;
+    } else {
+        RemoveActor(ActorID);
+
+        const std::string vss = GetVertexShaderSource(ActorID);
+        const std::string fss = GetFragmentShaderSource(ActorID);
+
+        const auto last_batch_index = GetLastIndexOfShapeDataArray();
+
+        constexpr const char* batch_algorithm_name = "batch";
+        constexpr const char* base_algorithm_name = "base";
+        std::string add_shape_with_algorithm = base_algorithm_name;
+
+        if (last_batch_index.has_value() && BatchRenderList[last_batch_index.value()].useViewProjection == status) {
+            add_shape_with_algorithm = batch_algorithm_name;
+        }
+
+        const bool has_batch = find_entity_render_with_VSS_and_FSS(vss, fss) &&
+            IsMatchViewProjectionWithLastEntity(status);
+
+        const auto actor_info = CORE_PTR->sceneManager.GetCurrentScene()->GetActor(ActorID);
+
+        const std::pmr::vector<float> vertices = actor_info.sRenderConfig.value()->GetRenderData().VERTICES;
+
+        if (has_batch) {
+            AddShape_Batch(ActorID, vertices);
+        } else if (!vertices.empty()) {
+            AddShape_Base(ActorID, vertices, vss, fss, status);
+        }
+    }
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::ReloadShaders() {
-    for (const auto& shape : howToReadShapeData) {
+    for (const auto& shape : ShapeData) {
         UpdateShaderSourceFromID(shape.id);
     }
 }
@@ -451,14 +453,18 @@ void LDDrift::ShapeRender::ReloadShaders() {
 void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
     const int FoundResult = FindActorWithId(id);
     if (FoundResult == -1) return;
+    BindingBuffers();
     const GLuint NewProgram = glCreateProgram();
-    ReadShapeVertices& Target = howToReadShapeData[FoundResult];
+    ReadShapeVertices& Target = ShapeData[FoundResult];
     GLuint NewVertexShader;
     GLuint NewFragmentShader;
 
+    const std::string NewVertexShaderSource = GetVertexShaderSource(id);
+    const std::string NewFragmentShaderSource = GetFragmentShaderSource(id);
+
     // compile vertex shader
     try {
-        NewVertexShader = Compile(GL_VERTEX_SHADER, GetVertexShaderSource(id).c_str());
+        NewVertexShader = Compile(GL_VERTEX_SHADER, NewVertexShaderSource.c_str());
     } catch (const std::runtime_error& Error) {
         LDDrift::Logger::ErrorLog(ENGINE_PROGRAM,SHAPE_RENDER_SYSTEM,
                                   Log(Error.what(), LogType::CompileOpenGLShaderSourceFailed));
@@ -468,7 +474,7 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
     }
     // compile fragment shader
     try {
-        NewFragmentShader = Compile(GL_FRAGMENT_SHADER, GetFragmentShaderSource(id).c_str());
+        NewFragmentShader = Compile(GL_FRAGMENT_SHADER, NewFragmentShaderSource.c_str());
     } catch (const std::runtime_error& Error) {
         if (NewVertexShader != 0)
             glDeleteShader(NewFragmentShader);
@@ -497,31 +503,36 @@ void LDDrift::ShapeRender::UpdateShaderSourceFromID(const std::uint64_t id) {
         glDeleteShader(NewFragmentShader);
         glDeleteProgram(NewProgram);
     } else { // link shaders to program succeeded
-        glDeleteProgram(Target.Program);
-        Target.Program = NewProgram;
-        Target.VertexShader = NewVertexShader;
-        Target.FragmentShader = NewFragmentShader;
-        //
-        Target.uniformVariables.clear();
-        const std::pmr::vector<std::pair<GLenum, std::string>> varDetails = GetUniformVariableNames(Target.Program);
+        const std::size_t batch_loc = Target.BatchLocation;
+        BatchRender& batch_entity = BatchRenderList[batch_loc];
+        glDeleteProgram(batch_entity.progarm);
+        batch_entity.progarm = NewProgram;
+        batch_entity.FragmentShaderSource = NewFragmentShaderSource;
+        batch_entity.VertexShaderSource = NewVertexShaderSource;
+        batch_entity.FragmentShader = NewFragmentShader;
+        batch_entity.VertexShader = NewVertexShader;
+        batch_entity.uniformVariables.clear();
+        const std::pmr::vector<std::pair<GLenum, std::string>> varDetails = GetUniformVariableNames(NewProgram);
         for (const auto& var : varDetails) {
             UniformVariableDetails UVD;
             UVD.Name = var.second;
             UVD.Type = var.first;
-            UVD.Location = glGetUniformLocation(Target.Program, var.second.c_str());
+            UVD.Location = glGetUniformLocation(NewProgram, var.second.c_str());
             if (!UVD.Value.has_value()) {
                 UVD.Value = {};
             }
-            Target.uniformVariables.push_back(UVD);
+            batch_entity.uniformVariables.push_back(UVD);
         }
     }
+    UnbindingBuffers();
 }
 
 void LDDrift::ShapeRender::SetValueToShader(const std::uint64_t& id, const std::string& VarName,
                                             const UniformType& value) {
     const int Location = FindActorWithId(id);
     if (Location == -1) return;
-    for (auto& var : howToReadShapeData[Location].uniformVariables) {
+    const std::size_t batch_render_location = ShapeData[Location].BatchLocation;
+    for (auto& var : BatchRenderList[batch_render_location].uniformVariables) {
         if (var.Name == VarName) {
             var.Value = value;
             return;
@@ -532,15 +543,209 @@ void LDDrift::ShapeRender::SetValueToShader(const std::uint64_t& id, const std::
 void LDDrift::ShapeRender::UpdateEntityDataInVRAM(const std::uint64_t& id) const {
     const auto loc = FindActorWithId(id);
     if (loc == -1) return;
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    BindingBuffers();
     const auto scene = CORE_PTR->sceneManager.GetCurrentScene();
     const auto& actor = scene->GetActor(id);
     if (!actor.sRenderConfig.has_value()) return;
     const std::pmr::vector<float> newData = actor.sRenderConfig.value()->GetRenderData().VERTICES;
     const std::size_t newDataSize = newData.size() * sizeof(float);
-    if (newDataSize == howToReadShapeData[loc].Size)
-        glBufferSubData(GL_ARRAY_BUFFER, howToReadShapeData[loc].Offset, howToReadShapeData[loc].Size, newData.data());
+    if (newDataSize == ShapeData[loc].Size)
+        glBufferSubData(GL_ARRAY_BUFFER, ShapeData[loc].Offset, ShapeData[loc].Size, newData.data());
+    UnbindingBuffers();
+}
+
+// new functions
+
+bool LDDrift::ShapeRender::find_entity_render_with_VSS_and_FSS(const std::string& VSS, const std::string& FSS) const {
+    if (BatchRenderList.empty()) return false;
+    const std::size_t last_index = BatchRenderList.size() - 1;
+    return BatchRenderList[last_index].VertexShaderSource == VSS &&
+        BatchRenderList[last_index].FragmentShaderSource == FSS;
+}
+
+std::optional<std::size_t> LDDrift::ShapeRender::GetLastIndexOfShapeDataArray() const {
+    if (ShapeData.empty()) {
+        return std::nullopt;
+    }
+    return ShapeData.size() - 1;
+}
+
+void LDDrift::ShapeRender::ReallocateVBOBuffer(const GLsizeiptr newSize) {
+    GLuint newVBO = 0;
+    glGenBuffers(1, &newVBO);
+    glBindBuffer(GL_COPY_READ_BUFFER, VBO);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, newVBO);
+    glBufferData(GL_COPY_WRITE_BUFFER, newSize, nullptr, GL_DYNAMIC_DRAW);
+    if (BufferSize > 0) {
+        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, BufferSize);
+    }
+    const GLuint oldVBO = VBO;
+    VBO = newVBO;
+    glDeleteBuffers(1, &oldVBO);
+    BufferCapacity = newSize;
+    ConfigureVertexAttributes();
+    UnbindingBuffers();
+}
+
+void LDDrift::ShapeRender::AddToBuffer(const std::pmr::vector<float>& data) {
+    if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
+        throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
+    }
+    BindingBuffers();
+    const GLsizeiptr DataSize = static_cast<GLsizeiptr>(data.size()) * sizeof(float);
+    glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize, data.data());
+    BufferSize += DataSize;
+    UnbindingBuffers();
+}
+
+void LDDrift::ShapeRender::BindingBuffers() const {
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+}
+
+void LDDrift::ShapeRender::CheckProgramLinkStatus(const GLuint Program) {
+    GLint status;
+    glGetProgramiv(Program, GL_LINK_STATUS, &status);
+    if (status == GL_FALSE) {
+        GLint LogLength;
+        glGetProgramiv(Program, GL_INFO_LOG_LENGTH, &LogLength);
+        std::string ErrorMessage(LogLength, '\0');
+        glGetProgramInfoLog(Program, LogLength, nullptr, ErrorMessage.data());
+        throw LDDrift::Except(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM, ErrorMessage);
+    }
+}
+
+void LDDrift::ShapeRender::DeleteOpenGLPrograms(const std::size_t batch_list_location) {
+    BatchRender& target_batch = BatchRenderList[batch_list_location];
+
+    glDeleteShader(target_batch.VertexShader);
+    glDeleteShader(target_batch.FragmentShader);
+    glDeleteProgram(target_batch.progarm);
+    target_batch.progarm = 0;
+    target_batch.VertexShader = 0;
+    target_batch.FragmentShader = 0;
+}
+
+void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr::vector<float>& data,
+                                         const std::string& vertex_shader_source,
+                                         const std::string& fragment_shader_sourc,
+                                         const int view_projecttion_use_status) {
+    ShapeData.push_back({.id = id});
+    ReadShapeVertices& newEntity = ShapeData[ShapeData.size() - 1];
+    BindingBuffers();
+    const GLuint program = glCreateProgram();
+    GLuint vertex_shader;
+    try {
+        vertex_shader = Compile(GL_VERTEX_SHADER, vertex_shader_source.c_str());
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteProgram(program);
+        return;
+    }
+    GLuint fragment_shader;
+    try {
+        fragment_shader = Compile(GL_FRAGMENT_SHADER, fragment_shader_sourc.c_str());
+    } catch (const std::runtime_error& e) {
+        LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
+        glDeleteShader(vertex_shader);
+        glDeleteProgram(program);
+        return;
+    }
+
+    glAttachShader(program, vertex_shader);
+    glAttachShader(program, fragment_shader);
+    glLinkProgram(program);
+
+    try {
+        CheckProgramLinkStatus(program);
+    } catch (const LDDrift::Except& e) {
+        LDDrift::Logger::ErrorLog(e.program, e.ErrorFromLocation, Log(e.message, LogType::LinkOpenGLProgramFailed));
+        glDeleteShader(vertex_shader);
+        glDeleteShader(fragment_shader);
+        glDeleteProgram(program);
+        return;
+    }
+
+    if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
+        throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
+    }
+
+    const GLsizeiptr EntityDataSize = static_cast<GLsizeiptr>(data.size()) * sizeof(float);
+    const GLsizeiptr requiredSize = BufferSize + EntityDataSize;
+    const GLsizeiptr doubledSize = BufferCapacity * 2;
+    const GLsizeiptr newBufferCapacity = std::ranges::max(requiredSize, doubledSize);
+    if (HasInsufficientCapacity(EntityDataSize)) {
+        ReallocateVBOBuffer(newBufferCapacity);
+    }
+    BindingBuffers();
+
+    newEntity.Offset = BufferSize;
+    newEntity.Size = EntityDataSize;
+    const GLsizei entity_vertex_count = static_cast<GLsizei>(data.size()) / 7;
+    BatchRender BR;
+    BR.BatchShapeCount = 1;
+    BR.progarm = program;
+    BR.VertexShaderSource = vertex_shader_source;
+    BR.FragmentShaderSource = fragment_shader_sourc;
+    BR.VertexShader = vertex_shader;
+    BR.FragmentShader = fragment_shader;
+    BR.start = indexOfFirstVertexInVertexArray;
+    BR.count = entity_vertex_count;
+    BR.useViewProjection = view_projecttion_use_status;
+    BatchRenderList.push_back(BR);
+    newEntity.BatchLocation = BatchRenderList.size() - 1;
+    AddToBuffer(data);
+    indexOfFirstVertexInVertexArray += entity_vertex_count;
+    UnbindingBuffers();
+}
+
+void LDDrift::ShapeRender::AddShape_Batch(const std::uint64_t id, const std::pmr::vector<float>& data) {
+    ShapeData.push_back({.id = id});
+    ReadShapeVertices& newEntity = ShapeData[ShapeData.size() - 1];
+    BindingBuffers();
+    if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
+        throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
+    }
+    const GLsizeiptr EntityDataSize = static_cast<GLsizeiptr>(data.size()) * sizeof(float);
+    const GLsizeiptr requiredSize = BufferSize + EntityDataSize;
+    const GLsizeiptr doubledSize = BufferCapacity * 2;
+    const GLsizeiptr newBufferCapacity = std::ranges::max(requiredSize, doubledSize);
+    if (HasInsufficientCapacity(EntityDataSize)) {
+        ReallocateVBOBuffer(newBufferCapacity);
+    }
+    BindingBuffers();
+    newEntity.Offset = BufferSize;
+    newEntity.Size = EntityDataSize;
+    const GLsizei entity_vertex_count = static_cast<GLsizei>(data.size()) / 7;
+    const std::size_t entity_batch_render_list_location = BatchRenderList.size() - 1;
+    newEntity.BatchLocation = entity_batch_render_list_location;
+    BatchRenderList[entity_batch_render_list_location].count += entity_vertex_count;
+    BatchRenderList[entity_batch_render_list_location].BatchShapeCount++;
+    AddToBuffer(data);
+    indexOfFirstVertexInVertexArray += entity_vertex_count;
+    UnbindingBuffers();
+}
+
+std::optional<std::size_t> LDDrift::ShapeRender::GetLastIndexOfBatchrenderList() const {
+    if (BatchRenderList.empty()) {
+        return std::nullopt;
+    }
+    return BatchRenderList.size() - 1;
+}
+
+bool LDDrift::ShapeRender::IsMatchViewProjectionWithLastEntity(const int usage_viewprojection_status) const {
+    const auto last_batch_index = GetLastIndexOfBatchrenderList();
+    if (!last_batch_index.has_value()) {
+        return false;
+    }
+    return BatchRenderList[last_batch_index.value()].useViewProjection == usage_viewprojection_status;
+}
+
+void LDDrift::ShapeRender::UnbindingBuffers() {
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;
