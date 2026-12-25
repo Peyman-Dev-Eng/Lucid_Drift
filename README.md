@@ -1,285 +1,325 @@
-<div align="center">
-
 # Lucid Drift
 
-**An experimental 2D game engine and editor built with C++23 and OpenGL.**
+**An experimental 2D game engine and editor built with C++23 and
+OpenGL.**
 
-[Repository](https://github.com/Peyman-Dev-Eng/Lucid_Drift) · [Issue Tracker](https://github.com/Peyman-Dev-Eng/Lucid_Drift/issues)
+[Repository](https://github.com/Peyman-Dev-Eng/Lucid_Drift) · [Issue
+Tracker](https://github.com/Peyman-Dev-Eng/Lucid_Drift/issues)
 
 ![Lucid Drift Preview](docs/gifs/preview.gif)
 
-*Build the systems. Shape the geometry. Create your world.*
+> Build the systems. Shape the geometry. Create your world.
 
-</div>
-
----
+------------------------------------------------------------------------
 
 ## Overview
 
-Lucid Drift is an independently developed 2D game-engine project written primarily in C++23. It is an ongoing exploration of engine architecture, real-time rendering, geometry processing, entity and component management, and editor tooling.
+Lucid Drift is an independently developed 2D game engine and editor
+written primarily in C++23. The project explores engine architecture,
+real-time rendering, geometry processing, entity and component
+management, collision detection, and editor tooling.
 
-The project aims to grow into a flexible foundation for independent game development. Its current purpose, however, is broader than providing a ready-to-ship engine: it is also a long-term engineering project focused on understanding and implementing the systems that sit beneath a game editor and runtime.
+The long-term goal is to develop a flexible foundation for independent
+game development. The project is still experimental and is not
+production-ready. Internal structures, APIs, and workflows may change as
+development continues.
 
-The engine currently uses OpenGL for rendering, GLFW for window and context management, GLAD for OpenGL function loading, GLM for mathematical operations, and Dear ImGui for its editor interface. The codebase is under active development. APIs, internal structures, and workflows may change as systems are redesigned and stabilized.
+## Project Goals
 
-> [!WARNING]
-> **Development status: experimental.** Lucid Drift is not currently presented as a production-ready engine. Some systems are incomplete, some algorithms require additional validation, and the project does not guarantee performance, stability, or compatibility across all hardware and operating systems.
+-   Build a maintainable 2D rendering architecture.
+-   Improve rendering throughput through batching and efficient GPU
+    buffer updates.
+-   Develop geometry-processing utilities and polygon triangulation.
+-   Establish reliable ownership and lifecycle management for entities,
+    components, and GPU resources.
+-   Develop collision-detection algorithms and spatial filtering.
+-   Build editor workflows for scenes, entities, components, and project
+    files.
+-   Improve build configuration, diagnostics, and development tooling.
 
-## Project goals
+These are development goals, not a claim that every system is complete.
 
-The long-term direction of Lucid Drift is to provide a customizable 2D development environment while keeping the underlying systems understandable and extensible.
+## Technology Stack
 
-Current engineering goals include:
+  Area                      Technology
+  ------------------------- ------------------------------
+  Main language             C++23
+  C sources                 C23
+  Graphics API              OpenGL 4.6 Core Profile
+  Window and input          GLFW
+  OpenGL function loading   GLAD
+  Mathematics               GLM
+  Editor UI                 Dear ImGui
+  Image loading             stb_image
+  Build system              CMake
+  Build generator           Ninja (recommended on Linux)
+  JSON                      nlohmann/json
+  Formatting                fmt
+  Parallel algorithms       oneTBB
 
-- Building a maintainable rendering architecture for geometric shapes and textured objects.
-- Improving rendering throughput through batching and efficient GPU-buffer updates.
-- Developing geometry processing and triangulation utilities for convex and concave shapes.
-- Establishing clear ownership and lifecycle rules for entities, components, scenes, and GPU resources.
-- Developing collision detection and spatial filtering for increasingly complex scenes.
-- Improving editor workflows for inspecting scenes, entities, components, and project files.
-- Refining build, diagnostics, and project-configuration workflows.
+Third-party dependencies retain their respective licenses. See their
+upstream projects for details.
 
-These are development goals, not a claim that every area is complete.
+## Current Systems and Capabilities
 
-## Technology
-
-| Area | Technology |
-|:--|:--|
-| Language | C++23; C23 is also enabled for C sources |
-| Graphics API | OpenGL 4.6 Core Profile |
-| Window and context | GLFW |
-| OpenGL function loading | GLAD |
-| Mathematics | GLM and project-specific geometry utilities |
-| Editor interface | Dear ImGui |
-| Image loading | stb_image |
-| Build system | CMake |
-| Build tool used in development | Ninja |
-| Data/configuration support | nlohmann/json and fmt |
-
-The project includes third-party source code in the `ThirdParty/` directory. Refer to the relevant upstream projects and their licenses for third-party components.
-
-## Current systems and capabilities
-
-The following describes the implementation areas present in the current development branch. A listed system should not be interpreted as feature-complete or production-tested.
+The following sections describe systems present in the source tree.
+Their presence does not imply production readiness or complete
+validation.
 
 ### Rendering
 
-- OpenGL-based rendering for geometric shapes and textured objects.
-- Vertex Array Object (VAO) and Vertex Buffer Object (VBO) management.
-- Dynamic GPU-buffer allocation, reallocation, and data updates.
-- A shape-rendering path that groups compatible consecutive geometry into batches based on shader sources and rendering state.
-- Per-entity shader-source management and GLSL compilation/linking workflows.
-- Uniform discovery and storage for supported GLSL uniform types.
-- A separate texture-rendering path with texture, VAO, and VBO binding management.
-- Framebuffer-based rendering infrastructure for editor viewports and render targets.
+-   2D shape and texture rendering through OpenGL.
+-   VAO and VBO management.
+-   Dynamic GPU buffer allocation, reallocation, and data updates.
+-   Shape batching for compatible consecutive geometry using matching
+    shader sources and render state.
+-   Per-entity shader-source configuration and GLSL compile/link
+    handling.
+-   Uniform discovery and storage for supported uniform types.
+-   A separate texture-rendering path.
+-   Framebuffer-backed editor viewport display through Dear ImGui.
 
-Batch rendering and resource updates are actively evolving. In particular, entity-specific shader parameters, batch compatibility, buffer compaction, and resource lifecycle behavior still require further validation.
+**Current limitations:** batching, uniform ownership, buffer updates,
+and GPU-resource lifecycle still require further validation. Uniform
+values are currently stored at batch level; they should not be assumed
+to be independently maintained for every entity in the same batch.
 
-### Geometry and triangulation
+### Geometry and Triangulation
 
-- 2D position and color data types.
-- Shape geometry represented by point collections.
-- Triangulation utilities intended to support convex and concave polygons.
-- Line-thickness geometry with Bevel, Miter, and Round join approaches.
-- Geometry helper functions for operations such as cross products, sign checks, and convexity-related tests.
+-   2D vertex and color data.
+-   Geometry processing utilities, including cross-product, dot-product,
+    sign, and convexity-related helpers.
+-   Polygon triangulation intended to handle convex and concave input.
+-   Line-thickness geometry with Bevel, Miter, and Round join
+    approaches.
 
-The supported input constraints and numerical edge cases of these algorithms are still being refined. Do not assume every self-intersecting, degenerate, or otherwise invalid polygon is handled correctly.
+**Current limitations:** degenerate polygons, self-intersecting input,
+numerical precision, and other geometric edge cases are not
+comprehensively handled or guaranteed.
 
-### Entities, components, and scenes
+### Entity and Component Management
 
-- Scene and actor management.
-- An entity-component structure with a registry and separately stored component collections.
-- Components for geometry, transforms, colliders, shape rendering, textures, and texture rendering.
-- Entity ID generation and reuse management.
-- Scene-level component access and render-data preparation.
+-   Scene and actor management.
+-   A custom entity/component registry with separate component storage.
+-   Components for transforms, colliders, geometry, shape rendering,
+    textures, and texture rendering.
+-   Entity identifiers and component lookup.
+-   Scene-level access to actor and component data.
 
-The current ECS is an evolving custom implementation. It should not be described as a complete archetype-based ECS, and component storage, lookup cost, and entity/component destruction are areas for ongoing improvement.
+The current implementation is a custom ECS-like architecture; it is not
+presented as a complete archetype-based ECS.
 
-### Camera and transforms
+**Current limitations:** entity lookup, component removal, storage
+consistency, and entity/component lifecycle management need further
+work. Component removal must be validated across every component storage
+before the ECS can be considered reliable.
 
-- 2D transform utilities.
-- Camera position, movement, zoom, and view/projection matrix support.
-- Infrastructure for following a target shape.
-- Viewport-aware rendering support.
+### Camera and Transforms
 
-Camera behavior, coordinate conversion, and viewport edge cases remain under development.
+-   2D camera movement and zoom.
+-   View and projection matrix updates.
+-   Transform calculations for geometry.
+-   Camera controls integrated into the engine/editor loop.
 
-### Collision detection and spatial filtering
+**Current limitations:** camera behavior and transform edge cases remain
+subject to change.
 
-- Collision-query infrastructure for polygonal entities.
-- Point-in-polygon testing.
-- Segment-based intersection checks.
-- Circle-radius-based broad approximations for selected geometry cases.
-- A grid-based world-filtering subsystem intended to reduce the number of potential entity pairs considered by collision queries.
+### Collision Detection and Spatial Filtering
 
-These collision algorithms are experimental. Correctness for parallel edges, collinear segments, degenerate polygons, containment, and other boundary cases must not be assumed without testing. The spatial-filtering grid is also subject to changes as its performance and result handling are improved.
+-   Collision-detection utilities for 2D geometry.
+-   Point-in-polygon and line-segment-related checks.
+-   Circle/radius-based approximations.
+-   Grid-based spatial filtering through `WorldFiltering`.
 
-### Editor and development tools
+These systems are experimental. Parallel or collinear segments,
+degenerate geometry, containment cases, duplicate spatial-query results,
+and other edge cases require additional correctness testing.
 
-- An editor interface built with Dear ImGui.
-- Project-file browsing infrastructure.
-- Source-document editing integration.
-- Scene and actor inspection workflows.
-- Shader-source editing and reload infrastructure.
-- Logging, assertions, and exception utilities to help diagnose engine behavior.
-- Experimental project-setting read/write support.
+### Editor and Development Tools
 
-The editor is still evolving. Its layout, interaction model, and project workflow may change.
+-   Dear ImGui-based editor interface.
+-   Project file browsing.
+-   Text-document editing and saving.
+-   Scene and actor inspection workflows.
+-   Shader-source editing and shader reload operations.
+-   Logging, assertions, and exception utilities.
 
-### Texture and image support
+Some editor workflows and tools are still evolving and should not be
+treated as stable public interfaces.
 
-- Image loading through stb_image.
-- Texture-related entity components.
-- Texture rendering and UV-related helper infrastructure.
+### Texture and Image Handling
 
-The asset pipeline, texture lifecycle, and broader resource-management model are not yet considered complete.
+-   Image loading through stb_image.
+-   Texture components and texture-rendering infrastructure.
+-   UV-related helper functionality.
 
-## What is not complete
+A complete asset-import, asset-management, and resource-lifecycle
+pipeline is not yet available.
 
-The following areas are not claimed as finished, production-ready features:
+## Incomplete or Planned Areas
 
-- A complete physics simulation system.
-- A production-ready collision pipeline with comprehensive correctness tests.
-- A finished audio playback and mixing system.
-- A complete animation framework.
-- A finalized asset-import and asset-management pipeline.
-- A stable, versioned scene serialization format.
-- A complete cross-platform packaging and distribution workflow.
-- A stable public API with compatibility guarantees.
+The following should not be considered completed engine features:
 
-Some of these areas may have initial files, prototypes, or partial infrastructure in the source tree. Their presence does not mean the feature is implemented end to end.
+-   A complete physics simulation.
+-   A production-ready collision pipeline with comprehensive correctness
+    tests.
+-   A finished audio playback and mixing system.
+-   A complete animation framework.
+-   A finalized asset import and management pipeline.
+-   Stable and versioned scene serialization.
+-   Complete cross-platform packaging and distribution.
+-   Stable public API and backward-compatibility guarantees.
+-   Fully implemented project-settings persistence.
 
-## Repository structure
+A prototype, declaration, or partially implemented subsystem does not
+imply an end-to-end feature.
 
-The main source code is organized under `Main/`:
+## Repository Structure
 
-```text
-Main/
-├── Engine/
-│   ├── API/             # Engine-facing API
-│   ├── Components/      # Entity component types
-│   ├── Functions/       # Shared geometry and utility functions
-│   ├── Renderer/        # Shape, texture, and framebuffer rendering
-│   ├── SubSystems/      # Supporting engine subsystems
-│   └── System/          # Core, scenes, ECS, input, camera, collision, etc.
-├── EngineLibraries/     # Project-specific mathematical/data types
-└── ...                  # Build configuration and supporting source
+The high-level source layout is organized around the engine, its
+subsystems, and supporting libraries. Exact paths may evolve during
+development.
 
-ThirdParty/              # Vendored third-party dependencies
+``` text
+Lucid_Drift/
+├── Main/
+│   ├── Engine/
+│   │   ├── API/
+│   │   ├── Components/
+│   │   ├── Functions/
+│   │   ├── Renderer/
+│   │   ├── SubSystems/
+│   │   └── System/
+│   └── EngineLibraries/
+├── ThirdParty/
+├── docs/
+└── ...
 ```
 
-This is a high-level map, not an exhaustive listing of every directory.
+## Build Requirements
 
-## Build requirements
+-   A 64-bit operating system.
+-   A C and C++ compiler with the required C23 and C++23 support.
+-   CMake.
+-   OpenGL 4.6 Core Profile-capable graphics hardware and drivers.
+-   Required third-party dependencies.
 
-### General requirements
+A successful compilation does not guarantee that the current graphics
+driver supports the requested OpenGL context at runtime.
 
-- A 64-bit operating system.
-- A C++ compiler with usable C++23 support.
-- CMake 4.3 or newer on non-Windows platforms; the current Windows configuration requests CMake 3.24 or newer.
-- A graphics driver capable of creating an **OpenGL 4.6 Core Profile** context.
-- The project dependencies listed below.
+### Linux (Arch Linux)
 
-A successful compilation does not guarantee that the active GPU driver can create the requested OpenGL context at runtime.
+Install the system dependencies:
 
-### Linux — Arch Linux
-
-Install the commonly required packages:
-
-```bash
+``` bash
 sudo pacman -S --needed \
   base-devel git cmake ninja \
   glfw glm fmt nlohmann-json onetbb \
   mesa libglvnd
 ```
 
-The graphics-driver packages required for OpenGL 4.6 depend on the GPU and driver stack in use. The packages above are a starting point, not a guarantee that every system has a suitable OpenGL implementation.
-
 Clone the development branch:
 
-```bash
+``` bash
 git clone --branch engine --single-branch \
   https://github.com/Peyman-Dev-Eng/Lucid_Drift.git
+
 cd Lucid_Drift
 ```
 
 Configure and build:
 
-```bash
+``` bash
 cmake -S . -B build-linux -G Ninja \
   -DCMAKE_BUILD_TYPE=Debug
 
 cmake --build build-linux --parallel
 ```
 
-When the build completes successfully, the executable is expected at:
+Run the executable from the repository root so that relative project and
+asset paths resolve as expected:
 
-```bash
+``` bash
 ./build-linux/Lucid_Drift
 ```
 
-Run it from the repository root so that relative project and asset paths resolve as expected.
+Package availability and OpenGL driver support can vary by system.
 
 ### Windows
 
-Use a recent Visual Studio installation with C++ desktop development tools, a supported C++23 compiler, and CMake 3.24 or newer.
+The project contains a Windows CMake configuration and uses Visual
+Studio-oriented build settings. However, the Windows dependency
+configuration has not been fully validated. In particular, GLM target
+discovery/linkage must be corrected and a clean Windows build must be
+tested before this can be considered a supported, reproducible build
+path.
 
-From a Visual Studio Developer PowerShell, configure with the Visual Studio generator:
+The following is an illustrative configure/build sequence, not a
+verified guarantee:
 
-```powershell
+``` powershell
 cmake -S . -B build-windows -G "Visual Studio 17 2022" -A x64
 cmake --build build-windows --config Debug --parallel
 ```
 
-The current CMake configuration uses CMake FetchContent as a fallback for some dependencies on Windows. The commands above describe the intended build path; a successful Windows build and runtime environment should be verified on the target machine.
+## Important Checkout Dependency Note
 
-### Important checkout dependency note
+The current CMake configuration adds the following local dependency:
 
-The current `Main/CMakeLists.txt` contains an unconditional `add_subdirectory()` reference to:
-
-```text
+``` text
 ThirdParty/vector_data_struct
 ```
 
-It also links the `CVECTOR` target. However, the current `.gitignore` excludes that directory, and it is not included in the repository checkout. Therefore, a fresh clone may fail during CMake configuration unless this dependency is supplied locally.
+However, this directory is excluded from the repository checkout and is
+not currently configured as a Git submodule. As a result, a fresh clone
+may fail during CMake configuration unless this dependency is supplied
+locally.
 
-This repository setup must be corrected before the project can offer a fully reproducible clean-checkout build. Do not interpret the build commands above as proof that a fresh clone is currently self-contained.
+This repository setup issue must be resolved before a clean checkout can
+be considered reproducibly buildable. Do not assume that cloning the
+repository alone is sufficient to build the project.
 
-## Development workflow
+## Development Workflow
 
-The primary development branch is `engine`.
+-   The active development branch is `engine`.
+-   Internal APIs and data structures may change without compatibility
+    guarantees.
+-   Experimental systems may be incomplete or temporarily unstable.
+-   Reconfigure the project after relevant CMake or dependency changes.
+-   When reporting a bug, include the operating system, compiler
+    version, CMake version, GPU and driver information, build command,
+    reproduction steps, and the first relevant error.
 
-Because the project is under active development:
+Please avoid relying on undocumented internal behavior as a stable
+public API.
 
-- Expect internal APIs and data structures to change.
-- Treat experimental systems as work in progress.
-- Rebuild after pulling changes that affect CMake configuration or third-party dependencies.
-- Report reproducible bugs with the operating system, compiler version, CMake version, GPU/driver details, build command, steps to reproduce, and the first relevant error message.
-- Avoid relying on undocumented internal behavior as a stable public API.
+## Contributing and Feedback
 
-## Contributing and feedback
+Lucid Drift is an independently developed project. Bug reports, focused
+fixes, and architectural feedback are welcome.
 
-Lucid Drift is currently an independently developed project. Bug reports, focused fixes, and well-reasoned architectural feedback are welcome.
+When opening an issue, please include:
 
-Before proposing a large change, describe the problem it solves and the subsystem it affects. For bug reports, provide a minimal reproduction whenever possible. This makes it easier to distinguish an implementation defect from an incomplete or unsupported feature.
+-   The affected subsystem.
+-   A clear description of the problem or proposed change.
+-   Minimal reproduction steps where possible.
+-   Relevant build, compiler, and runtime information.
 
-- **Issues:** [GitHub Issues](https://github.com/Peyman-Dev-Eng/Lucid_Drift/issues)
-- **Repository:** [Peyman-Dev-Eng/Lucid_Drift](https://github.com/Peyman-Dev-Eng/Lucid_Drift)
+Use the [Issue
+Tracker](https://github.com/Peyman-Dev-Eng/Lucid_Drift/issues) for bugs
+and focused technical discussions.
 
 ## License
 
-Lucid Drift is distributed under the **MIT License**, together with the additional project terms described in [`ADDITIONAL-TERMS.md`](ADDITIONAL-TERMS.md).
+Lucid Drift is distributed under the MIT License together with
+additional project-specific terms in `ADDITIONAL-TERMS.md`.
 
-Read both [`LICENSE`](LICENSE) and [`ADDITIONAL-TERMS.md`](ADDITIONAL-TERMS.md) before redistributing the project or substantial portions of its source code. Third-party dependencies may have separate licenses and notices.
+Read both `LICENSE` and `ADDITIONAL-TERMS.md` before redistributing this
+project or substantial portions of it. Third-party dependencies are
+subject to their own licenses.
 
----
-
-<div align="center">
-
-### Lucid Drift
+------------------------------------------------------------------------
 
 *An engine built one system at a time.*
 
-**Still growing. Always drifting forward.**
-
-</div>
+*Still growing. Always drifting forward.*
