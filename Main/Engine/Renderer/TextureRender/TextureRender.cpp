@@ -249,13 +249,13 @@ void LDDrift::TextureRender::Render() const {
         for (const auto& UniformVars : TextureData.uniformVariables) {
             if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT) {
                 glUniform1f(UniformVars.Location, std::get<float>(UniformVars.Value.value()));
-            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC2 && UniformVars.name != "viewportSize") {
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC2) {
                 glUniform2fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec2>(UniformVars.Value.value())));
             } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC3) {
                 glUniform3fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec3>(UniformVars.Value.value())));
             } else if (UniformVars.Value.has_value() && UniformVars.type == GL_FLOAT_VEC4) {
                 glUniform4fv(UniformVars.Location, 1, value_ptr(std::get<glm::vec4>(UniformVars.Value.value())));
-            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT && UniformVars.name != "use_VIEW_PROJECTION") {
+            } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT) {
                 glUniform1i(UniformVars.Location, std::get<int>(UniformVars.Value.value()));
             } else if (UniformVars.Value.has_value() && UniformVars.type == GL_INT_VEC2) {
                 glUniform2iv(UniformVars.Location, 1, value_ptr(std::get<glm::ivec2>(UniformVars.Value.value())));

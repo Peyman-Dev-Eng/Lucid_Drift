@@ -248,6 +248,35 @@ namespace
             editor.SetLanguageDefinition(TextEditor::LanguageDefinition::CPlusPlus());
     }
 
+    template <typename StateT>
+    void UpdateSelectedShapeGUiData(StateT& state, LDDrift::Core& core) {
+        const auto scene = core.sceneManager.GetCurrentScene();
+        const auto actor = scene->GetActor(state.selectedEntityName);
+        const bool use_texture =
+            actor.textureConfig.has_value() &&
+            actor.textureConfig.value() != nullptr &&
+            actor.textureConfig.value()->isLoaded();
+        if (use_texture) {
+            state.textureRenderHasActivated = true;
+            state.shapeRenderHasActivated = false;
+        } else {
+            state.textureRenderHasActivated = false;
+            state.shapeRenderHasActivated = true;
+        }
+    }
+
+    template <typename StateT>
+    void SetSelectedShapeGuiDataToHasShape(StateT& state) {
+        state.textureRenderHasActivated = false;
+        state.shapeRenderHasActivated = true;
+    }
+
+    template <typename StateT>
+    void SetSelectedShapeGuiDataToHasShapeTextured(StateT& state) {
+        state.textureRenderHasActivated = true;
+        state.shapeRenderHasActivated = false;
+    }
+
     void ApplyEditorTheme() {
         ImGui::StyleColorsDark();
         ImGuiStyle& style = ImGui::GetStyle();
@@ -783,6 +812,7 @@ namespace
                                           ImGuiSelectableFlags_SpanAvailWidth)) {
                         state.selectedEntityName = entityName;
                         state.selectedSceneName = core.sceneManager.GetCurrentSceneName();
+                        UpdateSelectedShapeGUiData(state, core);
                     }
                     ImGui::PopID();
                 }
@@ -1058,6 +1088,7 @@ namespace
                 core.textureRender.AddTexture(currentStatus.tRenderConfig.value());
             }
         }
+        UpdateSelectedShapeGUiData(state, core);
     }
 
     template <typename StateT>
@@ -1115,18 +1146,6 @@ namespace
         core.shape_render.RemoveActor(entityID.value());
         core.textureRender.RemoveTexture(entityID.value());
         scene.RemoveActor(entityName);
-    }
-
-    void DrawFile(const std::filesystem::path& FilePath) {
-        const std::filesystem::path ImageIconPath = "docs/icons/ImageFileImageIcon.png";
-        const std::filesystem::path FileIconPath = "docs/icons/FileImageIcon.png";
-        const std::filesystem::path FolderIconPath = "docs/icons/FolderImageIcon.png";
-
-        const bool imageFile = IsImageFile(FilePath);
-        const bool sourceFile = IsSourceFile(FilePath);
-        const bool folder = IsFolder(FilePath);
-
-        if (imageFile) {} else if (sourceFile) {} else if (folder) {}
     }
 
     [[nodiscard]] std::string GetFileContent(const std::filesystem::path& FilePath) {
@@ -1599,8 +1618,7 @@ namespace
                             if (ImGui::Button("Unload", {300, 0})) {
                                 core.textureRender.RemoveTexture(entityID);
                                 needToRebuildEntity = true;
-                                state.shapeRenderHasActivated = true;
-                                state.textureRenderHasActivated = false;
+                                SetSelectedShapeGuiDataToHasShape(state);
                                 texConfig.value()->Unload();
                                 ImGui::CloseCurrentPopup();
                             }
@@ -1616,7 +1634,7 @@ namespace
                         ImGui::SameLine();
                         ImGui::TextDisabled("here");
                     }
-                    static bool Drag = false;
+                    const bool Drag = state.textureRenderHasActivated;
                     if (Drag) {
                         static int SelectedChoice = 0;
                         constexpr const char* TextureUvDetectionAlgorithms[] = {
@@ -1640,7 +1658,8 @@ namespace
                     }
                     ImDrawList* drawList = ImGui::GetWindowDrawList();
                     const ImVec2 rectMin = ImGui::GetCursorScreenPos();
-                    constexpr ImVec2 rectSize(300.0f, 160.0f);
+                    const float window_x_sz = ImGui::GetContentRegionAvail().x;
+                    const ImVec2 rectSize(window_x_sz, 160.0f);
                     const ImVec2 rectMax(rectMin.x + rectSize.x, rectMin.y + rectSize.y);
                     ImGui::GetWindowDrawList()->AddRectFilled(rectMin, rectMax,IM_COL32(40, 40, 40, 255));
                     ImGui::Dummy(rectSize);
@@ -1669,10 +1688,8 @@ namespace
                                                            texConfig.value()->GetImageHeight(),
                                                            texConfig.value()->GetImageChannels(),
                                                            texConfig.value()->GetImagePixels());
-                            state.shapeRenderHasActivated = false;
-                            state.textureRenderHasActivated = true;
                             core.textureRender.AddTexture(tRndConfig.value());
-                            Drag = true;
+                            UpdateSelectedShapeGUiData(state, core);
                         }
                         ImGui::EndDragDropTarget();
                     }
@@ -2444,7 +2461,7 @@ namespace
             return;
         }
         const auto viewportSize = ImGui::GetContentRegionAvail();
-        core.window.SetViewportSize(viewportSize.x, viewportSize.y);
+        core.window.SetViewportSize(static_cast<int>(viewportSize.x), static_cast<int>(viewportSize.y));
         if (viewportSize.x <= 0.0f || viewportSize.y <= 0.0f) {
             ImGui::End();
             return;
@@ -2478,7 +2495,7 @@ namespace
             return;
         }
 
-        core.FBO_system.Resize(viewportSize.x, viewportSize.y);
+        core.FBO_system.Resize(static_cast<int>(viewportSize.x), static_cast<int>(viewportSize.y));
         core.FBO_system.BindFrameBuffer();
         glViewport(0, 0, static_cast<GLsizei>(viewportSize.x),
                    static_cast<GLsizei>(viewportSize.y));
@@ -2596,6 +2613,21 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.IniFilename = "/home/Development/CLionProjects/Lucid_Drift/imgui.ini";
     io.ConfigWindowsMoveFromTitleBarOnly = true;
+    ImFontConfig config;
+    config.OversampleH = 3;
+    config.OversampleV = 2;
+    config.PixelSnapH = false;
+
+    const ImFont* DefaultFont = io.Fonts->AddFontFromFileTTF(
+        "/usr/share/fonts/inter/Inter.ttc",
+        17.0f,
+        &config
+    );
+
+    if (DefaultFont == nullptr)
+    {
+        throw std::runtime_error("Failed to load Inter font");
+    }
 
     if (!ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true)) {
         ImGui::DestroyContext();

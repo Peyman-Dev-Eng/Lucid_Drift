@@ -56,7 +56,9 @@ namespace
 
 LDDrift::CMP_Texture::CMP_Texture() = default;
 
-LDDrift::CMP_Texture::~CMP_Texture() = default;
+LDDrift::CMP_Texture::~CMP_Texture() {
+    Unload();
+}
 
 void LDDrift::CMP_Texture::Load(const std::filesystem::path& ImagePath_) {
     if (CheckImageExtension(ImagePath_)) {

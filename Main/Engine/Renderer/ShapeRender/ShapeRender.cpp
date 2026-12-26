@@ -353,6 +353,12 @@ void LDDrift::ShapeRender::RemoveActor(const std::uint64_t& actorID) {
             glDeleteBuffers(1, &temporaryBuffer);
         }
         BindingBuffers();
+
+        if (removed.Size > std::numeric_limits<GLsizei>::max()) {
+            throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                                  "overflow error: remove target entity size data has biggest with GLsizei type variable");
+        }
+
         const GLsizei removed_vertex_count = static_cast<GLsizei>(removed.Size) / (MULTIPLE_FLOATPERVERTEX_FLOATSIZE);
         std::pmr::unordered_set<std::size_t> UpdatedBatchEntityIndex;
         for (std::size_t index = removeIndex + 1; index < ShapeData.size(); ++index) {
@@ -554,8 +560,6 @@ void LDDrift::ShapeRender::UpdateEntityDataInVRAM(const std::uint64_t& id) const
     UnbindingBuffers();
 }
 
-// new functions
-
 bool LDDrift::ShapeRender::find_entity_render_with_VSS_and_FSS(const std::string& VSS, const std::string& FSS) const {
     if (BatchRenderList.empty()) return false;
     const std::size_t last_index = BatchRenderList.size() - 1;
@@ -592,6 +596,13 @@ void LDDrift::ShapeRender::AddToBuffer(const std::pmr::vector<float>& data) {
         throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
     }
     BindingBuffers();
+
+    if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
+        throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                              std::string(OVERFLOW_ERROR_TITLE) +
+                              ": data size on entity target has biggest with GLsizeiptr type variable");
+    }
+
     const GLsizeiptr DataSize = static_cast<GLsizeiptr>(data.size()) * sizeof(float);
     glBufferSubData(GL_ARRAY_BUFFER, BufferSize, DataSize, data.data());
     BufferSize += DataSize;
@@ -641,6 +652,7 @@ void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr:
         LDDrift::Logger::ErrorLog(OPENGL_PROGRAM, SHAPE_RENDER_SYSTEM,
                                   Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
         glDeleteProgram(program);
+        RemoveShapeFromShapeDataList(id);
         return;
     }
     GLuint fragment_shader;
@@ -651,6 +663,7 @@ void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr:
                                   Log(e.what(), LogType::CompileOpenGLShaderSourceFailed));
         glDeleteShader(vertex_shader);
         glDeleteProgram(program);
+        RemoveShapeFromShapeDataList(id);
         return;
     }
 
@@ -665,10 +678,12 @@ void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr:
         glDeleteShader(vertex_shader);
         glDeleteShader(fragment_shader);
         glDeleteProgram(program);
+        RemoveShapeFromShapeDataList(id);
         return;
     }
 
     if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
+        RemoveShapeFromShapeDataList(id);
         throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
     }
 
@@ -706,7 +721,9 @@ void LDDrift::ShapeRender::AddShape_Batch(const std::uint64_t id, const std::pmr
     ReadShapeVertices& newEntity = ShapeData[ShapeData.size() - 1];
     BindingBuffers();
     if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
-        throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
+        RemoveShapeFromShapeDataList(id);
+        throw LDDrift::Except(ENGINE_PROGRAM, SHAPE_RENDER_SYSTEM,
+                              std::string(OVERFLOW_ERROR_TITLE) + ": Vertex data size exceeds GLsizeiptr maximum");
     }
     const GLsizeiptr EntityDataSize = static_cast<GLsizeiptr>(data.size()) * sizeof(float);
     const GLsizeiptr requiredSize = BufferSize + EntityDataSize;
@@ -746,6 +763,14 @@ bool LDDrift::ShapeRender::IsMatchViewProjectionWithLastEntity(const int usage_v
 void LDDrift::ShapeRender::UnbindingBuffers() {
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void LDDrift::ShapeRender::RemoveShapeFromShapeDataList(const std::uint64_t id) {
+    const int find_location = FindActorWithId(id);
+    if (find_location == -1) return;
+
+    const auto remove_position_iterator = ShapeData.begin() + find_location;
+    ShapeData.erase(remove_position_iterator);
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;

@@ -30,7 +30,6 @@
 #include <vector>
 
 // engine files include
-#include <WR_SettingSystem.h>
 #include "API/EngineAPI.h"
 #include <CodePathfinder.h>
 #include <GUI.h>
@@ -81,8 +80,6 @@ namespace LDDrift
         LDDrift::GUI gui;
         LDDrift::Compile compile;
         LDDrift::CodePathfinder codePathfinder;
-        LDDrift::UserProjectSetting userProjectSetting;
-        LDDrift::WR_SettingSystem Write_Read_UserProjectSetting;
         LDDrift::TextureRender textureRender;
         LDDrift::MainRenderer mainRenderer;
         LDDrift::SceneManager sceneManager;

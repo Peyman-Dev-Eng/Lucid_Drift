@@ -215,23 +215,6 @@ target_link_libraries(COMP PUBLIC
 )
 
 # ============================================================================
-# Write and Read Engine Setting System
-# ============================================================================
-
-add_library(WRSS STATIC
-        Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp
-)
-
-target_include_directories(WRSS PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/Engine/SubSystems/WR_SettingSystem
-        ${CMAKE_CURRENT_SOURCE_DIR}/Engine
-        ${CMAKE_CURRENT_SOURCE_DIR}/EngineLibraries/VecPosition2D
-        ${CMAKE_CURRENT_SOURCE_DIR}/EngineLibraries/VecColor
-)
-
-target_link_libraries(WRSS PUBLIC PWT ANGLE SHAPE_DATA exc)
-
-# ============================================================================
 # Code Pathfinder system
 # ============================================================================
 
@@ -406,10 +389,6 @@ add_library(Engine SHARED
         Engine/API/EngineAPI.h
         Engine/API/EngineAPI.cpp
 
-        # Write and Read Setting System
-        Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.cpp
-        Engine/SubSystems/WR_SettingSystem/WR_SettingSystem.h
-
         # cmera - system
         Engine/System/Camera/Camera.cpp
         Engine/System/Camera/Camera.h
@@ -510,7 +489,7 @@ target_link_libraries(Engine PUBLIC
         PWT FUNCTIONS GUI
         TRM COMP ENG_API
         CODE_PATHFINDER
-        WRSS IMAGE_READER stb_image
+        IMAGE_READER stb_image
         VEC_POS_3D logger exc
         CVECTOR
 )

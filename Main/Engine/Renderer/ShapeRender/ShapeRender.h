@@ -174,6 +174,7 @@ namespace LDDrift
         [[nodiscard]] std::optional<std::size_t> GetLastIndexOfShapeDataArray() const;
         [[nodiscard]] std::optional<std::size_t> GetLastIndexOfBatchrenderList() const;
         [[nodiscard]] bool IsMatchViewProjectionWithLastEntity(int usage_viewprojection_status) const;
+        void RemoveShapeFromShapeDataList(const std::uint64_t id);
 
 
     public:

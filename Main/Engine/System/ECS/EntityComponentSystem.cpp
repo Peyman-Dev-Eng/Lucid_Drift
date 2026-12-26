@@ -72,6 +72,9 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         const std::optional<std::uint32_t> colliderComponent = entities[result.value()].ColliderComponentIndex;
         const std::optional<std::uint32_t> transformComponent = entities[result.value()].TransformComponentIndex;
         const std::optional<std::uint32_t> geometryComponent = entities[result.value()].GeometryComponentIndex;
+        const std::optional<std::uint32_t> textureComponent = entities[result.value()].TextureRenderComponentIndex;
+        const std::optional<std::uint32_t> textureRenderComponent = entities[result.value()].TextureRenderComponentIndex;
+        const std::optional<std::uint32_t> shapeRenderComponent = entities[result.value()].ShapeRenderComponentIndex;
 
         if (colliderComponent.has_value()) {
             colliders.erase(colliders.begin() + colliderComponent.value());
@@ -81,6 +84,15 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
         }
         if (geometryComponent.has_value()) {
             geometries.erase(geometries.begin() + geometryComponent.value());
+        }
+        if (textureComponent.has_value()) {
+            textures.erase(textures.begin() + textureComponent.value());
+        }
+        if (textureRenderComponent.has_value()) {
+            textureRenders.erase(textureRenders.begin() + textureRenderComponent.value());
+        }
+        if (shapeRenderComponent.has_value()) {
+            shapeRenders.erase(shapeRenders.begin() + shapeRenderComponent.value());
         }
         for (ComponentRegistry& registry : entities) {
             if (registry.ColliderComponentIndex.has_value() && colliderComponent.has_value()) {
@@ -96,6 +108,21 @@ bool LDDrift::EntityComponentSystem::RemoveEntity(const Entity& entity) {
             if (registry.GeometryComponentIndex.has_value() && geometryComponent.has_value()) {
                 if (registry.GeometryComponentIndex.value() > geometryComponent.value()) {
                     registry.GeometryComponentIndex = registry.GeometryComponentIndex.value() - 1;
+                }
+            }
+            if (registry.TextureRenderComponentIndex.has_value() && textureComponent.has_value()) {
+                if (registry.TextureRenderComponentIndex.value() > textureComponent.value()) {
+                    registry.TextureRenderComponentIndex = registry.TextureRenderComponentIndex.value() - 1;
+                }
+            }
+            if (registry.TextureComponentIndex.has_value() && textureComponent.has_value()) {
+                if (registry.TextureComponentIndex.value() > textureComponent.value()) {
+                    registry.TextureComponentIndex = registry.TextureComponentIndex.value() - 1;
+                }
+            }
+            if (registry.ShapeRenderComponentIndex.has_value() && shapeRenderComponent.has_value()) {
+                if (registry.ShapeRenderComponentIndex.value() > shapeRenderComponent.value()) {
+                    registry.ShapeRenderComponentIndex = registry.ShapeRenderComponentIndex.value() - 1;
                 }
             }
         }
