@@ -31,8 +31,8 @@ LDDrift::Triangulation_S::~Triangulation_S() = default;
 
 bool LDDrift::Triangulation_S::Polygon_CW(const std::pmr::vector<LDDrift::VecPos2D>& geom) {
     const std::size_t pointCount = geom.size();
-    using float32_t = float;
-    float32_t result = 0;
+    using float32_t = std::float32_t;
+    std::float32_t result = 0;
     for (std::size_t point = 0; point < pointCount; ++point) {
         const LDDrift::VecPos2D& A = geom[point];
         const LDDrift::VecPos2D& B = geom[(point + 1) % pointCount];
@@ -44,8 +44,7 @@ bool LDDrift::Triangulation_S::Polygon_CW(const std::pmr::vector<LDDrift::VecPos
 
 bool LDDrift::Triangulation_S::Polygon_CCW(const std::pmr::vector<LDDrift::VecPos2D>& geom) {
     const std::size_t pointCount = geom.size();
-    using float32_t = float;
-    float32_t result = 0;
+    std::float32_t result = 0;
     for (std::size_t point = 0; point < pointCount; ++point) {
         result += -(LDDrift::func::CrossProduct(geom[point], geom[(point + 1) % pointCount]));
     }
@@ -89,10 +88,10 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::TriangulateForConv
         }
 
         if (CanUseThisTriangle) {
-            const float cross = LDDrift::func::CrossProduct(A, B, C);
+            const std::float32_t cross = LDDrift::func::CrossProduct(A, B, C);
             if (const auto IsEar =
-                (CW && cross > std::numeric_limits<float>::epsilon()) ||
-                (CCW && cross < -std::numeric_limits<float>::epsilon()); IsEar) {
+                (CW && cross > std::numeric_limits<std::float32_t>::epsilon()) ||
+                (CCW && cross < -std::numeric_limits<std::float32_t>::epsilon()); IsEar) {
                 result.push_back(A);
                 result.push_back(B);
                 result.push_back(C);
@@ -114,10 +113,10 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::TriangulateForConv
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation(
-    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick) {
     // extract data from geometry component
     const std::size_t pointCount = points.size();
-    const float HalfThick = Thick / 2;
+    const std::float32_t HalfThick = Thick / 2;
     // end extract section
     std::pmr::vector<LDDrift::VecPos2D> result;
     // Creating holes in the shape
@@ -141,14 +140,14 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
         const LDDrift::VecPos2D VectorLine_1 = P10 - P00;
         const LDDrift::VecPos2D VectorLine_2 = P01 - P10;
 
-        const float length_line_1 = VectorLine_1.Length();
-        const float length_line_2 = VectorLine_2.Length();
+        const std::float32_t length_line_1 = VectorLine_1.Length();
+        const std::float32_t length_line_2 = VectorLine_2.Length();
 
-        const float cross = LDDrift::func::CrossProduct(VectorLine_1, VectorLine_2);
+        const std::float32_t cross = LDDrift::func::CrossProduct(VectorLine_1, VectorLine_2);
 
-        if (std::abs(cross) < std::numeric_limits<float>::epsilon()) continue;
+        if (std::abs(cross) < std::numeric_limits<std::float32_t>::epsilon()) continue;
 
-        const float side = cross > 0.0f ? -1.0f : 1.0f; // cross > 0 = left | cross < 0 = right
+        const std::float32_t side = cross > 0.0f ? -1.0f : 1.0f; // cross > 0 = left | cross < 0 = right
 
         const LDDrift::VecPos2D NORMAL_1 = LDDrift::VecPos2D{-VectorLine_1.Y, VectorLine_1.X} / length_line_1;
         const LDDrift::VecPos2D NORMAL_2 = LDDrift::VecPos2D{-VectorLine_2.Y, VectorLine_2.X} / length_line_2;
@@ -166,7 +165,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::BevelTriangulation
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation(
-    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick) {
     const auto GetLineIntersection = [](
         const VecPos2D& A,
         const VecPos2D& V1,
@@ -174,19 +173,19 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         const VecPos2D& V2
     ) -> VecPos2D
     {
-        const float denominator = func::CrossProduct(V1, V2);
+        const std::float32_t denominator = func::CrossProduct(V1, V2);
 
         if (std::abs(denominator) < 1e-6f)
             return A;
 
-        const float t =
+        const std::float32_t t =
             func::CrossProduct(B - A, V2) / denominator;
 
         return A + (V1 * t);
     };
     // extract data from geometry component
     const std::size_t pointCount = points.size();
-    const float HalfThick = Thick / 2;
+    const std::float32_t HalfThick = Thick / 2;
     // end extract section
     std::pmr::vector<LDDrift::VecPos2D> result;
     // Creating holes in the shape
@@ -208,14 +207,14 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
         const LDDrift::VecPos2D VectorLine_1 = P10 - P00;
         const LDDrift::VecPos2D VectorLine_2 = P01 - P10;
 
-        const float length_line_1 = VectorLine_1.Length();
-        const float length_line_2 = VectorLine_2.Length();
+        const std::float32_t length_line_1 = VectorLine_1.Length();
+        const std::float32_t length_line_2 = VectorLine_2.Length();
 
-        const float cross = LDDrift::func::CrossProduct(VectorLine_1, VectorLine_2);
+        const std::float32_t cross = LDDrift::func::CrossProduct(VectorLine_1, VectorLine_2);
 
-        if (std::abs(cross) < std::numeric_limits<float>::epsilon()) continue;
+        if (std::abs(cross) < std::numeric_limits<std::float32_t>::epsilon()) continue;
 
-        const float side = cross > 0.0f ? -1.0f : 1.0f; // cross > 0 = left | cross < 0 = right
+        const std::float32_t side = cross > 0.0f ? -1.0f : 1.0f; // cross > 0 = left | cross < 0 = right
 
         const LDDrift::VecPos2D NORMAL_1 = LDDrift::VecPos2D{-VectorLine_1.Y, VectorLine_1.X} / length_line_1;
         const LDDrift::VecPos2D NORMAL_2 = LDDrift::VecPos2D{-VectorLine_2.Y, VectorLine_2.X} / length_line_2;
@@ -240,7 +239,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::MiterTriangulation
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::CreateCircle(
-    const LDDrift::VecPos2D& center, const float radius, const int pointCount) {
+    const LDDrift::VecPos2D& center, const std::float32_t radius, const int pointCount) {
     std::pmr::vector<LDDrift::VecPos2D> result;
     const float angleValueToUpdate = 360.0f / static_cast<float>(pointCount);
     float angle = 0;
@@ -263,7 +262,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::CreateCircle(
 }
 
 std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation(
-    const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick) {
+    const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick) {
     // extract data from geometry component
     const std::size_t pointCount = points.size();
     const float HalfThick = Thick / 2;

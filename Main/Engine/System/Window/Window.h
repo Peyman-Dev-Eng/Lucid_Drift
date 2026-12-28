@@ -70,7 +70,7 @@ namespace LDDrift
             std::string title;
             int FPS;
             LDDrift::VecCol FillColorScreen;
-            float moveBackground; // move
+            std::float32_t moveBackground; // move
             int direction; // 0 = left | 1 = right | 10 = up | 11 = down
             bool IsOpen;
         };

@@ -52,7 +52,7 @@ void LDDrift::Scene::ConfigActor_Type_C(const std::uint64_t& id,
 
 // This function is for creating actors that are of type g or, in other words, only use the geometry component.
 void LDDrift::Scene::ConfigActor_Type_G(const std::uint64_t& id,
-                                        const float& thick, const LDDrift::JoinLineType& joinLineType,
+                                        const std::float32_t& thick, const LDDrift::JoinLineType& joinLineType,
                                         // If the thickness is inactive, the value of this variable will be -1.
                                         const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                         const LDDrift::VecCol& colors) {
@@ -220,7 +220,7 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::string& nameActor)
     return info;
 }
 
-void LDDrift::Scene::UpdateEntitiesOfScene(const float& MultiplierValue) {
+void LDDrift::Scene::UpdateEntitiesOfScene(const std::float32_t& MultiplierValue) {
     entity_component_system.BuildRenderComponents(MultiplierValue);
 }
 

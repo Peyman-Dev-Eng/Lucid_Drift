@@ -38,8 +38,8 @@ void LDDrift::CollisionDetection::FreeCollisionEntitiesData() {
 
 bool LDDrift::CollisionDetection::UseMainCollisionDetection(const std::pmr::vector<LDDrift::VecPos2D>& box1,
                                                             const std::pmr::vector<LDDrift::VecPos2D>& box2) {
-    float box1_minx = 0, box1_miny = 0, box1_maxx = 0, box1_maxy = 0;
-    float box2_minx = 0, box2_miny = 0, box2_maxx = 0, box2_maxy = 0;
+    std::float32_t box1_minx = 0, box1_miny = 0, box1_maxx = 0, box1_maxy = 0;
+    std::float32_t box2_minx = 0, box2_miny = 0, box2_maxx = 0, box2_maxy = 0;
 
     // initialization
     for (const LDDrift::VecPos2D& point : box1) {

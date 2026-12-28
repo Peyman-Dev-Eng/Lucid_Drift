@@ -25,21 +25,21 @@ int LDDrift::Transformer::widthScreen = 1920;
 int LDDrift::Transformer::halfWidthScreen = (1920 / 2);
 int LDDrift::Transformer::heightScreen = 1080;
 int LDDrift::Transformer::halfHeightScreen = (1080 / 2);
-float LDDrift::Transformer::TransformToNDC_Position(const float pointPos, const char posType) {
+std::float32_t LDDrift::Transformer::TransformToNDC_Position(const std::float32_t pointPos, const char posType) {
     if (posType == 'x' || posType == 'X') {
-        return (pointPos - static_cast<float>(halfWidthScreen)) / static_cast<float>(halfWidthScreen);
+        return (pointPos - static_cast<std::float32_t>(halfWidthScreen)) / static_cast<std::float32_t>(halfWidthScreen);
     } else if (posType == 'y' || posType == 'Y') {
-        return (pointPos - static_cast<float>(halfHeightScreen)) / static_cast<float>(halfHeightScreen);
+        return (pointPos - static_cast<std::float32_t>(halfHeightScreen)) / static_cast<std::float32_t>(halfHeightScreen);
     }
     constexpr bool posTypeInputArgumentFunctionIsNotAvailable = false;
     GLB_assert(posTypeInputArgumentFunctionIsNotAvailable);
 }
 
-float LDDrift::Transformer::TransformToGlobalPosition(const float pointPos, const char posType) {
+std::float32_t LDDrift::Transformer::TransformToGlobalPosition(const std::float32_t pointPos, const char posType) {
     if (posType == 'x' || posType == 'X') {
-        return (pointPos + 1.0f) * static_cast<float>(halfWidthScreen);
+        return (pointPos + 1.0f) * static_cast<std::float32_t>(halfWidthScreen);
     } else if (posType == 'y' || posType == 'Y') {
-        return (pointPos + 1.0f) * static_cast<float>(halfHeightScreen);
+        return (pointPos + 1.0f) * static_cast<std::float32_t>(halfHeightScreen);
     }
     constexpr bool posTypeInputArgumentFunctionIsNotAvailable = false;
     GLB_assert(posTypeInputArgumentFunctionIsNotAvailable);
@@ -47,15 +47,15 @@ float LDDrift::Transformer::TransformToGlobalPosition(const float pointPos, cons
 
 LDDrift::VecPos2D LDDrift::Transformer::TransformToNDC_Position(const LDDrift::VecPos2D& point) {
     return LDDrift::VecPos2D{
-        (point.X - static_cast<float>(halfWidthScreen)) / static_cast<float>(halfWidthScreen),
-        (point.Y - static_cast<float>(halfHeightScreen)) / static_cast<float>(halfHeightScreen)
+        (point.X - static_cast<std::float32_t>(halfWidthScreen)) / static_cast<std::float32_t>(halfWidthScreen),
+        (point.Y - static_cast<std::float32_t>(halfHeightScreen)) / static_cast<std::float32_t>(halfHeightScreen)
     };
 }
 
 LDDrift::VecPos2D LDDrift::Transformer::TransformToGlobalPosition(const LDDrift::VecPos2D& point) {
     return LDDrift::VecPos2D{
-        (point.X + 1.0f) * static_cast<float>(halfWidthScreen),
-        (point.Y + 1.0f) * static_cast<float>(halfHeightScreen)
+        (point.X + 1.0f) * static_cast<std::float32_t>(halfWidthScreen),
+        (point.Y + 1.0f) * static_cast<std::float32_t>(halfHeightScreen)
     };
 }
 
@@ -77,8 +77,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Transformer::TransformToGlobalPosit
     return globalPointPosition;
 }
 
-std::pmr::vector<float> LDDrift::Transformer::TransformToGlobalPosition(const std::pmr::vector<float>& positions) {
-    std::pmr::vector<float> globalPosition;
+std::pmr::vector<std::float32_t> LDDrift::Transformer::TransformToGlobalPosition(const std::pmr::vector<std::float32_t>& positions) {
+    std::pmr::vector<std::float32_t> globalPosition;
     const std::size_t vertexCount = positions.size() / 3;
     for (std::size_t point = 0; point < vertexCount; ++point) {
         globalPosition.push_back((positions[point * 3 + 0] + 1.0f) * static_cast<float>(halfWidthScreen));
@@ -88,8 +88,8 @@ std::pmr::vector<float> LDDrift::Transformer::TransformToGlobalPosition(const st
     return globalPosition;
 }
 
-std::pmr::vector<float> LDDrift::Transformer::TransformToNDC_Position(const std::pmr::vector<float>& positions) {
-    std::pmr::vector<float> NDCPosition;
+std::pmr::vector<std::float32_t> LDDrift::Transformer::TransformToNDC_Position(const std::pmr::vector<std::float32_t>& positions) {
+    std::pmr::vector<std::float32_t> NDCPosition;
     const std::size_t vertexCount = positions.size() / 3;
     for (std::size_t point = 0; point < vertexCount; ++point) {
         NDCPosition.push_back(

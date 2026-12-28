@@ -73,7 +73,7 @@ namespace LDDrift
         {
             LDDrift::VecCol colors;
             std::pmr::vector<LDDrift::VecPos2D> positions;
-            float thickness;
+            std::float32_t thickness;
             LDDrift::JoinLineType joinLineType = LDDrift::JoinLineType::Null;
         };
 
@@ -81,7 +81,7 @@ namespace LDDrift
         {
             LDDrift::VecCol colors;
             std::pmr::vector<LDDrift::VecPos2D> positions;
-            float ColorMultiplierOnRenderColorActor_;
+            std::float32_t ColorMultiplierOnRenderColorActor_;
         };
 
         struct TextureConfig
@@ -137,7 +137,7 @@ namespace LDDrift
         void ConfigActor_Type_T(const std::uint64_t& id, const LDDrift::Angle& ROTATION,
                                 const LDDrift::CMP_Transform::Scale& SCALE, const LDDrift::VecPos2D& TRANSLATION);
         void ConfigActor_Type_C(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsOfEntity);
-        void ConfigActor_Type_G(const std::uint64_t& id, const float& thick, const LDDrift::JoinLineType& joinLineType,
+        void ConfigActor_Type_G(const std::uint64_t& id, const std::float32_t& thick, const LDDrift::JoinLineType& joinLineType,
                                 const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
                                 const LDDrift::VecCol& colors);
         void ConfigActor_Type_SHP_R(const std::uint64_t& id, const std::pmr::vector<LDDrift::VecPos2D>& pointsPositons,
@@ -192,7 +192,7 @@ namespace LDDrift
         [[nodiscard]] bool FoundActor(const std::uint64_t& id) const;
         std::optional<std::uint64_t> FindActorID(const std::string& InputNameActor);
         [[nodiscard]] bool FoundedActor(const std::string& nameActor) const noexcept;
-        void UpdateEntitiesOfScene(const float& MultiplierValue);
+        void UpdateEntitiesOfScene(const std::float32_t& MultiplierValue);
         void UpdateEntityOfScene(const std::string& ActorName);
         std::pmr::vector<CMP_SRender*> RenderComponents() noexcept;
         std::pmr::vector<CMP_Collider*> ColliderComponents() noexcept;

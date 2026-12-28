@@ -572,7 +572,7 @@ namespace
     }
 
     [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const LDDrift::VecPos2D& LeftUp_Point,
-                                                                     const float width, const float height) {
+                                                                     const std::float32_t width, const std::float32_t height) {
         std::pmr::vector<LDDrift::VecPos2D> points;
         points.push_back(LeftUp_Point);
         points.push_back(LDDrift::VecPos2D{LeftUp_Point.X + width, LeftUp_Point.Y});
@@ -581,11 +581,11 @@ namespace
         return points;
     }
 
-    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRegularPolygon(const float radius,
+    [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRegularPolygon(const std::float32_t radius,
                                                                           const int pointCount) {
         std::pmr::vector<LDDrift::VecPos2D> points;
         points.reserve(static_cast<std::size_t>(pointCount));
-        const float step = 2.0f * std::numbers::pi_v<float> / static_cast<float>(pointCount);
+        const std::float32_t step = 2.0f * std::numbers::pi_v<float> / static_cast<float>(pointCount);
         for (int index = 0; index < pointCount; ++index) {
             const float angle = step * static_cast<float>(index);
             points.emplace_back(radius * std::cos(angle), radius * std::sin(angle));

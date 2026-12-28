@@ -42,7 +42,7 @@ namespace LDDrift
     class Triangulation_S final
     {
     private:
-        static std::pmr::vector<LDDrift::VecPos2D> CreateCircle(const LDDrift::VecPos2D& center, const float radius, const int pointCount = 40);
+        static std::pmr::vector<LDDrift::VecPos2D> CreateCircle(const LDDrift::VecPos2D& center, const std::float32_t radius, const int pointCount = 40);
         static bool Polygon_CCW(const std::pmr::vector<LDDrift::VecPos2D>& geom);
         static bool Polygon_CW(const std::pmr::vector<LDDrift::VecPos2D>& geom);
 
@@ -54,11 +54,11 @@ namespace LDDrift
         static std::pmr::vector<LDDrift::VecPos2D> TriangulateForConvexOrConcaveShapes(
             std::pmr::vector<LDDrift::VecPos2D> PointsOfActor);
         // This function clears the shape and removes the messages
-        static std::pmr::vector<LDDrift::VecPos2D> BevelTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
+        static std::pmr::vector<LDDrift::VecPos2D> BevelTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick);
         // This function clears the shape and collects the messages
-        static std::pmr::vector<LDDrift::VecPos2D> RoundTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
+        static std::pmr::vector<LDDrift::VecPos2D> RoundTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick);
         // This function clears the shapes and resets the messages
-        static std::pmr::vector<LDDrift::VecPos2D> MiterTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const float& Thick);
+        static std::pmr::vector<LDDrift::VecPos2D> MiterTriangulation(const std::pmr::vector<LDDrift::VecPos2D>& points, const std::float32_t& Thick);
     };
 }
 

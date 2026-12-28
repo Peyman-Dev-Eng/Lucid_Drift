@@ -49,6 +49,7 @@
 #define TEXTURE_RENDER_COMPONENT "Texture Render Component"
 #define ENTITY_SHADER_SOURCE_MANAGER_SYSTEM "Entity Shader Source Manager"
 #define CPU_THREAD_MANAGER_SYSTEM "CPU thread manager"
+#define AUDIO_ASSET "Audio Asset"
 #include <string>
 #include <chrono>
 #include <filesystem>

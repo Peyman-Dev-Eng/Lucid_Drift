@@ -37,10 +37,10 @@ void LDDrift::AutomaticUVTextureDetection::BoundingBoxUVDetectionAlgorithm(
     // Find the smallest character and the largest value of x and y
     constexpr std::size_t FirstIndex = 0;
     const std::size_t LastIndex = geoSize - 1;
-    float min_x = geo[FirstIndex].X;
-    float min_y = geo[FirstIndex].Y;
-    float max_x = geo[LastIndex].X;
-    float max_y = geo[LastIndex].Y;
+    std::float32_t min_x = geo[FirstIndex].X;
+    std::float32_t min_y = geo[FirstIndex].Y;
+    std::float32_t max_x = geo[LastIndex].X;
+    std::float32_t max_y = geo[LastIndex].Y;
     for (const auto& point : geo) {
         min_x = std::ranges::min(min_x, point.X);
         min_y = std::ranges::min(min_y, point.Y);

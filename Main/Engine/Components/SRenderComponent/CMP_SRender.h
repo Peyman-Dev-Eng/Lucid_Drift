@@ -31,7 +31,7 @@ namespace LDDrift
     struct RenderData
     {
         std::uint64_t Id;
-        std::pmr::vector<float> VERTICES;
+        std::pmr::vector<std::float32_t> VERTICES;
     };
 
     class CMP_SRender final
@@ -40,14 +40,14 @@ namespace LDDrift
         bool Active = true;
         int use_U_VIEW_PROJECTION = 1;
         std::uint64_t ID_ACTOR;
-        std::pmr::vector<float> vertices;
-        float ColorMultiplierOnRenderColorActor = 1.0f;
+        std::pmr::vector<std::float32_t> vertices;
+        std::float32_t ColorMultiplierOnRenderColorActor = 1.0f;
 
     public:
         CMP_SRender();
         ~CMP_SRender();
         void SetID(const std::uint64_t& ActorID);
-        void SetColorMultiplierOnRenderColorActor(float ColorMultiplierOnRenderColorActor_ = 1.0f);
+        void SetColorMultiplierOnRenderColorActor(std::float32_t ColorMultiplierOnRenderColorActor_ = 1.0f);
         // This function is called first.
         void SetPoints(const std::pmr::vector<LDDrift::VecPos2D>& points); // Second stage of this function
         void SetColors(const VecCol& color); // Step three of this is a function

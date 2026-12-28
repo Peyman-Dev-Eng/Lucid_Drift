@@ -54,14 +54,14 @@ namespace LDDrift
         void SetFillColor(const LDDrift::VecCol& FillColor);
         bool RemovePoint(const LDDrift::VecPos2D& point);
         void RemoveAllPoints();
-        void EnableThickness(const float& InputThickness);
+        void EnableThickness(const std::float32_t& InputThickness);
         void EnableJoinLineAlgorithm(const JoinLineType& InputJoinLineType);
         void DisableThickness() noexcept;
         void DisableJoinLineAlgorithm() noexcept;
         void SetID(const std::uint64_t id);
         [[nodiscard]] std::uint64_t GetID() const noexcept;
         [[nodiscard]] LDDrift::VecPos2D GetPoint(const std::size_t& index) const noexcept;
-        [[nodiscard]] float GetThickness() const noexcept;
+        [[nodiscard]] std::float32_t GetThickness() const noexcept;
         [[nodiscard]] JoinLineType GetJoinLineAlgorithm() const;
         [[nodiscard]] bool IsEnableThickness() const noexcept;
         [[nodiscard]] bool IsEnableJoinLineAlgorithm() const noexcept;

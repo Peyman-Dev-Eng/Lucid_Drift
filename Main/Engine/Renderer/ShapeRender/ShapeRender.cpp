@@ -35,7 +35,7 @@
 #include "System/Core/Core.h"
 
 #define FLOAT_PERVERTEX (7)
-#define FLOAT_BYTE_SIZE sizeof(float)
+#define FLOAT_BYTE_SIZE sizeof(std::float32_t)
 #define MULTIPLE_FLOATPERVERTEX_FLOATSIZE (FLOAT_PERVERTEX * FLOAT_BYTE_SIZE)
 #define INIT_BATCH_WITH_ENTITY_COUNT (1)
 
@@ -69,10 +69,10 @@ void LDDrift::ShapeRender::ConfigureVertexAttributes() const {
     BindingBuffers();
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
-                          7 * sizeof(float), nullptr);
+                          7 * sizeof(std::float32_t), nullptr);
     glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE,
-                          7 * sizeof(float),
-                          reinterpret_cast<void*>(3 * sizeof(float)));
+                          7 * sizeof(std::float32_t),
+                          reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
     UnbindingBuffers();
@@ -439,7 +439,7 @@ void LDDrift::ShapeRender::ValidateViewProjection(const std::uint64_t ActorID, c
 
         const auto actor_info = CORE_PTR->sceneManager.GetCurrentScene()->GetActor(ActorID);
 
-        const std::pmr::vector<float> vertices = actor_info.sRenderConfig.value()->GetRenderData().VERTICES;
+        const std::pmr::vector<std::float32_t> vertices = actor_info.sRenderConfig.value()->GetRenderData().VERTICES;
 
         if (has_batch) {
             AddShape_Batch(ActorID, vertices);
@@ -553,8 +553,8 @@ void LDDrift::ShapeRender::UpdateEntityDataInVRAM(const std::uint64_t& id) const
     const auto scene = CORE_PTR->sceneManager.GetCurrentScene();
     const auto& actor = scene->GetActor(id);
     if (!actor.sRenderConfig.has_value()) return;
-    const std::pmr::vector<float> newData = actor.sRenderConfig.value()->GetRenderData().VERTICES;
-    const std::size_t newDataSize = newData.size() * sizeof(float);
+    const std::pmr::vector<std::float32_t> newData = actor.sRenderConfig.value()->GetRenderData().VERTICES;
+    const std::size_t newDataSize = newData.size() * sizeof(std::float32_t);
     if (newDataSize == ShapeData[loc].Size)
         glBufferSubData(GL_ARRAY_BUFFER, ShapeData[loc].Offset, ShapeData[loc].Size, newData.data());
     UnbindingBuffers();
@@ -591,7 +591,7 @@ void LDDrift::ShapeRender::ReallocateVBOBuffer(const GLsizeiptr newSize) {
     UnbindingBuffers();
 }
 
-void LDDrift::ShapeRender::AddToBuffer(const std::pmr::vector<float>& data) {
+void LDDrift::ShapeRender::AddToBuffer(const std::pmr::vector<std::float32_t>& data) {
     if (data.size() > std::numeric_limits<GLsizeiptr>::max()) {
         throw std::overflow_error("Vertex data size exceeds GLsizeiptr maximum");
     }
@@ -637,7 +637,7 @@ void LDDrift::ShapeRender::DeleteOpenGLPrograms(const std::size_t batch_list_loc
     target_batch.FragmentShader = 0;
 }
 
-void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr::vector<float>& data,
+void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr::vector<std::float32_t>& data,
                                          const std::string& vertex_shader_source,
                                          const std::string& fragment_shader_sourc,
                                          const int view_projecttion_use_status) {
@@ -716,7 +716,7 @@ void LDDrift::ShapeRender::AddShape_Base(const std::uint64_t id, const std::pmr:
     UnbindingBuffers();
 }
 
-void LDDrift::ShapeRender::AddShape_Batch(const std::uint64_t id, const std::pmr::vector<float>& data) {
+void LDDrift::ShapeRender::AddShape_Batch(const std::uint64_t id, const std::pmr::vector<std::float32_t>& data) {
     ShapeData.push_back({.id = id});
     ReadShapeVertices& newEntity = ShapeData[ShapeData.size() - 1];
     BindingBuffers();

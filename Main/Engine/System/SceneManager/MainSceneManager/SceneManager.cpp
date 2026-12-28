@@ -79,9 +79,9 @@ bool LDDrift::SceneManager::ChangeScene(const LDDrift::ChangeSceneMode& mode) {
                 scenes[(indexOfScene + 1) % scenes.size()].scene
             );
 
-            const float multiplierToShow = CORE_PTR->sceneAnimation.GetAnimationProcess();
+            const std::float32_t multiplierToShow = CORE_PTR->sceneAnimation.GetAnimationProcess();
             OOR_assert(multiplierToShow, 0, 1)
-            const float multiplierToHide = 1 - CORE_PTR->sceneAnimation.GetAnimationProcess();
+            const std::float32_t multiplierToHide = 1 - CORE_PTR->sceneAnimation.GetAnimationProcess();
             OOR_assert(multiplierToHide, 0, 1)
             scenes[indexOfScene].scene->UpdateEntitiesOfScene(multiplierToHide);
             scenes[(indexOfScene + 1) % scenes.size()].scene->UpdateEntitiesOfScene(multiplierToShow);

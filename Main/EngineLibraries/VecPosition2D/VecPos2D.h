@@ -54,10 +54,10 @@ namespace LDDrift
     class VecPos2D
     {
     public:
-        float Y{};
-        float X{};
+        std::float32_t Y{};
+        std::float32_t X{};
         explicit VecPos2D();
-        VecPos2D(float x, float y);
+        VecPos2D(std::float32_t x, std::float32_t y);
         VecPos2D(std::initializer_list<float> list);
         static VecPos2D Normalize(const VecPos2D& vec);
         static VecPos2D NormalLine(const VecPos2D& FirstVec, const VecPos2D& SecondVec, const char& dir);
@@ -65,25 +65,25 @@ namespace LDDrift
         static float AngleBetween(const VecPos2D& origin, const VecPos2D& a, const VecPos2D& b);
         [[nodiscard]] float Length() const noexcept;
         VecPos2D operator-(const VecPos2D& vec2) const;
-        VecPos2D operator-(const float& value) const;
+        VecPos2D operator-(const std::float32_t& value) const;
         VecPos2D operator+(const VecPos2D& vec2) const;
-        VecPos2D operator+(const float& value) const;
+        VecPos2D operator+(const std::float32_t& value) const;
         VecPos2D& operator-=(const VecPos2D& vec2);
-        VecPos2D& operator-=(const float& value);
+        VecPos2D& operator-=(const std::float32_t& value);
         VecPos2D& operator+=(const VecPos2D& vec2);
-        VecPos2D& operator+=(const float& value);
+        VecPos2D& operator+=(const std::float32_t& value);
         VecPos2D operator*(const VecPos2D& vec2) const;
-        VecPos2D operator*(const float& value) const;
+        VecPos2D operator*(const std::float32_t& value) const;
         VecPos2D operator/(const VecPos2D& vec2) const;
-        VecPos2D operator/(const float& value) const;
+        VecPos2D operator/(const std::float32_t& value) const;
         VecPos2D& operator*=(const VecPos2D& vec2);
-        VecPos2D& operator*=(const float& value);
+        VecPos2D& operator*=(const std::float32_t& value);
         VecPos2D& operator/=(const VecPos2D& vec2);
-        VecPos2D& operator/=(const float& value);
+        VecPos2D& operator/=(const std::float32_t& value);
         bool operator==(const VecPos2D& vec) const;
         bool operator!=(const VecPos2D&) const;
         VecPos2D& operator= (const VecPos2D& vec);
-        VecPos2D& operator= (const float& value);
+        VecPos2D& operator= (const std::float32_t& value);
 
         ~VecPos2D();
     };

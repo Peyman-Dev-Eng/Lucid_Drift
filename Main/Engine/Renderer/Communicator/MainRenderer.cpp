@@ -88,7 +88,7 @@ void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_SRe
     glUniformMatrix4fv(viewProjectionLocation, 1, GL_FALSE, value_ptr(viewProjection));
 
     std::pmr::vector<std::pair<std::size_t, std::size_t>> readDataFromGpu;
-    std::pmr::vector<float> vertices;
+    std::pmr::vector<std::float32_t> vertices;
     std::size_t StartFromIndex = 0;
 
     for (const CMP_SRender* RenderComponent : RenderComponents) {
@@ -100,12 +100,12 @@ void LDDrift::MainRenderer::StaticDrawer(const std::pmr::vector<LDDrift::CMP_SRe
     }
 
 
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(std::float32_t)), vertices.data(),
                  GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(0));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(0));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 7 * sizeof(std::float32_t), reinterpret_cast<void*>(3 * sizeof(std::float32_t)));
     glEnableVertexAttribArray(1);
     if (const std::size_t readDataSize = readDataFromGpu.size();
         readDataSize != 0) {

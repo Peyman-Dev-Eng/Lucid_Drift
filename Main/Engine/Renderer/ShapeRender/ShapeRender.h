@@ -162,13 +162,13 @@ namespace LDDrift
         static std::pmr::vector<std::pair<GLenum, std::string>> GetUniformVariableNames(const GLuint Program);
         [[nodiscard]] bool find_entity_render_with_VSS_and_FSS(const std::string& VSS, const std::string& FSS) const;
         void ReallocateVBOBuffer(const GLsizeiptr newSize);
-        void AddToBuffer(const std::pmr::vector<float>& data);
+        void AddToBuffer(const std::pmr::vector<std::float32_t>& data);
         void BindingBuffers() const;
         static void UnbindingBuffers();
         static void CheckProgramLinkStatus(const GLuint Program);
         void DeleteOpenGLPrograms(const std::size_t batch_list_location);
-        void AddShape_Batch(const std::uint64_t id, const std::pmr::vector<float>& data);
-        void AddShape_Base(const std::uint64_t id, const std::pmr::vector<float>& data,
+        void AddShape_Batch(const std::uint64_t id, const std::pmr::vector<std::float32_t>& data);
+        void AddShape_Base(const std::uint64_t id, const std::pmr::vector<std::float32_t>& data,
                            const std::string& vertex_shader_source, const std::string& fragment_shader_sourc,
                            int view_projecttion_use_status);
         [[nodiscard]] std::optional<std::size_t> GetLastIndexOfShapeDataArray() const;

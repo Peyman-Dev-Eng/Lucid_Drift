@@ -101,7 +101,7 @@ void LDDrift::CMP_Geometry::RemoveAllPoints() {
     geom.Reset();
 }
 
-void LDDrift::CMP_Geometry::EnableThickness(const float& InputThickness) {
+void LDDrift::CMP_Geometry::EnableThickness(const std::float32_t& InputThickness) {
     if (InputThickness <= 0.0f) {
         geom.Thickness = -1.0f; // Default to disabled state
         return;
@@ -123,13 +123,13 @@ bool LDDrift::CMP_Geometry::IsConvexGeometry() const {
     }
     bool positive = false;
     bool negative = false;
-    using eps = std::numeric_limits<float>;
+    using eps = std::numeric_limits<std::float32_t>;
     const auto PointCount = geom.Vertices.size(); // size_t -> type of variable
     for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
         const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
         const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
 
-        const float cross = LDDrift::func::CrossProduct(
+        const std::float32_t cross = LDDrift::func::CrossProduct(
             LDDrift::VecPos2D{geom.Vertices[previousPoint].x, geom.Vertices[previousPoint].y},
             LDDrift::VecPos2D{geom.Vertices[currentPoint].x, geom.Vertices[currentPoint].y},
             LDDrift::VecPos2D{geom.Vertices[nextPoint].x, geom.Vertices[nextPoint].y});
@@ -153,12 +153,12 @@ bool LDDrift::CMP_Geometry::IsConcaveGeometry() const {
     bool positive = false;
     bool negative = false;
     const auto PointCount = geom.Vertices.size(); // size_t -> type of variable
-    using eps = std::numeric_limits<float>;
+    using eps = std::numeric_limits<std::float32_t>;
     for (std::uint32_t currentPoint = 0; currentPoint < PointCount; ++currentPoint) {
         const std::uint32_t previousPoint = currentPoint == 0 ? PointCount - 1 : currentPoint - 1;
         const std::uint32_t nextPoint = (currentPoint + 1) % PointCount;
 
-        const float cross = LDDrift::func::CrossProduct(
+        const std::float32_t cross = LDDrift::func::CrossProduct(
             LDDrift::VecPos2D{geom.Vertices[previousPoint].x, geom.Vertices[previousPoint].y},
             LDDrift::VecPos2D{geom.Vertices[currentPoint].x, geom.Vertices[currentPoint].y},
             LDDrift::VecPos2D{geom.Vertices[nextPoint].x, geom.Vertices[nextPoint].y});
@@ -191,7 +191,7 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::CMP_Geometry::MakeVectorOnlyWithPos
     return result;
 }
 
-float LDDrift::CMP_Geometry::GetThickness() const noexcept {
+std::float32_t LDDrift::CMP_Geometry::GetThickness() const noexcept {
     return geom.Thickness;
 }
 

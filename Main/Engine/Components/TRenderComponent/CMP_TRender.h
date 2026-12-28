@@ -32,14 +32,14 @@
 
 namespace LDDrift
 {
-    using ArrayTextureData = std::pmr::vector<float>;
+    using ArrayTextureData = std::pmr::vector<std::float32_t>;
 
     struct TextureVERTEX
     {
-        float x;
-        float y;
-        float u;
-        float v;
+        std::float32_t x;
+        std::float32_t y;
+        std::float32_t u;
+        std::float32_t v;
     };
 
     struct TextureRenderData

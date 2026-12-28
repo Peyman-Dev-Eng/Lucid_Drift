@@ -21,3 +21,32 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "Audio.h"
+#include "System/Core/Core.h"
+#include <fstream>
+#include <sstream>
+#include <iterator>
+LDDrift::Audio::Audio() = default;
+
+LDDrift::Audio::~Audio() = default;
+
+void LDDrift::Audio::Initialize() {
+    AudioID = CORE_PTR->idGenerator.GenerateID();
+}
+
+void LDDrift::Audio::Destroy() const {
+    CORE_PTR->idGenerator.DeactivateID(AudioID);
+}
+
+void LDDrift::Audio::ReadWavFile(const std::filesystem::path& wavFilePath) {
+    std::ifstream INPUTFILE_wavAudioData(wavFilePath, std::ios::binary);
+    if (!INPUTFILE_wavAudioData.is_open()) {
+        throw LDDrift::Except(ENGINE_PROGRAM, AUDIO_ASSET,
+                              std::string(RUNTIME_ERROR_TITLE) + ": could not to open " + wavFilePath.string());
+    }
+    INPUTFILE_wavAudioData.seekg(0);
+    std::string FileStringData{
+        std::istreambuf_iterator<char>(INPUTFILE_wavAudioData), std::istreambuf_iterator<char>()
+    };
+
+
+}

@@ -78,27 +78,27 @@ void LDDrift::func::InitDeltaTime() {
 
 void LDDrift::func::TickDeltaTime() {
     currentTime = glfwGetTime();
-    deltaTime = static_cast<float>(currentTime - lastTime);
+    deltaTime = static_cast<std::float32_t>(currentTime - lastTime);
     lastTime = currentTime;
 }
 
-float LDDrift::func::GetDeltaTime() {
+std::float32_t LDDrift::func::GetDeltaTime() {
     return deltaTime;
 }
 
-float LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
+std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c) {
     return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
 }
 
-float LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
+std::float32_t LDDrift::func::CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b) {
     return (a.X * b.Y) - (a.Y * b.X);
 }
 
 LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
-                                                        const float thickness) {
+                                                        const std::float32_t thickness) {
     CMP_Geometry result;
     result.SetPointCount(6);
-    const float HalfThickness = thickness / 2.0f;
+    const std::float32_t HalfThickness = thickness / 2.0f;
     LDDrift::VecPos2D normal = LDDrift::VecPos2D::NormalLine(v1, v2);
     normal *= HalfThickness;
     // triangle one
@@ -112,11 +112,11 @@ LDDrift::CMP_Geometry LDDrift::func::CreateLineGeometry(const LDDrift::VecPos2D&
     return result;
 }
 
-float LDDrift::PointMath::GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
+std::float32_t LDDrift::PointMath::GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
     return (v2.Y - v1.Y) / (v2.X - v1.X);
 }
 
-float LDDrift::PointMath::GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
+std::float32_t LDDrift::PointMath::GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2) {
     return ((v2.X * v1.Y) - (v1.X * v2.Y)) / (v2.X - v1.X);
 }
 
@@ -125,8 +125,8 @@ LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationO
     const std::float32_t deltaA = line1.a - line2.a;
     const std::float32_t deltaB = line2.b - line1.b;
 
-    if (std::abs(deltaA) <= std::numeric_limits<float>::epsilon()) {
-        if (std::abs(deltaB) <= std::numeric_limits<float>::epsilon()) {
+    if (std::abs(deltaA) <= std::numeric_limits<std::float32_t>::epsilon()) {
+        if (std::abs(deltaB) <= std::numeric_limits<std::float32_t>::epsilon()) {
             throw LDDrift::Except(
                 "Engine",
                 "The two input lines are coincident and have infinitely many points of intersection."
@@ -149,9 +149,9 @@ LDDrift::VecPos2D LDDrift::PointMath::GetIntersectPointWithLines(const EquationO
 
 LDDrift::VecPos2D LDDrift::func::GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data) {
     LDDrift::VecPos2D ResultPoint = Data[0];
-    float max = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
+    std::float32_t max = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
     for (std::size_t point = 0; point < Data.size(); ++point) {
-        const float value = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
+        const std::float32_t value = std::sqrt(Data[0].X * Data[0].X + Data[0].Y * Data[0].Y);
         if (value > max) {
             max = value;
             ResultPoint = Data[point];
@@ -169,7 +169,7 @@ bool LDDrift::func::isEqualString(const std::string& str0, const std::string& st
     return true;
 }
 
-float LDDrift::func::DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector) {
+std::float32_t LDDrift::func::DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector) {
     return firstVector.X * secondVector.X + firstVector.Y * secondVector.Y;
 }
 
@@ -193,7 +193,7 @@ bool LDDrift::func::HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>&
         const std::size_t curPointIndex = (pointNumber + 1) % geomSize;
         const std::size_t nextPointIndex = (pointNumber + 2) % geomSize;
 
-        const float crossProductThreePointResult = CrossProduct(geometry[prevPointIndex], geometry[curPointIndex],
+        const std::float32_t crossProductThreePointResult = CrossProduct(geometry[prevPointIndex], geometry[curPointIndex],
                                                                 geometry[nextPointIndex]);
 
         if (crossProductThreePointResult > 0) {

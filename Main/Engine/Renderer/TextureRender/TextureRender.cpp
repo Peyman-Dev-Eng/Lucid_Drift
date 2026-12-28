@@ -57,8 +57,8 @@ void LDDrift::TextureRender::Initialize() {
 
     glBufferData(GL_ARRAY_BUFFER, BufferCapacity, nullptr, GL_DYNAMIC_DRAW);
 
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), static_cast<void*>(nullptr));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), reinterpret_cast<void*>(2 * sizeof(std::float32_t)));
 
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
@@ -138,7 +138,7 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
     TextureData.ColorMUL = RenderComponent->GetColorMultiplier();
     TextureData.EngineID = RenderData.ID_;
     TextureData.UseUViewProjection = RenderComponent->GetViewProjectionUsageStatus();
-    const GLsizeiptr DataSize_Bytes = static_cast<GLsizeiptr>(RenderData.OpenGLRenderData_.size() * sizeof(float));
+    const GLsizeiptr DataSize_Bytes = static_cast<GLsizeiptr>(RenderData.OpenGLRenderData_.size() * sizeof(std::float32_t));
     if (!HasAvailableSize(DataSize_Bytes)) {
         GLuint NewVBO = 0;
         const GLsizeiptr NewCapacity = std::ranges::max(BufferCapacity * 2, BufferCapacity + DataSize_Bytes);
@@ -156,8 +156,8 @@ void LDDrift::TextureRender::AddTexture(const CMP_TRender* const RenderComponent
 
         BindingBuffers();
 
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), static_cast<void*>(nullptr));
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), static_cast<void*>(nullptr));
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(std::float32_t), reinterpret_cast<void*>(2 * sizeof(std::float32_t)));
 
         glEnableVertexAttribArray(0);
         glEnableVertexAttribArray(1);
@@ -386,7 +386,7 @@ void LDDrift::TextureRender::UseFreeBuffer(const std::size_t index) {
 }
 
 void LDDrift::TextureRender::UploadNewTextureData(const std::uint64_t TextureID,
-                                                  const std::pmr::vector<float>& NewData) const {
+                                                  const std::pmr::vector<std::float32_t>& NewData) const {
     BindingBuffers();
     std::optional<std::size_t> TextureDataIndex = std::nullopt;
     for (std::size_t dataIndex = 0; dataIndex < HowToReadTextureData.size(); ++dataIndex) {

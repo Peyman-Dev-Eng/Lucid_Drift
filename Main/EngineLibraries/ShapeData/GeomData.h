@@ -41,13 +41,13 @@ namespace LDDrift
     public:
         struct Vertex
         {
-            float x, y, z;
+            std::float32_t x, y, z;
         };
 
     public:
         std::pmr::vector<Vertex> Vertices;
         LDDrift::VecCol Color;
-        float Thickness = -1; // thickness of holes
+        std::float32_t Thickness = -1; // thickness of holes
         std::optional<LDDrift::JoinLineType> JoinLineAlgorithm = std::nullopt;
         GeomData();
         GeomData(const std::pmr::vector<LDDrift::VecPos2D>& vertices,

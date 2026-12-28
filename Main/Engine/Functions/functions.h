@@ -38,7 +38,7 @@
 
 inline double lastTime;
 inline double currentTime;
-inline float deltaTime;
+inline std::float32_t deltaTime;
 
 namespace LDDrift
 {
@@ -49,12 +49,12 @@ namespace LDDrift
         std::filesystem::path GetDefaultDiskPath();
         void InitDeltaTime();
         void TickDeltaTime();
-        float GetDeltaTime();
-        float DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector);
-        float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
-        float CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
+        std::float32_t GetDeltaTime();
+        std::float32_t DotProduct(const LDDrift::VecPos2D& firstVector, const LDDrift::VecPos2D& secondVector);
+        std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b);
+        std::float32_t CrossProduct(const LDDrift::VecPos2D& a, const LDDrift::VecPos2D& b, const LDDrift::VecPos2D& c);
         LDDrift::CMP_Geometry CreateLineGeometry(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2,
-                                                 const float thickness);
+                                                 const std::float32_t thickness);
         bool HasConvexGeometry(const std::pmr::vector<LDDrift::VecPos2D>& geometry);
         LDDrift::VecPos2D GetMaxPoint(const std::pmr::vector<LDDrift::VecPos2D>& Data);
         [[nodiscard]] bool isEqualString(const std::string& str0, const std::string& str1);
@@ -69,14 +69,14 @@ namespace LDDrift
     {
         struct EquationOfaLine
         {
-            float a;
-            float b;
+            std::float32_t a;
+            std::float32_t b;
         };
 
         // This function calculates the slope of a line given two points that lie on the line as input.
-        float GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
+        std::float32_t GetLineSlope(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         // This function is like getting the slope, but with the difference that this function's output is the width of the line from the origin.
-        float GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
+        std::float32_t GetVerticalIntercept(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         EquationOfaLine GetLineData(const LDDrift::VecPos2D& v1, const LDDrift::VecPos2D& v2);
         LDDrift::VecPos2D GetIntersectPointWithLines(const EquationOfaLine& line1, const EquationOfaLine& line2);
     }

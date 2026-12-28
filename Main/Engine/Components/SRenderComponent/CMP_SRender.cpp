@@ -26,7 +26,7 @@ LDDrift::CMP_SRender::CMP_SRender() = default;
 
 LDDrift::CMP_SRender::~CMP_SRender() = default;
 
-void LDDrift::CMP_SRender::SetColorMultiplierOnRenderColorActor(const float ColorMultiplierOnRenderColorActor_) {
+void LDDrift::CMP_SRender::SetColorMultiplierOnRenderColorActor(const std::float32_t ColorMultiplierOnRenderColorActor_) {
     ColorMultiplierOnRenderColorActor = ColorMultiplierOnRenderColorActor_;
 }
 

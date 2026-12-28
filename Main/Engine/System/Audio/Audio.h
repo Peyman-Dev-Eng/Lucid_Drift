@@ -25,22 +25,48 @@
 #include <thread>
 #include <type_traits>
 #include <cstdint>
+#include <filesystem>
 #include <stdfloat>
+#include <vector>
 
 namespace LDDrift
 {
     struct AudioData_WAV
     {
-        // data
+        std::float32_t Second;
+        std::uint64_t SampleRate;
+        std::uint8_t Channels;
+        std::uint64_t StartByte;
+        std::uint8_t BlockAlign;
+        std::uint64_t ByteRate;
+        std::uint8_t BitsPerSample;
+        std::uint64_t AudioDataSize;
+        std::pmr::vector<std::int16_t> data;
     };
 
     class Audio final
     {
     private:
+        AudioData_WAV wav;
+        std::uint64_t AudioID;
+    private:
+        std::string AudioExctractorFunction_DataSection(const std::string& data);
 
     public:
         Audio();
         ~Audio();
+        void Initialize();
+        void Destroy() const;
+        void ReadWavFile(const std::filesystem::path& wavFilePath);
+    };
+
+    class AudioManager final
+    {
+        std::pmr::vector<Audio> audios;
+
+    public:
+        AudioManager();
+        ~AudioManager();
     };
 } // LDDrift
 

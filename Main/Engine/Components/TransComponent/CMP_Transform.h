@@ -37,8 +37,8 @@ namespace LDDrift
     public:
         struct Scale
         {
-            float x = 1.0f;
-            float y = 1.0f;
+            std::float32_t x = 1.0f;
+            std::float32_t y = 1.0f;
         };
 
     private:

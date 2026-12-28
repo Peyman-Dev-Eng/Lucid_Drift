@@ -153,7 +153,7 @@ std::pmr::vector<LDDrift::CMP_Collider*> LDDrift::EntityComponentSystem::GetColl
     return collider_components;
 }
 
-void LDDrift::EntityComponentSystem::BuildRenderComponents(const float& ColorMultiplier_OnActorColors) noexcept {
+void LDDrift::EntityComponentSystem::BuildRenderComponents(const std::float32_t& ColorMultiplier_OnActorColors) noexcept {
     for (const auto& entity : entities) {
         if (entity.GeometryComponentIndex.has_value() == false) {
             continue;
