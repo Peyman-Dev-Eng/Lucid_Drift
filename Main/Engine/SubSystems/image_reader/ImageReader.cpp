@@ -23,6 +23,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "ImageReader.h"
 
+#include <iostream>
+
 LDDrift::ImageReader::ImageReader() = default;
 
 LDDrift::ImageReader::ImageReader(const std::filesystem::path& imagePath) {

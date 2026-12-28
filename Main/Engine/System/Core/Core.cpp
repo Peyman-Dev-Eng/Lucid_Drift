@@ -67,6 +67,7 @@ void LDDrift::Core::InitCore() {
     textureRender.Initialize();
     // api initialization
     LDDrift::EngineAPI::SetProjectWatchTowerPTR(&projectWatchTower);
+    cpu_thread_manager.PowerOnSystem();
 }
 
 void LDDrift::Core::Begin() {
@@ -132,6 +133,7 @@ void LDDrift::Core::RunEngineFrame() {
     LDDrift::input::Mouse::GetMouseInputEvent();
     LDDrift::GUI::BeginRenderGUI();
     LDDrift::Core::CameraController();
+    cpu_thread_manager.UpdateSystem();
     shape_render.render();
     textureRender.Render();
     gui.EndRenderGUI();
@@ -152,6 +154,7 @@ void LDDrift::Core::RunGameFrame() {
         input::Mouse::GetMouseInputEvent();
         GUI::BeginRenderGUI();
         EngineAPI::tick(LDDrift::func::GetDeltaTime());
+        cpu_thread_manager.UpdateSystem();
         gui.EndRenderGUI();
         window.Update();
         input::Keyboard::Update();
@@ -174,6 +177,7 @@ void LDDrift::Core::End() {
     std::cout.rdbuf(oldC_outBuf);
     LDDrift::input::Keyboard::Destroy();
     LDDrift::input::Mouse::Destroy();
+    cpu_thread_manager.PowerOffSystem();
     LDDrift::EngineAPI::DestroyEngineAPI();
     FBO_system.Free();
     window.DestroyWindow();

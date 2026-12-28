@@ -48,6 +48,7 @@
 #define TEXTURE_COMPONENT "Texture Component"
 #define TEXTURE_RENDER_COMPONENT "Texture Render Component"
 #define ENTITY_SHADER_SOURCE_MANAGER_SYSTEM "Entity Shader Source Manager"
+#define CPU_THREAD_MANAGER_SYSTEM "CPU thread manager"
 #include <string>
 #include <chrono>
 #include <filesystem>
@@ -141,6 +142,10 @@ namespace LDDrift
         LoadTextureSucceeded,
         CreateOpenGLProgramFailed,
         CreateOpenGLProgramSucceeded,
+        ReserveCpuThreadFailed,
+        ReserveCpuThreadSucceeded,
+        FindThreadFailed,
+        FindThreadSucceeded,
     };
 
     class Log final

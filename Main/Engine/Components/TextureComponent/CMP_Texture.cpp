@@ -21,12 +21,14 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "CMP_Texture.h"
-
 #include "Except.h"
 #include "Logger.h"
 #include <cctype>
 #include <cstring>
+#include <functional>
 #include <memory>
+
+#include "System/Core/Core.h"
 
 namespace
 {
@@ -64,11 +66,11 @@ void LDDrift::CMP_Texture::Load(const std::filesystem::path& ImagePath_) {
     if (CheckImageExtension(ImagePath_)) {
         Unload();
         ImagePath = ImagePath_;
-        imageReader.LoadImage(ImagePath_);
-        const auto& image = imageReader.GetImage();
-        const std::size_t ImageSize = static_cast<std::size_t>(image.height) * image.width * image.channels;
-        PixelsData.assign(image.pixels, image.pixels + ImageSize);
-        imageReader.FreeImage();
+            imageReader.LoadImage(ImagePath.value());
+            const auto& image = imageReader.GetImage();
+            const std::size_t ImageSize = static_cast<std::size_t>(image.height) * image.width * image.channels;
+            PixelsData.assign(image.pixels, image.pixels + ImageSize);
+            imageReader.FreeImage();
         loaded = true;
     }
 }

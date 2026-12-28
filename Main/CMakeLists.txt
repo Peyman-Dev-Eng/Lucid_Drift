@@ -472,6 +472,8 @@ add_library(Engine SHARED
         # audio player - system
         Engine/System/Audio/Audio.cpp
         Engine/System/Audio/Audio.h
+        Engine/System/CpuThreadManager/CpuThreadManager.cpp
+        Engine/System/CpuThreadManager/CpuThreadManager.h
 )
 
 target_include_directories(Engine PUBLIC

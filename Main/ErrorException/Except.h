@@ -29,7 +29,7 @@
 
 namespace LDDrift
 {
-    class Except final : public std::exception
+    class Except final : private std::exception
     {
     public: // constructors and destructor
         // default constructors : start

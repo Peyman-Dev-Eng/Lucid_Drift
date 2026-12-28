@@ -59,8 +59,6 @@
 #include <utility>
 #include <vector>
 
-#include "System/Scene/Scene.h"
-
 namespace
 {
     constexpr std::string_view RootWindowName = "##LucidDriftEditorRoot";
@@ -1245,6 +1243,25 @@ namespace
     }
 
     template <typename StateT>
+    void TryToCreateTextureAsset(StateT& state, LDDrift::Core& core, const std::string& entityName,
+                                 const std::filesystem::path& TexturePath) {
+        const auto scene = core.sceneManager.GetCurrentScene();
+        const auto actor = scene->GetActor(entityName);
+        actor.textureConfig.value()->Load(TexturePath);
+        auto points = actor.geometryConfig.value()->GetPoints();
+        points = actor.transformConfig.value()->Calculate(points);
+        if (actor.colliderConfig.has_value() && actor.colliderConfig.value() != nullptr)
+            actor.colliderConfig.value()->Load(points);
+        actor.tRenderConfig.value()->SetMainData(points);
+        actor.tRenderConfig.value()->SetSubData(actor.textureConfig.value()->GetImageWidth(),
+                                                actor.textureConfig.value()->GetImageHeight(),
+                                                actor.textureConfig.value()->GetImageChannels(),
+                                                actor.textureConfig.value()->GetImagePixels());
+        core.textureRender.AddTexture(actor.tRenderConfig.value());
+        UpdateSelectedShapeGUiData(state, core);
+    }
+
+    template <typename StateT>
     void DrawInspectorPanel(StateT& state, LDDrift::GUI& gui, LDDrift::Core& core) {
         if (!state.showInspector)
             return;
@@ -1676,20 +1693,27 @@ namespace
                     if (ImGui::BeginDragDropTarget()) {
                         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LUCID_DRIFT_TEXTURE_PATH")) {
                             const std::filesystem::path& TexturePath = static_cast<const char*>(payload->Data);
-                            core.shape_render.RemoveActor(scene->FindActorID(entityName).value());
-                            core.textureRender.RemoveTexture(scene->FindActorID(entityName).value());
-                            texConfig.value()->Load(TexturePath);
-                            auto points = geometryConfig.value()->GetPoints();
-                            points = transformConfig.value()->Calculate(points);
-                            if (colliderConfig.has_value() && colliderConfig.value() != nullptr)
-                                colliderConfig.value()->Load(points);
-                            tRndConfig.value()->SetMainData(points);
-                            tRndConfig.value()->SetSubData(texConfig.value()->GetImageWidth(),
-                                                           texConfig.value()->GetImageHeight(),
-                                                           texConfig.value()->GetImageChannels(),
-                                                           texConfig.value()->GetImagePixels());
-                            core.textureRender.AddTexture(tRndConfig.value());
-                            UpdateSelectedShapeGUiData(state, core);
+                            std::jthread LoadTextureThread([&]()
+                            {
+                                core.shape_render.RemoveActor(scene->FindActorID(entityName).value());
+                                core.textureRender.RemoveTexture(scene->FindActorID(entityName).value());
+                                texConfig.value()->Load(TexturePath);
+                                auto points = geometryConfig.value()->GetPoints();
+                                points = transformConfig.value()->Calculate(points);
+                                if (colliderConfig.has_value() && colliderConfig.value() != nullptr)
+                                    colliderConfig.value()->Load(points);
+                                tRndConfig.value()->SetMainData(points);
+                                tRndConfig.value()->SetSubData(texConfig.value()->GetImageWidth(),
+                                                               texConfig.value()->GetImageHeight(),
+                                                               texConfig.value()->GetImageChannels(),
+                                                               texConfig.value()->GetImagePixels());
+                                core.textureRender.AddTexture(tRndConfig.value());
+                                UpdateSelectedShapeGUiData(state, core);
+                            });
+
+                            state.textureRenderHasActivated = true;
+                            state.shapeRenderHasActivated = false;
+                            needToRebuildEntity = true;
                         }
                         ImGui::EndDragDropTarget();
                     }
@@ -2624,8 +2648,7 @@ void LDDrift::GUI::Initialize(GLFWwindow* glfwWindow) {
         &config
     );
 
-    if (DefaultFont == nullptr)
-    {
+    if (DefaultFont == nullptr) {
         throw std::runtime_error("Failed to load Inter font");
     }
 

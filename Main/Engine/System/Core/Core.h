@@ -53,6 +53,7 @@
 #include "Renderer/FrameBufferObject/FrameBufferObject.h"
 #include "SubSystems/ID_Generator/IDGenerator.h"
 #include "System/CollisionDetection/CollisionDetection.h"
+#include "System/CpuThreadManager/CpuThreadManager.h"
 
 namespace LDDrift
 {
@@ -88,6 +89,7 @@ namespace LDDrift
         LDDrift::FrameBufferObject FBO_system;
         LDDrift::EntityShaderSourceManager entityShaderSourceManager;
         LDDrift::CollisionDetection collision_detection;
+        LDDrift::CpuThreadManager cpu_thread_manager;
 
         // functions
         explicit Core();
