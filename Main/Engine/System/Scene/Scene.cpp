@@ -253,7 +253,7 @@ std::optional<std::uint64_t> LDDrift::Scene::FindActorID(const std::string& Inpu
 void LDDrift::Scene::RemoveActor(const std::string& nameActor) {
     const auto id = FindActorID(nameActor);
     if (id.has_value() == false) return;
-    auto RemoveActorIndexFromActorRegistry_Vector = 0;
+    int RemoveActorIndexFromActorRegistry_Vector = 0;
     for (const auto& [ActorName, ActorID] : ActorRegistry) {
         if (ActorID == id.value()) {
             ActorRegistry.erase(ActorRegistry.begin() + RemoveActorIndexFromActorRegistry_Vector);
