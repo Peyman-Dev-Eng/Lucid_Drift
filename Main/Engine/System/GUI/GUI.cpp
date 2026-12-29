@@ -1068,8 +1068,7 @@ namespace
                 if (ValidStatus.hasSRenderComponent) {
                     currentStatus.sRenderConfig.value()->SetPoints(points);
                     currentStatus.sRenderConfig.value()->SetColors(currentStatus.geometryConfig.value()->GetColors());
-                    if (currentStatus.sRenderConfig.value()->GetActive())
-                        core.shape_render.AddActor(currentStatus.sRenderConfig.value());
+                    core.shape_render.AddActor(currentStatus.sRenderConfig.value());
                 }
             }
         } else if (state.textureRenderHasActivated) {
@@ -1256,12 +1255,11 @@ namespace
         if (actor.colliderConfig.has_value() && actor.colliderConfig.value() != nullptr)
             actor.colliderConfig.value()->Load(points);
         actor.tRenderConfig.value()->SetMainData(points);
+
         actor.tRenderConfig.value()->SetSubData(actor.textureConfig.value()->GetImageWidth(),
                                                 actor.textureConfig.value()->GetImageHeight(),
                                                 actor.textureConfig.value()->GetImageChannels(),
                                                 actor.textureConfig.value()->GetImagePixels());
-        core.textureRender.AddTexture(actor.tRenderConfig.value());
-        UpdateSelectedShapeGUiData(state, core);
     }
 
     template <typename StateT>
@@ -1294,6 +1292,7 @@ namespace
 
                 bool needToRebuildEntity = false;
                 bool componentChanged = false;
+                bool RefreshEntity = false;
 
                 if (transformConfig.has_value() && transformConfig.value() != nullptr &&
                     ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -1697,52 +1696,45 @@ namespace
                         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LUCID_DRIFT_TEXTURE_PATH")) {
                             const std::filesystem::path& TexturePath = static_cast<const char*>(payload->Data);
                             std::function<void()> workFunction = [
-                                    transformConfig, geometryConfig, texConfig,
-                                    colliderConfig, tRndConfig, TexturePath,
-                                    entityName, &state]() -> void
+                                    TexturePath, entityName, &state]() -> void
                             {
                                 state.dragedTextureAsset = true;
-                                const auto TargetScene = LDDrift::CORE_PTR->sceneManager.GetCurrentScene();
-                                LDDrift::CORE_PTR->shape_render.RemoveActor(TargetScene->FindActorID(entityName).value());
-                                LDDrift::CORE_PTR->textureRender.RemoveTexture(TargetScene->FindActorID(entityName).value());
-                                texConfig.value()->Load(TexturePath);
-                                auto points = geometryConfig.value()->GetPoints();
-                                points = transformConfig.value()->Calculate(points);
-                                if (colliderConfig.has_value() && colliderConfig.value() != nullptr)
-                                    colliderConfig.value()->Load(points);
-                                tRndConfig.value()->SetMainData(points);
-                                tRndConfig.value()->SetSubData(texConfig.value()->GetImageWidth(),
-                                                               texConfig.value()->GetImageHeight(),
-                                                               texConfig.value()->GetImageChannels(),
-                                                               texConfig.value()->GetImagePixels());
-                                LDDrift::CORE_PTR->textureRender.AddTexture(tRndConfig.value());
-                                UpdateSelectedShapeGUiData(state, *LDDrift::CORE_PTR);
+                                TryToCreateTextureAsset(state, *LDDrift::CORE_PTR, entityName, TexturePath);
                             };
-                            core.cpu_thread_manager.AddWork("Texture Load Asset Thread", workFunction, LDDrift::TaskPriority::Normal);
+                            core.cpu_thread_manager.AddWork("Texture Load Asset Thread", workFunction,
+                                                            LDDrift::TaskPriority::Normal);
                         }
                         ImGui::EndDragDropTarget();
                     }
                 }
 
                 if (state.dragedTextureAsset && core.cpu_thread_manager.HasEndWork("Texture Load Asset Thread")) {
-                    needToRebuildEntity = true;
+                    core.textureRender.RemoveTexture(entityID);
+                    core.shape_render.RemoveActor(entityID);
+
+                    core.textureRender.AddTexture(tRndConfig.value());
+
+                    core.cpu_thread_manager.PopID("Texture Load Asset Thread");
                     state.textureRenderHasActivated = true;
                     state.shapeRenderHasActivated = false;
                     state.dragedTextureAsset = false;
-                    core.cpu_thread_manager.PopID("Texture Load Asset Thread");
                 }
-
-                if (needToRebuildEntity)
-                    RebuildEntity(state, core, entityName);
-
-                if (componentChanged)
-                    RefreshEntityRender(state, core, entityName);
 
                 if (editingDisabled)
                     ImGui::EndDisabled();
 
                 ImGui::Separator();
                 ImGui::BeginDisabled(editingDisabled);
+                std::float32_t ContexRegionXSizeAvailable = ImGui::GetContentRegionAvail().x;
+                if (ImGui::Button("Refresh Entity", ImVec2(ContexRegionXSizeAvailable / 2, 0.0f))) {
+                    RefreshEntity = true;
+                    SetStatus(state, "Succeeded Refresh Entity");
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Rebuild Entity", ImVec2(-1.0f, 0.0f))) {
+                    needToRebuildEntity = true;
+                    SetStatus(state, "Succeeded Rebuild Entity");
+                }
                 if (ImGui::Button("Delete Entity", ImVec2(-1.0f, 0.0f)))
                     ImGui::OpenPopup("Confirm entity deletion");
                 ImGui::EndDisabled();
@@ -1763,6 +1755,12 @@ namespace
                         ImGui::CloseCurrentPopup();
                     ImGui::EndPopup();
                 }
+
+                if (needToRebuildEntity)
+                    RebuildEntity(state, core, entityName);
+
+                if (componentChanged || RefreshEntity)
+                    RefreshEntityRender(state, core, entityName);
             }
         }
         ImGui::End();
