@@ -572,7 +572,8 @@ namespace
     }
 
     [[nodiscard]] std::pmr::vector<LDDrift::VecPos2D> BuildRectangle(const LDDrift::VecPos2D& LeftUp_Point,
-                                                                     const std::float32_t width, const std::float32_t height) {
+                                                                     const std::float32_t width,
+                                                                     const std::float32_t height) {
         std::pmr::vector<LDDrift::VecPos2D> points;
         points.push_back(LeftUp_Point);
         points.push_back(LDDrift::VecPos2D{LeftUp_Point.X + width, LeftUp_Point.Y});
@@ -1053,6 +1054,7 @@ namespace
         if (state.shapeRenderHasActivated) {
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
             if (ValidStatus.hasGeometryComponent) {
+                core.textureRender.RemoveTexture(entityID.value());
                 core.shape_render.RemoveActor(entityID.value());
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
                 if (ValidStatus.hasTransformComponent) {
@@ -1074,6 +1076,7 @@ namespace
             const ActorInValidStatus ValidStatus = CheckValidActorStatus(currentStatus);
             if (ValidStatus.hasTextureComponent) {
                 core.textureRender.RemoveTexture(entityID.value());
+                core.shape_render.RemoveActor(entityID.value());
                 auto points = currentStatus.geometryConfig.value()->GetPoints();
                 points = currentStatus.transformConfig.value()->Calculate(points);
                 if (ValidStatus.hasColliderComponent)
@@ -1693,10 +1696,15 @@ namespace
                     if (ImGui::BeginDragDropTarget()) {
                         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("LUCID_DRIFT_TEXTURE_PATH")) {
                             const std::filesystem::path& TexturePath = static_cast<const char*>(payload->Data);
-                            std::jthread LoadTextureThread([&]()
+                            std::function<void()> workFunction = [
+                                    transformConfig, geometryConfig, texConfig,
+                                    colliderConfig, tRndConfig, TexturePath,
+                                    entityName, &state]() -> void
                             {
-                                core.shape_render.RemoveActor(scene->FindActorID(entityName).value());
-                                core.textureRender.RemoveTexture(scene->FindActorID(entityName).value());
+                                state.dragedTextureAsset = true;
+                                const auto TargetScene = LDDrift::CORE_PTR->sceneManager.GetCurrentScene();
+                                LDDrift::CORE_PTR->shape_render.RemoveActor(TargetScene->FindActorID(entityName).value());
+                                LDDrift::CORE_PTR->textureRender.RemoveTexture(TargetScene->FindActorID(entityName).value());
                                 texConfig.value()->Load(TexturePath);
                                 auto points = geometryConfig.value()->GetPoints();
                                 points = transformConfig.value()->Calculate(points);
@@ -1707,16 +1715,21 @@ namespace
                                                                texConfig.value()->GetImageHeight(),
                                                                texConfig.value()->GetImageChannels(),
                                                                texConfig.value()->GetImagePixels());
-                                core.textureRender.AddTexture(tRndConfig.value());
-                                UpdateSelectedShapeGUiData(state, core);
-                            });
-
-                            state.textureRenderHasActivated = true;
-                            state.shapeRenderHasActivated = false;
-                            needToRebuildEntity = true;
+                                LDDrift::CORE_PTR->textureRender.AddTexture(tRndConfig.value());
+                                UpdateSelectedShapeGUiData(state, *LDDrift::CORE_PTR);
+                            };
+                            core.cpu_thread_manager.AddWork("Texture Load Asset Thread", workFunction, LDDrift::TaskPriority::Normal);
                         }
                         ImGui::EndDragDropTarget();
                     }
+                }
+
+                if (state.dragedTextureAsset && core.cpu_thread_manager.HasEndWork("Texture Load Asset Thread")) {
+                    needToRebuildEntity = true;
+                    state.textureRenderHasActivated = true;
+                    state.shapeRenderHasActivated = false;
+                    state.dragedTextureAsset = false;
+                    core.cpu_thread_manager.PopID("Texture Load Asset Thread");
                 }
 
                 if (needToRebuildEntity)
@@ -2570,6 +2583,7 @@ struct LDDrift::GUI::State
     bool sourceChangedSinceBuild = true;
     bool textureRenderHasActivated = false;
     bool shapeRenderHasActivated = false;
+    bool dragedTextureAsset = false;
 
     ImGuiID centralDockNode = 0;
     ProjectNode projectRoot;

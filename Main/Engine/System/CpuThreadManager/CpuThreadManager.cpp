@@ -197,3 +197,9 @@ void LDDrift::CpuThreadManager::JoindWorkerThreads() {
         Worker2.thread.join();
     }
 }
+
+void LDDrift::CpuThreadManager::PopID(const std::string& str_id) {
+    if (WorkList.contains(str_id)) {
+        WorkList.erase(str_id);
+    }
+}

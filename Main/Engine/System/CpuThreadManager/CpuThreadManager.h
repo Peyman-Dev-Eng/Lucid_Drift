@@ -118,6 +118,7 @@ namespace LDDrift
     public:
         CpuThreadManager();
         ~CpuThreadManager();
+        void PopID(const std::string& str_id);
         void PowerOnSystem();
         void PowerOffSystem();
         void ReloadSystem();
