@@ -101,7 +101,8 @@ namespace LDDrift
         bool Worker2OnProccess = false;
         bool Worker3OnProccess = false;
 
-        bool ContainsWork = false;
+        bool ContainsWork_BeforeFrame = false;
+        bool ContainsWork_MainFrame = false;
 
         bool HasDeadSystem = false;
 

@@ -27,7 +27,7 @@
 LDDrift::CpuThreadManager::CpuThreadManager() {
     ThreadWorker1CommandRun = [this]() -> void
     {
-        while (ContainsWork) {
+        while (ContainsWork_MainFrame) {
             const auto Work = GetNewWork();
             if (Work.has_value()) {
                 Worker1OnProccess = true;
@@ -40,12 +40,25 @@ LDDrift::CpuThreadManager::CpuThreadManager() {
 
     ThreadWorker2CommandRun = [this]() -> void
     {
-        while (ContainsWork) {
+        while (ContainsWork_MainFrame) {
             const auto Work = GetNewWork();
             if (Work.has_value()) {
                 Worker2OnProccess = true;
                 Work.value().WorkFunction();
                 Worker2OnProccess = false;
+                EndedWorks.insert(Work.value());
+            }
+        }
+    };
+
+    ThreadWorker3CommandRun = [this]() -> void
+    {
+        while (ContainsWork_MainFrame) {
+            const auto Work = GetNewWork();
+            if (Work.has_value()) {
+                Worker3OnProccess = true;
+                Work.value().WorkFunction();
+                Worker3OnProccess = false;
                 EndedWorks.insert(Work.value());
             }
         }
@@ -101,15 +114,16 @@ void LDDrift::CpuThreadManager::ReUseWorkFromEndedWorks(const std::string& str_i
 
 void LDDrift::CpuThreadManager::IsContainWork() {
     if (!HighPriorityWorkQueue.empty() || !NormalPriorityWorkQueue.empty() || !LowPriorityWorkQueue.empty()) {
-        ContainsWork = true;
+        ContainsWork_MainFrame = true;
     } else {
-        ContainsWork = false;
+        ContainsWork_MainFrame = false;
     }
 }
 
 void LDDrift::CpuThreadManager::PowerOnSystem() {
     Worker1.thread = std::jthread(ThreadWorker1CommandRun);
     Worker2.thread = std::jthread(ThreadWorker2CommandRun);
+    Worker3.thread = std::jthread(ThreadWorker3CommandRun);
 }
 
 void LDDrift::CpuThreadManager::PowerOffSystem() {
@@ -119,6 +133,9 @@ void LDDrift::CpuThreadManager::PowerOffSystem() {
     }
     if (Worker2.thread.joinable()) {
         Worker2.thread.join();
+    }
+    if (Worker3.thread.joinable()) {
+        Worker3.thread.join();
     }
     HasDeadSystem = true;
 }
@@ -178,14 +195,16 @@ void LDDrift::CpuThreadManager::PopWorkFromWorkList(const std::string& str_id) {
 void LDDrift::CpuThreadManager::ReloadSystem() {
     Worker1.thread = std::jthread(ThreadWorker1CommandRun);
     Worker2.thread = std::jthread(ThreadWorker2CommandRun);
+    Worker3.thread = std::jthread(ThreadWorker3CommandRun);
 }
 
 void LDDrift::CpuThreadManager::UpdateSystem() {
+    ContainsWork_BeforeFrame = ContainsWork_MainFrame;
     IsContainWork();
-    if (!ContainsWork) {
-        JoindWorkerThreads();
-    } else {
+    if (ContainsWork_BeforeFrame == false && ContainsWork_MainFrame == true) {
         ReloadSystem();
+    } else if (ContainsWork_BeforeFrame == true && ContainsWork_MainFrame == false) {
+        JoindWorkerThreads();
     }
 }
 
@@ -195,6 +214,9 @@ void LDDrift::CpuThreadManager::JoindWorkerThreads() {
     }
     if (Worker2.thread.joinable()) {
         Worker2.thread.join();
+    }
+    if (Worker3.thread.joinable()) {
+        Worker3.thread.join();
     }
 }
 
