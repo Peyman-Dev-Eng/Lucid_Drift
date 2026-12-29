@@ -493,7 +493,6 @@ target_link_libraries(Engine PUBLIC
         CODE_PATHFINDER
         IMAGE_READER stb_image
         VEC_POS_3D logger exc
-        CVECTOR
 )
 
 if (WIN32)
