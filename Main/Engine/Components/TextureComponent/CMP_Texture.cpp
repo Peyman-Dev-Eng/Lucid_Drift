@@ -64,13 +64,13 @@ LDDrift::CMP_Texture::~CMP_Texture() {
 
 void LDDrift::CMP_Texture::Load(const std::filesystem::path& ImagePath_) {
     if (CheckImageExtension(ImagePath_)) {
-        Unload();
+        PixelsData.clear();
         ImagePath = ImagePath_;
-            imageReader.LoadImage(ImagePath.value());
-            const auto& image = imageReader.GetImage();
-            const std::size_t ImageSize = static_cast<std::size_t>(image.height) * image.width * image.channels;
-            PixelsData.assign(image.pixels, image.pixels + ImageSize);
-            imageReader.FreeImage();
+        imageReader.LoadImage(ImagePath.value());
+        const auto& image = imageReader.GetImage();
+        const std::size_t ImageSize = static_cast<std::size_t>(image.height) * image.width * image.channels;
+        PixelsData.assign(image.pixels, image.pixels + ImageSize);
+        imageReader.FreeImage();
         loaded = true;
     }
 }
