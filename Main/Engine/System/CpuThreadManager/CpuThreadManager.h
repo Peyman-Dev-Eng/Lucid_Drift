@@ -94,6 +94,9 @@ namespace LDDrift
     class CpuThreadManager
     {
     private:
+
+        static const char* SystemName;
+
         std::function<void()> ThreadWorker1CommandRun;
         std::function<void()> ThreadWorker2CommandRun;
         std::function<void()> ThreadWorker3CommandRun;
@@ -146,6 +149,7 @@ namespace LDDrift
         [[nodiscard]] bool HasEndWork(const std::string& Work_strID) const;
         void ReUseWorkFromEndedWorks(const std::string& str_id);
         void UpdateSystem();
+        static std::string GetSystemName();
     };
 } // LDDrift
 

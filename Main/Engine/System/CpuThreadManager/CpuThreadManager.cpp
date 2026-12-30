@@ -21,8 +21,13 @@
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
 #include "CpuThreadManager.h"
+
+#include <string>
+
 #include "Except.h"
 #include "Logger.h"
+
+const char* LDDrift::CpuThreadManager::SystemName = "Cpu Thread Manager";
 
 LDDrift::CpuThreadManager::CpuThreadManager() {
     ThreadWorker1CommandRun = [this]() -> void
@@ -253,3 +258,28 @@ void LDDrift::CpuThreadManager::ReserveThread(const std::string& str_id,
     });
 }
 
+void LDDrift::CpuThreadManager::BreakReservedThread(const std::string& str_id) {
+    const std::optional<std::size_t> ThreadLocation = FindThreadInReservedThreadList(str_id);
+    if (!ThreadLocation.has_value())
+        throw LDDrift::Except(
+            ENGINE_PROGRAM, CPU_THREAD_MANAGER_SYSTEM,
+            std::string(RUNTIME_ERROR_TITLE) + ": can not find thread with id: " + str_id);
+    RThread& targetThread = ReservedThreads[ThreadLocation.value()];
+
+    if (targetThread.IsFinished.load(std::memory_order_relaxed)) {
+        throw LDDrift::Except(
+            ENGINE_PROGRAM, CPU_THREAD_MANAGER_SYSTEM,
+            std::string(RUNTIME_ERROR_TITLE) + ": has finihed thread work -> thread string id: " + str_id);
+    }
+    if (!targetThread.thread.request_stop()) {
+        throw LDDrift::Except(
+            ENGINE_PROGRAM, CPU_THREAD_MANAGER_SYSTEM,
+            std::string(LOGIC_ERROR_TITLE) +
+            ": can not send request stop for thread -> target thread string id: " +
+            str_id);
+    }
+}
+
+std::string LDDrift::CpuThreadManager::GetSystemName() {
+    return SystemName;
+}
