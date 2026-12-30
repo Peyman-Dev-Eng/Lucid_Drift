@@ -23,6 +23,8 @@
 #include "SceneManager.h"
 #include "System/Core/Core.h"
 
+const char* LDDrift::SceneManager::SystemName = "Scene Manager System";
+
 LDDrift::SceneManager::SceneManager() = default;
 
 LDDrift::SceneManager::~SceneManager() {
@@ -236,4 +238,8 @@ void LDDrift::SceneManager::SendCurrentSceneDataToRendererSystem() const {
         if (actorInfo.sRenderConfig.has_value() && actorInfo.sRenderConfig.value()->GetActive())
             CORE_PTR->shape_render.AddActor(actorInfo.sRenderConfig.value());
     }
+}
+
+std::string LDDrift::SceneManager::GetSystemName() {
+    return SystemName;
 }

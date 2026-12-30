@@ -70,6 +70,7 @@ namespace LDDrift
 
     private:
         std::pmr::vector<SCENE_DATA> scenes;
+        static const char* SystemName;
 
     public:
         SceneManager();
@@ -86,6 +87,7 @@ namespace LDDrift
         void SendCurrentSceneDataToRendererSystem() const;
         LDDrift::Scene* GetDefaultScene();
         [[nodiscard]] std::string GetCurrentSceneName() const;
+        static std::string GetSystemName();
     };
 }
 
