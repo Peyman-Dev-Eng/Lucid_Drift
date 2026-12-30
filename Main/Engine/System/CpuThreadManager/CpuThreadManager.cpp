@@ -225,3 +225,31 @@ void LDDrift::CpuThreadManager::PopID(const std::string& str_id) {
         WorkList.erase(str_id);
     }
 }
+
+std::optional<std::size_t> LDDrift::CpuThreadManager::FindThreadInReservedThreadList(const std::string& str_id) const {
+    const std::size_t reservedListSize = ReservedThreads.size();
+    for (std::size_t thread = 0; thread < reservedListSize; ++thread) {
+        if (ReservedThreads[thread].ThreadStringID == str_id) {
+            return thread;
+        }
+    }
+    return std::nullopt;
+}
+
+void LDDrift::CpuThreadManager::ReserveThread(const std::string& str_id,
+                                              const std::function<void()>& TargetWorkFunction) {
+    if (FindThreadInReservedThreadList(str_id).has_value()) return;
+
+
+    ReservedThreads.emplace_back(str_id);
+
+    RThread& NewThread = ReservedThreads.back();
+
+    NewThread.ThreadStringID = str_id;
+    NewThread.thread = std::jthread([&NewThread, TargetWorkFunction]() -> void
+    {
+        TargetWorkFunction();
+        NewThread.IsFinished.store(true, std::memory_order_relaxed);
+    });
+}
+

@@ -26,13 +26,11 @@
 #include <thread>
 #include <functional>
 #include <mutex>
-#include <condition_variable>
-#include <semaphore>
 #include <type_traits>
 #include <queue>
 #include <optional>
 #include <unordered_set>
-#include <tuple>
+#include <atomic>
 #define HIGH_WORK_LIST_STRING_NAME "HIGH"
 #define NORMAL_WORK_LIST_STRING_NAME "NORMAL"
 #define LOW_WORK_LIST_STRING_NAME "LOW"
@@ -77,10 +75,25 @@ namespace LDDrift
         Work WorkOnProccess;
     };
 
+    struct RThread /* Reserve Thread */
+    {
+        std::string ThreadStringID;
+        std::atomic_bool IsFinished = false;
+        std::jthread thread;
+
+        RThread() = default;
+
+        RThread(const RThread&) = delete;
+        RThread& operator=(const RThread&) = delete;
+
+        RThread(RThread&& Other) noexcept :
+        IsFinished(Other.IsFinished.load(std::memory_order_relaxed)),
+        thread(std::move(Other.thread)) {}
+    };
+
     class CpuThreadManager
     {
     private:
-
         std::function<void()> ThreadWorker1CommandRun;
         std::function<void()> ThreadWorker2CommandRun;
         std::function<void()> ThreadWorker3CommandRun;
@@ -106,6 +119,8 @@ namespace LDDrift
 
         bool HasDeadSystem = false;
 
+        std::pmr::vector<RThread> ReservedThreads;
+
         // std::string = work name  | - |  std::string = list name
         std::unordered_map<std::string, std::string> WorkList;
 
@@ -115,6 +130,7 @@ namespace LDDrift
         void PopWorkFromWorkList(const std::string& str_id);
         std::optional<Work> GetNewWork();
         void IsContainWork();
+        [[nodiscard]] std::optional<std::size_t> FindThreadInReservedThreadList(const std::string& str_id) const;
 
     public:
         CpuThreadManager();
@@ -125,6 +141,8 @@ namespace LDDrift
         void ReloadSystem();
         void AddWork(const std::string& str_id, const ThreadWork& WorkFunction,
                      const TaskPriority& task_priority = TaskPriority::Low);
+        void ReserveThread(const std::string& str_id, const std::function<void()>& TargetWorkFunction);
+        void BreakReservedThread(const std::string& str_id);
         [[nodiscard]] bool HasEndWork(const std::string& Work_strID) const;
         void ReUseWorkFromEndedWorks(const std::string& str_id);
         void UpdateSystem();
