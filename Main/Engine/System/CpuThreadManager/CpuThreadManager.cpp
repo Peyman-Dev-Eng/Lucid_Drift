@@ -27,7 +27,7 @@
 #include "Except.h"
 #include "Logger.h"
 
-const char* LDDrift::CpuThreadManager::SystemName = "Cpu Thread Manager";
+const char* LDDrift::CpuThreadManager::SystemName = "Cpu Thread Manager System";
 
 LDDrift::CpuThreadManager::CpuThreadManager() {
     ThreadWorker1CommandRun = [this]() -> void
