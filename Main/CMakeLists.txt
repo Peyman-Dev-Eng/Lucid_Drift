@@ -344,27 +344,27 @@ add_library(Engine SHARED
         # glad - OpenGL
         ${LUCID_DRIFT_ROOT}/glad.c
 
-        # System - input
+        # input - system
         Engine/System/Input/input.cpp
         Engine/System/Input/input.h
 
-        # System - Window
+        # window - system
         Engine/System/Window/Window.cpp
         Engine/System/Window/Window.h
 
-        # Renderer
+        # Renderer - system
         Engine/Renderer/ShapeRender/ShapeRender.cpp
         Engine/Renderer/ShapeRender/ShapeRender.h
 
-        # Triangulation
+        # Triangulation - system
         Engine/System/Triangulation/Triangulation.cpp
         Engine/System/Triangulation/Triangulation.h
 
-        # Point Hit Testing
+        # Point Hit Testing - subsystem
         Engine/SubSystems/PointHitTesting/PointHitTesting.cpp
         Engine/SubSystems/PointHitTesting/PointHitTesting.h
 
-        # Dear ImGui
+        # Dear ImGui - lib
         ${LUCID_DRIFT_ROOT}/ThirdParty/imgui/imgui.cpp
         ${LUCID_DRIFT_ROOT}/ThirdParty/imgui/imgui_draw.cpp
         ${LUCID_DRIFT_ROOT}/ThirdParty/imgui/imgui_tables.cpp
@@ -373,7 +373,7 @@ add_library(Engine SHARED
         ${LUCID_DRIFT_ROOT}/ThirdParty/imgui/backends/imgui_impl_glfw.cpp
         ${LUCID_DRIFT_ROOT}/ThirdParty/imgui/backends/imgui_impl_opengl3.cpp
 
-        # Graphical User Interface System
+        # Graphical User Interface System - system
         Engine/System/GUI/GUI.cpp
         Engine/System/GUI/GUI.h
 
@@ -409,7 +409,7 @@ add_library(Engine SHARED
         Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.cpp
         Engine/System/SceneManager/SceneChangeAnimation/SceneAnimation.h
 
-        # vec position 3d
+        # vec position 3d - lib
         EngineLibraries/VecPosition3D/VecPos3D.cpp
         EngineLibraries/VecPosition3D/VecPos3D.h
 
@@ -417,15 +417,15 @@ add_library(Engine SHARED
         Engine/SubSystems/Logger/Logger.cpp
         Engine/SubSystems/Logger/Logger.h
 
-        # entity - system
+        # entity component system - system
         Engine/System/ECS/EntityComponentSystem.cpp
         Engine/System/ECS/EntityComponentSystem.h
 
-        # collider component
+        # collider - component
         Engine/Components/ColliderComponent/CMP_Collider.cpp
         Engine/Components/ColliderComponent/CMP_Collider.h
 
-        # transform component
+        # transform - component
         Engine/Components/TransComponent/CMP_Transform.cpp
         Engine/Components/TransComponent/CMP_Transform.h
 
@@ -433,11 +433,11 @@ add_library(Engine SHARED
         Engine/SubSystems/ID_Generator/IDGenerator.cpp
         Engine/SubSystems/ID_Generator/IDGenerator.h
 
-        # geometry component
+        # geometry - component
         Engine/Components/GeometryComponent/CMP_Geometry.cpp
         Engine/Components/GeometryComponent/CMP_Geometry.h
 
-        # render component
+        # render - component
         Engine/Components/SRenderComponent/CMP_SRender.cpp
         Engine/Components/SRenderComponent/CMP_SRender.h
 
@@ -445,11 +445,11 @@ add_library(Engine SHARED
         Engine/Renderer/FrameBufferObject/FrameBufferObject.cpp
         Engine/Renderer/FrameBufferObject/FrameBufferObject.h
 
-        # texture component
+        # texture - component
         Engine/Components/TextureComponent/CMP_Texture.cpp
         Engine/Components/TextureComponent/CMP_Texture.h
 
-        # texture render component
+        # texture render - component
         Engine/Components/TRenderComponent/CMP_TRender.cpp
         Engine/Components/TRenderComponent/CMP_TRender.h
 
@@ -472,8 +472,14 @@ add_library(Engine SHARED
         # audio player - system
         Engine/System/Audio/Audio.cpp
         Engine/System/Audio/Audio.h
+
+        # cpu thread manager - system
         Engine/System/CpuThreadManager/CpuThreadManager.cpp
         Engine/System/CpuThreadManager/CpuThreadManager.h
+
+        # system thread dispather - system
+        Engine/System/SystemThreadDispatcher/SystemThreadDispatcher.cpp
+        Engine/System/SystemThreadDispatcher/SystemThreadDispatcher.h
 )
 
 target_include_directories(Engine PUBLIC
