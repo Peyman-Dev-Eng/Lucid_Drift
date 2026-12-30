@@ -25,6 +25,8 @@
 #include "Except.h"
 #include "functions.h"
 
+const char* LDDrift::Triangulation_S::SystemName = "Triangulation Shape System";
+
 LDDrift::Triangulation_S::Triangulation_S() = default;
 
 LDDrift::Triangulation_S::~Triangulation_S() = default;
@@ -286,4 +288,8 @@ std::pmr::vector<LDDrift::VecPos2D> LDDrift::Triangulation_S::RoundTriangulation
         }
     }
     return result;
+}
+
+std::string LDDrift::Triangulation_S::GetSystemName() {
+    return SystemName;
 }
