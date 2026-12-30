@@ -23,6 +23,8 @@
 #include "SceneAnimation.h"
 #include <System/Scene/Scene.h>
 
+const char* LDDrift::SceneAnimation::SystemName = "Scene Animation System";
+
 LDDrift::SceneAnimation::SceneAnimation() :
     animation(false, false, 0.0, 0.0, chs::time_point::min(), 0.0) {}
 
@@ -96,6 +98,10 @@ double LDDrift::SceneAnimation::GetAnimationProcess() const {
         return ANIMATION_IN_DEFAULT_MODE;
     }
     return animation.animationProcess;
+}
+
+std::string LDDrift::SceneAnimation::GetSystemName() {
+    return SystemName;
 }
 
 LDDrift::EndAnimation::EndAnimation() = default;

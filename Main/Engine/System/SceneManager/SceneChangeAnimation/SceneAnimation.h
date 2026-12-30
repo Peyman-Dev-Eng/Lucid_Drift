@@ -97,6 +97,8 @@ namespace LDDrift
         const std::float32_t SmoothAnimationDurationTime = 3;
         const std::float32_t SuddenlyAnimationDurationTime = 0.1;
 
+        static const char* SystemName;
+
         std::optional<ChangeSceneMode> changeSceneMode;
 
     public:
@@ -107,6 +109,7 @@ namespace LDDrift
         void SmoothAnimation(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
         // suddenly algorithm functions
         void SuddenlyAnimation(LDDrift::Scene* currentScene, LDDrift::Scene* nextScene);
+        static std::string GetSystemName();
     };
 }
 
