@@ -76,6 +76,7 @@ namespace LDDrift
         };
 
     private:
+        static const char* SystemName;
         LDDrift::Core* core = nullptr;
         LDDrift::ShapeRender* s_renderer;
         GLFWwindow* screen{nullptr};
@@ -113,6 +114,7 @@ namespace LDDrift
         [[nodiscard]] const LDDrift::VecPos2D& GetWindowResolution() const;
         void Update();
         [[nodiscard]] bool ScreenIsOpen() const;
+        static std::string GetSystemName();
         ~Window();
     };
 }

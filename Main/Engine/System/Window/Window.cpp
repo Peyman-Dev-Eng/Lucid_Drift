@@ -26,6 +26,8 @@
 #include "System/Input/input.h"
 #include "SubSystems/Transformer/Transformer.h"
 
+const char* LDDrift::Window::SystemName = "Window System";
+
 LDDrift::Window::Window() : s_renderer(nullptr) {
     GLB_assert(glfwInit())
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
@@ -286,4 +288,8 @@ int LDDrift::Window::GetRefreshRate() const {
 
 int LDDrift::Window::GetFPS() const {
     return settings.FPS;
+}
+
+std::string LDDrift::Window::GetSystemName() {
+    return SystemName;
 }
