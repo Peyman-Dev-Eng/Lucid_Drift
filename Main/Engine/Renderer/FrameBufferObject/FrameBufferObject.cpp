@@ -27,6 +27,8 @@
 
 #include "Logger.h"
 
+const char* LDDrift::FrameBufferObject::SystemName = "Frame Buffer Object System";
+
 LDDrift::FrameBufferObject::FrameBufferObject() = default;
 
 LDDrift::FrameBufferObject::~FrameBufferObject() = default;
@@ -368,4 +370,8 @@ void LDDrift::FrameBufferObject::Resolve() const {
     glBlitFramebuffer(0, 0, FBOWidth, FBOHeight,
                       0, 0, FBOWidth, FBOHeight,
                       GL_COLOR_BUFFER_BIT,GL_NEAREST);
+}
+
+std::string LDDrift::FrameBufferObject::GetSystemName() {
+    return SystemName;
 }

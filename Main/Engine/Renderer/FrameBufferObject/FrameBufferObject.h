@@ -20,13 +20,10 @@
 // This header is a guide, not the complete legal terms. Read LICENSE and
 // ADDITIONAL-TERMS.md for the full conditions, especially before redistribution.
 
-//
-// Created by Develepment on 12/6/26.
-//
-
 #ifndef LUCID_DRIFT_FRAME_BUFFER_OBJECT_H
 #define LUCID_DRIFT_FRAME_BUFFER_OBJECT_H
 #include <cstdint>
+#include <string>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -35,6 +32,9 @@ namespace LDDrift
     class FrameBufferObject final
     {
     private:
+
+        static const char* SystemName;
+
         GLuint MSAADepthStencil = 0;
         const GLsizei Samples = 4;
         GLuint MSAAFBO;
@@ -56,6 +56,7 @@ namespace LDDrift
         void Resolve() const;
         [[nodiscard]] GLuint GetFinalTexture() const;
         void Free();
+        static std::string GetSystemName();
     };
 }
 
