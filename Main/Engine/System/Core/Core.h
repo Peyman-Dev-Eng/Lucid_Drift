@@ -67,6 +67,7 @@ namespace LDDrift
         void CameraController();
 
     public:
+        static const char* SystemName;
         std::stringstream consoleBuffer;
         std::streambuf* oldC_outBuf = nullptr;
         bool engineRun = true;
@@ -96,6 +97,7 @@ namespace LDDrift
         void Begin();
         void EngineHandler();
         void End();
+        static const char* GetSystemName();
         ~Core();
     }; // class Core
     inline LDDrift::Core* CORE_PTR = nullptr;

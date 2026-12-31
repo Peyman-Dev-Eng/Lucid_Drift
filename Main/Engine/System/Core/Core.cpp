@@ -23,6 +23,8 @@
 #include "Core.h"
 #define LUCID_DRIFT_ENGINE_FPS_LIMIT 14
 
+const char* LDDrift::Core::SystemName = "Core System";
+
 LDDrift::Core::Core() = default;
 
 void LDDrift::Core::InitCore() {
@@ -181,6 +183,10 @@ void LDDrift::Core::End() {
     LDDrift::EngineAPI::DestroyEngineAPI();
     FBO_system.Free();
     window.DestroyWindow();
+}
+
+const char* LDDrift::Core::GetSystemName() {
+    return SystemName;
 }
 
 LDDrift::Core::~Core() = default;
