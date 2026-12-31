@@ -39,6 +39,8 @@
 #define MULTIPLE_FLOATPERVERTEX_FLOATSIZE (FLOAT_PERVERTEX * FLOAT_BYTE_SIZE)
 #define INIT_BATCH_WITH_ENTITY_COUNT (1)
 
+const char* LDDrift::ShapeRender::SystemName = "Shape Render System";
+
 GLuint LDDrift::ShapeRender::Compile(const GLenum type, const char* source) {
     const GLuint shader = glCreateShader(type);
     if (shader == 0)
@@ -771,6 +773,10 @@ void LDDrift::ShapeRender::RemoveShapeFromShapeDataList(const std::uint64_t id) 
 
     const auto remove_position_iterator = ShapeData.begin() + find_location;
     ShapeData.erase(remove_position_iterator);
+}
+
+std::string LDDrift::ShapeRender::GetSystemName() {
+    return SystemName;
 }
 
 LDDrift::ShapeRender::ShapeRender() = default;

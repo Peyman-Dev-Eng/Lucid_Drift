@@ -139,6 +139,8 @@ namespace LDDrift
             std::pmr::vector<UniformVariableDetails> uniformVariables;
         };
 
+        static const char* SystemName;
+
     private: // OpenGL data
         std::pmr::vector<BatchRender> BatchRenderList;
         std::pmr::vector<ReadShapeVertices> ShapeData;
@@ -191,6 +193,7 @@ namespace LDDrift
         void SetViewMatrix(const glm::mat4& view_projection);
         void render() const;
         void DeleteBuffer();
+        static std::string GetSystemName();
         ~ShapeRender();
     };
 }
