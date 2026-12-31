@@ -24,6 +24,8 @@
 #include <typeinfo>
 #include "System/Core/Core.h"
 
+const char* LDDrift::Scene::SystemName = "Scene System";
+
 LDDrift::Scene::Scene() = default;
 
 LDDrift::Scene::~Scene() = default;
@@ -316,4 +318,8 @@ LDDrift::Scene::ActorInfo LDDrift::Scene::GetActor(const std::uint64_t id) {
 
 std::pmr::vector<LDDrift::CMP_Geometry*> LDDrift::Scene::GeometryComponents() noexcept {
     return entity_component_system.GetGeometryComponents();
+}
+
+std::string LDDrift::Scene::GetSystemName() {
+    return SystemName;
 }

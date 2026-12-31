@@ -128,6 +128,7 @@ namespace LDDrift
         };
 
     private:
+        static const char* SystemName;
         // defaults
         bool hasData = false;
         EntityComponentSystem entity_component_system;
@@ -200,6 +201,7 @@ namespace LDDrift
         [[nodiscard]] std::pmr::vector<std::string> GetActorNames() const;
         // scene background
         void SetSceneBackground(const std::filesystem::path& path);
+        static std::string GetSystemName();
         ~Scene();
 
     private:
