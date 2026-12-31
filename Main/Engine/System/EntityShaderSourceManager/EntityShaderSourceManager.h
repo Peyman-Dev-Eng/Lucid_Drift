@@ -26,6 +26,7 @@ namespace LDDrift
     class EntityShaderSourceManager
     {
     private:
+        static const char* SystemName;
         std::pmr::vector<EntityShaderSource> sources;
         using DeferenceType = std::pmr::vector<EntityShaderSource>::difference_type;
 
@@ -44,6 +45,7 @@ namespace LDDrift
         [[nodiscard]] bool IsUseVertexShader(const std::uint64_t id) const;
         [[nodiscard]] bool IsUseFragmentShader(const std::uint64_t id) const;
         [[nodiscard]] std::optional<std::filesystem::path> GetShaderSourceLocation(const std::uint64_t id, const ShaderSourceType& ShaderType) const;
+        static std::string GetSystemName();
     };
 }
 

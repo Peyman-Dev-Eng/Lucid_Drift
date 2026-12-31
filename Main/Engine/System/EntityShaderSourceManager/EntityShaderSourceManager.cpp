@@ -1,7 +1,8 @@
 #include "EntityShaderSourceManager.h"
-
 #include "Except.h"
 #include "Logger.h"
+
+const char* LDDrift::EntityShaderSourceManager::SystemName = "Entity Shader Source Manager System";
 
 LDDrift::EntityShaderSourceManager::EntityShaderSourceManager() = default;
 
@@ -99,4 +100,8 @@ std::optional<std::filesystem::path> LDDrift::EntityShaderSourceManager::GetShad
         }
     }
     return std::nullopt;
+}
+
+std::string LDDrift::EntityShaderSourceManager::GetSystemName() {
+    return SystemName;
 }
