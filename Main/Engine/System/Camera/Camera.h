@@ -40,6 +40,8 @@ namespace LDDrift
             bool isEqualCameraPositionAndShapePos = false;
         };
 
+        static const char* SystemName;
+
         ShapeFollowing shapeFollowing;
 
         LDDrift::Core* core = nullptr;
@@ -68,6 +70,7 @@ namespace LDDrift
         void MoveDown();
         void MoveLeft();
         void MoveRight();
+        static std::string GetSystemName();
     };
 } // LDDrift
 

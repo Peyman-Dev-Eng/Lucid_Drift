@@ -23,6 +23,8 @@
 #include "Camera.h"
 #include <System/Core/Core.h>
 
+const char* LDDrift::Camera::SystemName = "Camera System";
+
 void LDDrift::Camera::MoveUp() {
     position.Y += (speed * LDDrift::func::GetDeltaTime());
     const auto viewProjection = core->mainRenderer.UpdateViewMatrix();
@@ -184,4 +186,8 @@ void LDDrift::Camera::FallowTargetShape() {
         core->shape_render.SetViewMatrix(viewProjection);
         core->textureRender.SetViewMatrix(viewProjection);
     }
+}
+
+std::string LDDrift::Camera::GetSystemName() {
+    return SystemName;
 }
