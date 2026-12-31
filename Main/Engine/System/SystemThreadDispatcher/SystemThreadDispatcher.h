@@ -23,9 +23,65 @@
 #ifndef LUCID_DRIFT_SYSTEMTHREADDISPATCHER_H
 #define LUCID_DRIFT_SYSTEMTHREADDISPATCHER_H
 
+#include <vector>
+#include <string>
+#include <concepts>
+#include <functional>
+#include <System/Core/Core.h>
+
 namespace LDDrift
 {
-    class SystemThreadDispatcher {};
+    template <typename T> concept HasRunSystem = requires(T system)
+    {
+        { system.RunSystem() } -> std::same_as<void>;
+    };
+
+    class SystemThreadDispatcher final
+    {
+    private:
+        LDDrift::Core* core = nullptr;
+
+        std::pmr::vector<std::string> IgnoringSystem;
+
+    public:
+        SystemThreadDispatcher();
+        ~SystemThreadDispatcher();
+        void InitIgnoringSystemList();
+        void SetCorePointer(LDDrift::Core* const _core_);
+
+        template <typename System_T> requires std::is_class_v<System_T>
+        void ConnectSystemToThread(const System_T& system) {
+            const std::string name = system.GetSystemName();
+            if (std::ranges::find(IgnoringSystem, name) != IgnoringSystem.end()) {
+                return;
+            }
+
+            if constexpr (HasRunSystem<System_T>) {
+                IgnoringSystem.push_back(name);
+                const std::function<void()> WorkFunction = [system]() -> void
+                {
+                    system.RunSystem();
+                };
+
+                core->cpu_thread_manager.ReserveThread(name, WorkFunction);
+            }
+        }
+
+        template <typename System_T> requires std::is_class_v<System_T>
+        void DisconnectSystemFromThread(const System_T& system) {
+            const std::string name = system.GetSystemName();
+            const  auto it = std::ranges::find(IgnoringSystem, name);
+            if (it == IgnoringSystem.end()) return;
+
+            try {
+                core->cpu_thread_manager.BreakReservedThread(name);
+            } catch (const LDDrift::Except& e) {
+                LDDrift::Logger::ErrorLog(e.program, e.ErrorFromLocation, Log(e.message, LDDrift::LogType::Null));
+                return;
+            }
+            IgnoringSystem.erase(it);
+        };
+    };
 } // LDDrift
 
 #endif //LUCID_DRIFT_SYSTEMTHREADDISPATCHER_H

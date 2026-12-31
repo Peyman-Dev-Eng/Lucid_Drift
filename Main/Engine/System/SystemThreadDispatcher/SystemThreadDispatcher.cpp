@@ -22,3 +22,18 @@
 
 #include "SystemThreadDispatcher.h"
 
+LDDrift::SystemThreadDispatcher::SystemThreadDispatcher() = default;
+
+LDDrift::SystemThreadDispatcher::~SystemThreadDispatcher() = default;
+
+void LDDrift::SystemThreadDispatcher::SetCorePointer(LDDrift::Core* const _core_) {
+     core = _core_;
+}
+
+void LDDrift::SystemThreadDispatcher::InitIgnoringSystemList() {
+    // Systems that cannot be instantiated multiple times should be uploaded as separate threads and used individually.
+    // The only way to use them is in the main thread.
+    // The names of systems that cannot be loaded with other threads are listed below.
+    IgnoringSystem.emplace_back("Scene System");
+    IgnoringSystem.emplace_back("ECS System");
+}
