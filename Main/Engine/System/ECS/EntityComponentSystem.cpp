@@ -23,6 +23,8 @@
 #include "EntityComponentSystem.h"
 #include <System/Core/Core.h>
 
+const char* LDDrift::EntityComponentSystem::SystemName = "ECS System";
+
 LDDrift::EntityComponentSystem::EntityComponentSystem() = default;
 
 LDDrift::EntityComponentSystem::~EntityComponentSystem() = default;
@@ -210,4 +212,8 @@ std::pmr::vector<LDDrift::CMP_Geometry*> LDDrift::EntityComponentSystem::GetGeom
         geometry_components.push_back(&geometry);
     }
     return geometry_components;
+}
+
+std::string LDDrift::EntityComponentSystem::GetSystemName() noexcept {
+    return SystemName;
 }

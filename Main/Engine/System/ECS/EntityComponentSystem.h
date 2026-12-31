@@ -47,6 +47,7 @@ namespace LDDrift
     class EntityComponentSystem
     {
     private:
+        static const char* SystemName;
         using Entity = std::uint64_t;
 
         struct ComponentRegistry
@@ -288,6 +289,7 @@ namespace LDDrift
         std::pmr::vector<CMP_SRender*> GetRenderComponents() noexcept;
         std::pmr::vector<CMP_Collider*> GetColliderComponents() noexcept;
         std::pmr::vector<CMP_Geometry*> GetGeometryComponents() noexcept;
+        static std::string GetSystemName() noexcept;
         ~EntityComponentSystem();
     };
 }
