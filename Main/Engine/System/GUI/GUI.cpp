@@ -59,6 +59,8 @@
 #include <utility>
 #include <vector>
 
+const char* LDDrift::GUI::SystemName = "Graphic User Interface System";
+
 namespace
 {
     constexpr std::string_view RootWindowName = "##LucidDriftEditorRoot";
@@ -2840,4 +2842,8 @@ LDDrift::GUI::~GUI() {
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SaveIniSettingsToDisk(io.IniFilename);
     Shutdown();
+}
+
+std::string LDDrift::GUI::GetSystemName() {
+    return SystemName;
 }

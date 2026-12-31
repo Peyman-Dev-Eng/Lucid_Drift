@@ -45,6 +45,7 @@ namespace LDDrift
     class GUI final
     {
     private:
+        static const char* SystemName;
         struct State;
 
         std::unique_ptr<State> state;
@@ -73,6 +74,7 @@ namespace LDDrift
         static void BeginRenderGUI();
         void EndRenderGUI();
         void Shutdown() noexcept;
+        static std::string GetSystemName();
 
         // Open a source file in the document workspace. Existing tabs are reused.
         bool OpenDocument(const std::filesystem::path& path) const;
