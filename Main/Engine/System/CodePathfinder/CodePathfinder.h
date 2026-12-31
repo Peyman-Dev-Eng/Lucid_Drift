@@ -46,6 +46,7 @@ namespace LDDrift
     class CodePathfinder final
     {
     private:
+        static const char* SystemName;
         std::string lastLineInput = NULL_STRING;
         std::pmr::vector<std::string> lastSuggestions;
 
@@ -57,6 +58,7 @@ namespace LDDrift
         ~CodePathfinder();
         void initializeCodePathfinder();
         std::pmr::vector<std::string> GetSuggestions(const std::string& inputLineText);
+        static std::string GetSystemName();
     };
 } // LDDrift
 

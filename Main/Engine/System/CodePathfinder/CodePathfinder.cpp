@@ -23,6 +23,9 @@
 #include "CodePathfinder.h"
 
 #include <memory>
+
+const char* LDDrift::CodePathfinder::SystemName = "Code Pathfinder System";
+
 LDDrift::CodePathfinder::CodePathfinder() = default;
 
 LDDrift::CodePathfinder::~CodePathfinder() = default;
@@ -1683,4 +1686,8 @@ std::pmr::vector<std::string> LDDrift::CodePathfinder::GetSuggestions(const std:
     }
     lastSuggestions = suggestions;
     return suggestions;
+}
+
+std::string LDDrift::CodePathfinder::GetSystemName() {
+    return SystemName;
 }
