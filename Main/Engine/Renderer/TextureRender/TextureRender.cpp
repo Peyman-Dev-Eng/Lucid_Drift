@@ -27,6 +27,8 @@
 #include <System/Core/Core.h>
 #include "Transformer.h"
 
+const char* LDDrift::TextureRender::SystemName = "Texture Render System";
+
 LDDrift::TextureRender::TextureRender() = default;
 
 LDDrift::TextureRender::~TextureRender() = default;
@@ -561,4 +563,8 @@ void LDDrift::TextureRender::BindingBuffers() const {
 void LDDrift::TextureRender::UnbindingBuffers() {
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+std::string LDDrift::TextureRender::GetSystemName() {
+    return SystemName;
 }

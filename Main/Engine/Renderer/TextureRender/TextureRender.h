@@ -147,6 +147,8 @@ namespace LDDrift
 
         LDDrift::Core* core = nullptr;
 
+        static const char* SystemName;
+
     private: // OpenGL
         std::pmr::vector<FreeBufferRegion> FreeBufferRegions;
         std::pmr::vector<HowToReadTextureDataFromGPUAndRender> HowToReadTextureData;
@@ -171,6 +173,7 @@ namespace LDDrift
         void UploadNewTextureData(const std::uint64_t TextureID, const std::pmr::vector<std::float32_t>& NewData) const;
         void ValidateViewProjection(const std::uint64_t id, const int status);
         void Render() const;
+        static std::string GetSystemName();
     };
 }
 
