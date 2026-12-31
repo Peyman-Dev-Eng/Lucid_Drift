@@ -22,6 +22,8 @@
 
 #include "Compile.h"
 
+const char* LDDrift::Compile::SystemName = "Compile System";
+
 namespace
 {
     struct CommandResult
@@ -161,6 +163,10 @@ std::pmr::vector<LDDrift::Compile::CompileError> LDDrift::Compile::GetErrorLog()
 
 LDDrift::CompileBuildStatus LDDrift::Compile::GetStatus() const {
     return buildStatus.load(std::memory_order_acquire);
+}
+
+std::string LDDrift::Compile::GetSystemName() {
+    return SystemName;
 }
 
 LDDrift::Compile::~Compile() {

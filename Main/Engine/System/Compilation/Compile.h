@@ -57,6 +57,7 @@ namespace LDDrift
         };
 
     private:
+        static const char* SystemName;
         std::atomic<CompileBuildStatus> buildStatus;
         std::atomic_bool isUserProjectCompiling{false};
         std::atomic_int buildExitCode{-1};
@@ -72,6 +73,7 @@ namespace LDDrift
         bool BuildProject();
         [[nodiscard]] std::pmr::vector<CompileError> GetErrorLog() const;
         [[nodiscard]] CompileBuildStatus GetStatus() const;
+        static std::string GetSystemName();
         ~Compile();
     };
 }
