@@ -24,6 +24,8 @@
 #include <string>
 #include <ranges>
 
+const char* LDDrift::CollisionDetection::SystemName = "Collision Detection System";
+
 LDDrift::CollisionDetection::CollisionDetection() = default;
 
 LDDrift::CollisionDetection::~CollisionDetection() = default;
@@ -342,4 +344,8 @@ bool LDDrift::CollisionDetection::HasCollide_LineSgementCollisionDetectionAlgori
         }
     }
     return false; // not collide
+}
+
+std::string LDDrift::CollisionDetection::GetSystemName() {
+    return SystemName;
 }

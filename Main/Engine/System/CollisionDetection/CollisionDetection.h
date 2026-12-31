@@ -54,6 +54,7 @@ namespace LDDrift
     class CollisionDetection final
     {
     private:
+        static const char* SystemName;
         using segment = std::array<LDDrift::VecPos2D, 2>;
         using CollisionEntityStatusVector = std::pmr::vector<collisionResultsWithEntities>;
         WorldFiltering worldFiltering;
@@ -105,6 +106,8 @@ namespace LDDrift
         void UpdateCollisionStatus();
 
         [[nodiscard]] const CollisionEntityStatusVector& GetCollisionEntityStatus() const;
+
+        static std::string GetSystemName();
 
         void FreeCollisionEntitiesData();
     };
