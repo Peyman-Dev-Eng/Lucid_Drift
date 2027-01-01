@@ -538,7 +538,7 @@ void LDDrift::input::Mouse::GetMouseInputEvent() {
 #endif
 }
 
-LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorPos(GLFWwindow* window) {
+LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorGlobalPos(GLFWwindow* window) {
     double Mousex = 0, Mousey = 0;
     glfwGetCursorPos(window, &Mousex, &Mousey);
     int Windowx = 0, Windowy = 0;
@@ -732,4 +732,10 @@ LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorMovement() {
 #ifdef __linux__
     return LDDrift::VecPos2D{MouseXMove, MouseYMove};
 #endif
+}
+
+LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorLocalPos(GLFWwindow* window) {
+    double MouseX = 0, MouseY = 0;
+    glfwGetCursorPos(window, &MouseX, &MouseY);
+    return LDDrift::VecPos2D{static_cast<std::float32_t>(MouseX), static_cast<std::float32_t>(MouseY)};
 }

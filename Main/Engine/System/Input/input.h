@@ -376,7 +376,8 @@ namespace LDDrift
             static void ScrollCallback(GLFWwindow* window, double xOffset, double yOffset);
             static void Init();
             static void GetMouseInputEvent();
-            static VecPos2D GetCursorPos(GLFWwindow* window);
+            static VecPos2D GetCursorLocalPos(GLFWwindow* window);
+            static VecPos2D GetCursorGlobalPos(GLFWwindow* window);
             static VecPos2D GetCursorMovement();
             static bool IsLeftMouseButtonPressed();
             static bool IsRightMouseButtonPressed();
