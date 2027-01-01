@@ -329,13 +329,11 @@ bool LDDrift::Window::HasAvailableMouseMovement(const LDDrift::VecPos2D& MouseMo
 
 void LDDrift::Window::WindowMovement() {
     const LDDrift::VecPos2D GlobalMousePosition = LDDrift::input::Mouse::GetCursorGlobalPos(screen);
-    const bool HasPressedLeftMouseButton =
-        LDDrift::input::Mouse::IsLeftMouseButtonPressed() ||
-        LDDrift::input::Mouse::IsLeftMouseButtonHeld();
-    if ((settings.InMoveWindowState) ||
-        (HasPressedLeftMouseButton &&
-            PointPositionInTitleBarSection(GlobalMousePosition))) {
-
+    bool HasPressedLeftMouseButton = false;
+    if (input::Mouse::IsLeftMouseButtonPressed()) {
+        HasPressedLeftMouseButton = PointPositionInTitleBarSection(GlobalMousePosition);
+    }
+    if ((settings.InMoveWindowState) || (HasPressedLeftMouseButton)) {
         if (!settings.InMoveWindowState) {
             settings.ClickedTitleBarPosition = LDDrift::input::Mouse::GetCursorLocalPos(screen);
         }
@@ -347,7 +345,7 @@ void LDDrift::Window::WindowMovement() {
         };
         SetPosition(TargetPosition.X, TargetPosition.Y);
     }
-    if (!HasPressedLeftMouseButton) {
+    if (input::Mouse::IsLeftMouseButtonReleased()) {
         settings.InMoveWindowState = false;
     }
 }
@@ -355,4 +353,10 @@ void LDDrift::Window::WindowMovement() {
 bool LDDrift::Window::HasAvailableMouseLocalPosition(const LDDrift::VecPos2D& LocalPos) const {
     return LocalPos.X >= 0 && LocalPos.Y >= 0 &&
         LocalPos.X <= settings.width && LocalPos.Y <= settings.height;
+}
+
+void LDDrift::Window::ReloadSystem() {
+    glfwGetWindowPos(screen, &settings.pos_x, &settings.pos_y);
+    glfwGetWindowSize(screen, &settings.width, &settings.height);
+    glfwSetCursor(screen, ArrowCursor);
 }

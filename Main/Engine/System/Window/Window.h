@@ -129,6 +129,7 @@ namespace LDDrift
         void Update();
         [[nodiscard]] bool ScreenIsOpen() const;
         static std::string GetSystemName();
+        void ReloadSystem();
         ~Window();
     };
 }
