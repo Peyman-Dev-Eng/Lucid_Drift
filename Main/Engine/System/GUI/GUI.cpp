@@ -2368,6 +2368,9 @@ namespace
         if (ImGui::BeginMenu("Window")) {
             if (ImGui::MenuItem("Reset Workspace Layout"))
                 state.resetLayout = true;
+            if (ImGui::MenuItem("Reload Window System")) {
+                core.window.ReloadSystem();
+            }
             ImGui::EndMenu();
         }
 
