@@ -62,6 +62,8 @@ namespace LDDrift
     private:
         struct Settings
         {
+            LDDrift::VecPos2D ClickedTitleBarPosition;
+            bool InMoveWindowState = false;
             LDDrift::VecPos2D WindowResolution;
             int viewPortWidth, viewPortHeight;
             int pos_x, pos_y;
@@ -81,10 +83,19 @@ namespace LDDrift
         LDDrift::ShapeRender* s_renderer;
         GLFWwindow* screen{nullptr};
         GLFWmonitor* monitor{nullptr};
+        GLFWcursor* ArrowCursor{nullptr};
+        GLFWcursor* HandCursor{nullptr};
+        GLFWcursor* VRESIZECursor{nullptr};
+        GLFWcursor* HRESIZECursor{nullptr};
+        GLFWcursor* NWSEResizeCursor{nullptr};
+        GLFWcursor* NESWResizeCursor{nullptr};
         const GLFWvidmode* mode{nullptr};
         Settings settings;
 
     private:
+        [[nodiscard]] bool PointPositionInTitleBarSection(const LDDrift::VecPos2D& point) const;
+        [[nodiscard]] static bool HasAvailableMouseMovement(const LDDrift::VecPos2D& MouseMovement);
+        [[nodiscard]] bool HasAvailableMouseLocalPosition(const LDDrift::VecPos2D& LocalPos) const;
         void WindowMovement();
 
     public:

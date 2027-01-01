@@ -49,7 +49,16 @@ LDDrift::Window::Window() : s_renderer(nullptr) {
     settings.FillColorScreen = {0.0f, 0.0f, 0.0f, 1.0f};
     this->monitor = glfwGetPrimaryMonitor();
     mode = glfwGetVideoMode(monitor);
-    settings.WindowResolution = LDDrift::VecPos2D{static_cast<std::float32_t>(mode->width), static_cast<std::float32_t>(mode->height)};
+    settings.WindowResolution = LDDrift::VecPos2D{
+        static_cast<std::float32_t>(mode->width), static_cast<std::float32_t>(mode->height)
+    };
+
+    HandCursor = glfwCreateStandardCursor(GLFW_HAND_CURSOR);
+    VRESIZECursor = glfwCreateStandardCursor(GLFW_VRESIZE_CURSOR);
+    HRESIZECursor = glfwCreateStandardCursor(GLFW_HRESIZE_CURSOR);
+    NWSEResizeCursor = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
+    NESWResizeCursor = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
+    ArrowCursor = glfwCreateStandardCursor(GLFW_ARROW_CURSOR);
 }
 
 void LDDrift::Window::SetCorePTR(LDDrift::Core* core_ptr) {
@@ -158,6 +167,10 @@ void LDDrift::Window::CreateFullscreenWindow() {
 #ifdef __WIN32
     glfwSetScrollCallback(screen, LDDrift::input::Mouse::ScrollCallback);
 #endif
+
+    glfwGetWindowPos(screen, &settings.pos_x, &settings.pos_y);
+    glfwGetWindowSize(screen, &settings.width, &settings.height);
+    glfwSetCursor(screen, ArrowCursor);
 }
 
 void LDDrift::Window::SetTitle(const char* title) {
@@ -218,6 +231,7 @@ void LDDrift::Window::Update() {
     if (glfwWindowShouldClose(screen)) {
         settings.IsOpen = false;
     }
+    WindowMovement();
 }
 
 void LDDrift::Window::FrameBufferSizeCallback(GLFWwindow* window, const int width, const int height) {
@@ -253,7 +267,9 @@ const char* LDDrift::Window::GetTitle() const {
 }
 
 LDDrift::VecPos2D LDDrift::Window::GetCenterPosition() const {
-    return LDDrift::VecPos2D{static_cast<std::float32_t>(settings.width) / 2, static_cast<std::float32_t>(settings.height) / 2};
+    return LDDrift::VecPos2D{
+        static_cast<std::float32_t>(settings.width) / 2, static_cast<std::float32_t>(settings.height) / 2
+    };
 }
 
 int LDDrift::Window::GetWidth() const {
@@ -296,4 +312,47 @@ int LDDrift::Window::GetFPS() const {
 
 std::string LDDrift::Window::GetSystemName() {
     return SystemName;
+}
+
+bool LDDrift::Window::PointPositionInTitleBarSection(const LDDrift::VecPos2D& point) const {
+    bool InSection = false;
+    if (point.X >= settings.pos_x + 313 && point.X <= settings.pos_x + settings.width &&
+        point.Y >= settings.pos_y && point.Y <= settings.pos_y + 30) {
+        InSection = true;
+    }
+    return InSection;
+}
+
+bool LDDrift::Window::HasAvailableMouseMovement(const LDDrift::VecPos2D& MouseMovement) {
+    return MouseMovement.X != 0 && MouseMovement.Y != 0;
+}
+
+void LDDrift::Window::WindowMovement() {
+    const LDDrift::VecPos2D GlobalMousePosition = LDDrift::input::Mouse::GetCursorGlobalPos(screen);
+    const bool HasPressedLeftMouseButton =
+        LDDrift::input::Mouse::IsLeftMouseButtonPressed() ||
+        LDDrift::input::Mouse::IsLeftMouseButtonHeld();
+    if ((settings.InMoveWindowState) ||
+        (HasPressedLeftMouseButton &&
+            PointPositionInTitleBarSection(GlobalMousePosition))) {
+
+        if (!settings.InMoveWindowState) {
+            settings.ClickedTitleBarPosition = LDDrift::input::Mouse::GetCursorLocalPos(screen);
+        }
+
+        settings.InMoveWindowState = true;
+        const LDDrift::VecPos2D TargetPosition = LDDrift::VecPos2D{
+            GlobalMousePosition.X - settings.ClickedTitleBarPosition.X,
+            GlobalMousePosition.Y
+        };
+        SetPosition(TargetPosition.X, TargetPosition.Y);
+    }
+    if (!HasPressedLeftMouseButton) {
+        settings.InMoveWindowState = false;
+    }
+}
+
+bool LDDrift::Window::HasAvailableMouseLocalPosition(const LDDrift::VecPos2D& LocalPos) const {
+    return LocalPos.X >= 0 && LocalPos.Y >= 0 &&
+        LocalPos.X <= settings.width && LocalPos.Y <= settings.height;
 }
