@@ -492,10 +492,6 @@ void LDDrift::input::Mouse::Init() {
 
 void LDDrift::input::Mouse::GetMouseInputEvent() {
 #ifdef __linux__
-
-    MouseXMove = 0.0f;
-    MouseYMove = 0.0f;
-
     input_event event{};
     for (const int& file : fileMouseInputEvent_V) {
         while (true) {
@@ -517,7 +513,7 @@ void LDDrift::input::Mouse::GetMouseInputEvent() {
                         scrollOfMouseIsUp = false;
                     }
                 }
-                if (event.type == EV_KEY) {
+                if (event.type == EV_REL) {
                     if (event.code == REL_X) {
                         MouseXMove = event.value;
                     }
@@ -690,6 +686,7 @@ void LDDrift::input::Mouse::Update() {
         Before = Current;
         Current = Before;
     }
+    MouseXMove = MouseYMove = 0.0f;
 #elifdef _WIN32
     for (const LD_uint& value : ToUpdateValues) {
         WindowsKeyCodes[value].Before = WindowsKeyCodes[value].Current;
@@ -703,7 +700,7 @@ void LDDrift::input::Mouse::Destroy() {
     CloseFileMouseInputEvent();
 }
 
-void LDDrift::input::Mouse::ScrollCallback(GLFWwindow* window, double xOffset, double yOffset) {
+void LDDrift::input::Mouse::ScrollCallback(GLFWwindow* window, double xOffset, const double yOffset) {
     if (yOffset > 0.0) {
         scrollOfMouseIsUp = true;
     } else if (yOffset < 0.0) {
