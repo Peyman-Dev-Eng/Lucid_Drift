@@ -527,9 +527,14 @@ void LDDrift::input::Mouse::GetMouseInputEvent() {
 }
 
 LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorPos(GLFWwindow* window) {
-    double x = NAN, y = NAN;
-    glfwGetCursorPos(window, &x, &y);
-    return LDDrift::VecPos2D{static_cast<std::float32_t>(x), static_cast<float>(y)};
+    double Mousex = 0, Mousey = 0;
+    glfwGetCursorPos(window, &Mousex, &Mousey);
+    int Windowx = 0, Windowy = 0;
+    glfwGetWindowPos(window, &Windowx, &Windowy);
+    return LDDrift::VecPos2D{
+        static_cast<std::float32_t>(Mousex + Windowx),
+        static_cast<std::float32_t>(Mousey + Windowy)
+    };
 }
 
 bool LDDrift::input::Mouse::IsLeftMouseButtonPressed() {
