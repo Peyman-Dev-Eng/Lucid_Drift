@@ -492,6 +492,10 @@ void LDDrift::input::Mouse::Init() {
 
 void LDDrift::input::Mouse::GetMouseInputEvent() {
 #ifdef __linux__
+
+    MouseXMove = 0.0f;
+    MouseYMove = 0.0f;
+
     input_event event{};
     for (const int& file : fileMouseInputEvent_V) {
         while (true) {
@@ -504,13 +508,21 @@ void LDDrift::input::Mouse::GetMouseInputEvent() {
                         LinuxMouse[event.code - 272].Current = false;
                     }
                 }
-                if (event.type == EV_REL && event.code == 11) {
+                if (event.type == EV_REL && event.code == REL_WHEEL) {
                     if (event.value == 120) {
                         scrollOfMouseIsUp = true;
                         scrollOfMouseIsDown = false;
                     } else if (event.value == -120) {
                         scrollOfMouseIsDown = true;
                         scrollOfMouseIsUp = false;
+                    }
+                }
+                if (event.type == EV_KEY) {
+                    if (event.code == REL_X) {
+                        MouseXMove = event.value;
+                    }
+                    if (event.code == REL_Y) {
+                        MouseYMove = event.value;
                     }
                 }
             } else {
@@ -714,4 +726,10 @@ std::string LDDrift::input::ConvertKeyEnumToString(const Event::Keyboard::LinuxK
         }
     }
     return NULL_STRING;
+}
+
+LDDrift::VecPos2D LDDrift::input::Mouse::GetCursorMovement() {
+#ifdef __linux__
+    return LDDrift::VecPos2D{MouseXMove, MouseYMove};
+#endif
 }

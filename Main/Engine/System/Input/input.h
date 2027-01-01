@@ -329,7 +329,7 @@ namespace LDDrift
          *
          * @see Mouse
          */
-        class Keyboard
+        class Keyboard final
         {
         private:
             static bool InputIsChar(const LD_lint& target);
@@ -366,14 +366,18 @@ namespace LDDrift
         inline bool scrollOfMouseIsDown = false;
         inline bool scrollOfMouseIsUp = false;
 
+        inline std::float32_t MouseXMove = 0.0f;
+        inline std::float32_t MouseYMove = 0.0f;
 
-        class Mouse
+
+        class Mouse final
         {
         public:
             static void ScrollCallback(GLFWwindow* window, double xOffset, double yOffset);
             static void Init();
             static void GetMouseInputEvent();
             static VecPos2D GetCursorPos(GLFWwindow* window);
+            static VecPos2D GetCursorMovement();
             static bool IsLeftMouseButtonPressed();
             static bool IsRightMouseButtonPressed();
             static bool IsMiddleMouseButtonPressed();
