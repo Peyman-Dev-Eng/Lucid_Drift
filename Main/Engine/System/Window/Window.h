@@ -84,6 +84,9 @@ namespace LDDrift
         const GLFWvidmode* mode{nullptr};
         Settings settings;
 
+    private:
+        void WindowMovement();
+
     public:
         Window();
         [[nodiscard]] int GetRefreshRate() const;

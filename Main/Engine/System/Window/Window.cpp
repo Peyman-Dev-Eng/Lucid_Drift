@@ -29,7 +29,7 @@
 const char* LDDrift::Window::SystemName = "Window System";
 
 LDDrift::Window::Window() : s_renderer(nullptr) {
-    GLB_assert(glfwInit())
+    glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -38,6 +38,9 @@ LDDrift::Window::Window() : s_renderer(nullptr) {
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_FALSE);
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "lucid-drift");
     glfwWindowHint(GLFW_STENCIL_BITS, 8);
+
+    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+    GLB_assert(glfwInit())
 
     settings.title = "NONE";
     settings.width = 500;
@@ -96,6 +99,7 @@ void LDDrift::Window::CreateFullscreenWindow() {
 
         return;
     }
+    glfwSetWindowAttrib(screen, GLFW_DECORATED, GLFW_FALSE);
     settings.IsOpen = true;
     glfwMakeContextCurrent(screen);
     GLB_assert(gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
